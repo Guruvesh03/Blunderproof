@@ -1,0 +1,32 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend / Node
+node_modules/
+dist/
+.vite/
+
+# Databases and local data
+*.db
+*.sqlite3
+data/cache/
+
+# Chess engines & binaries
+engines/
+stockfish*
+*.exe
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
