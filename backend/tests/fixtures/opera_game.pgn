@@ -1,0 +1,28 @@
+[Event "Paris Opera"]
+[Site "Paris FRA"]
+[Date "1858.11.02"]
+[Round "?"]
+[White "Paul Morphy"]
+[Black "Duke Karl / Count Isouard"]
+[Result "1-0"]
+[ECO "C41"]
+[Opening "Philidor Defense"]
+[TimeControl "300+2"]
+
+1. e4 {[%clk 0:05:00]} 1... e5 {[%clk 0:04:59]}
+2. Nf3 {[%clk 0:04:58]} 2... d6 {[%clk 0:04:55]}
+3. d4 {[%clk 0:04:55]} 3... Bg4 {[%clk 0:04:50]}
+4. dxe5 {[%clk 0:04:52]} 4... Bxf3 {[%clk 0:04:45]}
+5. Qxf3 {[%clk 0:04:50]} 5... dxe5 {[%clk 0:04:41]}
+6. Bc4 {[%clk 0:04:47]} 6... Nf6 {[%clk 0:04:36]}
+7. Qb3 {[%clk 0:04:42]} 7... Qe7 {[%clk 0:04:28]}
+8. Nc3 {[%clk 0:04:38]} 8... c6 {[%clk 0:04:20]}
+9. Bg5 {[%clk 0:04:33]} 9... b5 {[%clk 0:04:12]}
+10. Nxb5 {[%clk 0:04:28]} 10... cxb5 {[%clk 0:04:05]}
+11. Bxb5+ {[%clk 0:04:25]} 11... Nbd7 {[%clk 0:03:58]}
+12. O-O-O {[%clk 0:04:20]} 12... Rd8 {[%clk 0:03:50]}
+13. Rxd7 {[%clk 0:04:15]} 13... Rxd7 {[%clk 0:03:45]}
+14. Rd1 {[%clk 0:04:10]} 14... Qe6 {[%clk 0:03:35]}
+15. Bxd7+ {[%clk 0:04:06]} 15... Nxd7 {[%clk 0:03:30]}
+16. Qb8+ {[%clk 0:04:03]} 16... Nxb8 {[%clk 0:03:27]}
+17. Rd8# {[%clk 0:04:01]} 1-0

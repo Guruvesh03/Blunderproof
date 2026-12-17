@@ -1,0 +1,79 @@
+"""Persistent runtime settings backed by the SQLite settings table and env defaults."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.db.models import Setting
+
+
+@dataclass(slots=True)
+class RuntimeSettings:
+    """User-editable application settings with environment fallbacks."""
+
+    username: str
+    recent_games_limit: int
+    time_class: str
+    my_rating_label: str
+
+
+def _get_kv_map(db: Session) -> dict[str, str]:
+    rows = db.scalars(select(Setting)).all()
+    return {row.key: row.value for row in rows}
+
+
+def read_runtime_settings(db: Session, env_settings: Settings) -> RuntimeSettings:
+    """Read runtime settings from DB, falling back to environment defaults."""
+    kv = _get_kv_map(db)
+
+    username = kv.get("username", env_settings.chesscom_username).strip()
+
+    raw_limit = kv.get("recent_games_limit")
+    if raw_limit is not None and raw_limit.isdigit() and int(raw_limit) >= 1:
+        limit = int(raw_limit)
+    else:
+        limit = env_settings.recent_games_limit
+
+    time_class = kv.get("time_class", "blitz").strip() or "blitz"
+    my_rating_label = kv.get("my_rating_label", "").strip()
+
+    return RuntimeSettings(
+        username=username,
+        recent_games_limit=limit,
+        time_class=time_class,
+        my_rating_label=my_rating_label,
+    )
+
+
+def upsert_setting(db: Session, key: str, value: str) -> None:
+    """Insert or update a single setting key/value pair."""
+    row = db.get(Setting, key)
+    if row is None:
+        db.add(Setting(key=key, value=value))
+    else:
+        row.value = value
+
+
+def update_runtime_settings(
+    db: Session,
+    env_settings: Settings,
+    *,
+    username: str | None = None,
+    recent_games_limit: int | None = None,
+    time_class: str | None = None,
+    my_rating_label: str | None = None,
+) -> RuntimeSettings:
+    """Persist provided settings fields to the database and return the full view."""
+    if username is not None:
+        upsert_setting(db, "username", username.strip())
+    if recent_games_limit is not None:
+        upsert_setting(db, "recent_games_limit", str(recent_games_limit))
+    if time_class is not None:
+        upsert_setting(db, "time_class", time_class.strip().lower() or "blitz")
+    if my_rating_label is not None:
+        upsert_setting(db, "my_rating_label", my_rating_label.strip())
+
+    db.commit()
+    return read_runtime_settings(db, env_settings)

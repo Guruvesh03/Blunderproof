@@ -2,9 +2,31 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: scaffolding**
+**Status: Phase 1 — Backend skeleton, database, Chess.com sync, and PGN import**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
+
+## Run the backend
+
+From the repository root, copy `.env.example` to `.env` and fill in `CHESSCOM_USERNAME` / `CHESSCOM_USER_AGENT` if you plan to sync Chess.com games.
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m app.cli migrate
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Useful CLI & test commands (from `backend/`):
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli import-pgn tests/fixtures/opera_game.pgn --username "Paul Morphy"
+.\.venv\Scripts\python.exe -m app.cli sync --limit 25 --time-class blitz
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+API docs are available at `http://127.0.0.1:8000/docs` once `uvicorn` is running.
 
 ## What it does
 

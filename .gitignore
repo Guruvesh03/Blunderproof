@@ -9,6 +9,8 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+*.egg-info/
+build/
 
 # Frontend / Node
 node_modules/
