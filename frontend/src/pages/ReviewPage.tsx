@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
 import { EvalBar } from "../components/EvalBar";
@@ -10,7 +12,14 @@ import {
   StepNextIcon,
   StepPrevIcon,
 } from "../components/Icons";
-import { api, ApiError, type AnalysisJob, type GameDetail, type MoveRecord } from "../lib/api";
+import {
+  api,
+  ApiError,
+  type AnalysisJob,
+  type EvalResponse,
+  type GameDetail,
+  type MoveRecord,
+} from "../lib/api";
 import {
   buildFallbackSentence,
   classificationColorVar,
@@ -34,6 +43,41 @@ interface ReviewPageProps {
 interface PlayerInfo {
   name: string;
   rating: number | null;
+}
+
+interface ParsedFacts {
+  time_pressure?: boolean;
+  tactic_subtype?: string | null;
+}
+
+function parseFacts(factsJson: string | null): ParsedFacts {
+  if (!factsJson) return {};
+  try {
+    return JSON.parse(factsJson) as ParsedFacts;
+  } catch {
+    return {};
+  }
+}
+
+function formatBlunderCategoryLabel(category: string, tacticSubtype?: string | null): string {
+  const base = category.replace(/_/g, " ");
+  if (category === "walked_into_tactic" && tacticSubtype) {
+    return `${base} · ${tacticSubtype.replace(/_/g, " ")}`;
+  }
+  return base;
+}
+
+function cpToWhiteWinPct(cp: number | null, mate: number | null, fen: string): number {
+  if (mate !== null) {
+    if (mate === 0) {
+      const turn = fen.split(" ")[1];
+      return turn === "b" ? 100 : 0;
+    }
+    return mate > 0 ? 100 : 0;
+  }
+  if (cp === null) return 50;
+  const exp = Math.exp(Math.max(-60, Math.min(60, -0.00368208 * cp)));
+  return 50 + 50 * (2 / (1 + exp) - 1);
 }
 
 function parsePgnTag(pgn: string, tag: string): string | null {
@@ -112,6 +156,15 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [activeJob, setActiveJob] = useState<AnalysisJob | null>(null);
   const [queuing, setQueuing] = useState(false);
 
+  // Explore ("what-if") state
+  const [exploreMode, setExploreMode] = useState(false);
+  const [exploreFen, setExploreFen] = useState(STARTING_FEN);
+  const [exploreLastMoveUci, setExploreLastMoveUci] = useState<string | null>(null);
+  const [exploreMovesSan, setExploreMovesSan] = useState<string[]>([]);
+  const [exploreEval, setExploreEval] = useState<EvalResponse | null>(null);
+  const [exploreLoading, setExploreLoading] = useState(false);
+  const [exploreError, setExploreError] = useState<string | null>(null);
+
   const selectedCellRef = useRef<HTMLButtonElement | null>(null);
 
   const loadGame = useCallback(async () => {
@@ -134,6 +187,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   useEffect(() => {
     setOrientationInit(false);
     setSelectedPly(0);
+    setExploreMode(false);
     setLoading(true);
     void loadGame();
   }, [loadGame]);
@@ -145,7 +199,6 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     }
   }, [game, orientationInit]);
 
-  // Poll jobs while game is queued/running
   useEffect(() => {
     if (!game) return;
     if (game.analysis_status !== "queued" && game.analysis_status !== "running") {
@@ -184,7 +237,48 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     [game]
   );
 
-  // Keyboard navigation
+  const selectedMove: MoveRecord | null =
+    selectedPly > 0 ? (moves[selectedPly - 1] ?? null) : null;
+  const gameFen = selectedMove ? selectedMove.fen_after : STARTING_FEN;
+
+  // Debounced, abortable Stockfish eval for Explore mode
+  useEffect(() => {
+    if (!exploreMode) return undefined;
+
+    const controller = new AbortController();
+    setExploreLoading(true);
+    setExploreError(null);
+
+    const timer = window.setTimeout(() => {
+      api
+        .evaluatePosition(exploreFen, undefined, 3, controller.signal)
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setExploreEval(res);
+          }
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === "AbortError") {
+            return;
+          }
+          if (!controller.signal.aborted) {
+            setExploreError(err instanceof Error ? err.message : "Evaluation failed.");
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setExploreLoading(false);
+          }
+        });
+    }, 220);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [exploreMode, exploreFen]);
+
+  // Keyboard navigation (disabled stepping while exploring)
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
@@ -198,6 +292,14 @@ export function ReviewPage({ theme }: ReviewPageProps) {
         return;
       }
 
+      if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        setFlipped((prev) => !prev);
+        return;
+      }
+
+      if (exploreMode) return;
+
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         setSelectedPly((p) => Math.max(0, p - 1));
@@ -210,19 +312,53 @@ export function ReviewPage({ theme }: ReviewPageProps) {
       } else if (event.key === "End") {
         event.preventDefault();
         setSelectedPly(moves.length);
-      } else if (event.key === "f" || event.key === "F") {
-        event.preventDefault();
-        setFlipped((prev) => !prev);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [moves.length]);
+  }, [moves.length, exploreMode]);
 
   useEffect(() => {
     selectedCellRef.current?.scrollIntoView({ block: "nearest" });
   }, [selectedPly]);
+
+  function enterExploreMode() {
+    setExploreFen(gameFen);
+    setExploreLastMoveUci(selectedMove ? selectedMove.uci : null);
+    setExploreMovesSan([]);
+    setExploreEval(null);
+    setExploreError(null);
+    setExploreMode(true);
+  }
+
+  function exitExploreMode() {
+    setExploreMode(false);
+    setExploreMovesSan([]);
+    setExploreEval(null);
+    setExploreError(null);
+  }
+
+  function handleExploreDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean {
+    if (!exploreMode || !targetSquare || sourceSquare === targetSquare) {
+      return false;
+    }
+    try {
+      const board = new Chess(exploreFen);
+      const moved = board.move({
+        from: sourceSquare,
+        to: targetSquare,
+        promotion: "q",
+      });
+      if (!moved) return false;
+      setExploreFen(board.fen());
+      setExploreLastMoveUci(`${moved.from}${moved.to}${moved.promotion ?? ""}`);
+      setExploreMovesSan((prev) => [...prev, moved.san]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   async function handleAnalyzeGame() {
     if (!game) return;
@@ -255,18 +391,24 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   }
 
   const orientation: "white" | "black" = flipped ? "black" : "white";
-  const selectedMove: MoveRecord | null =
-    selectedPly > 0 ? (moves[selectedPly - 1] ?? null) : null;
-  const currentFen = selectedMove ? selectedMove.fen_after : STARTING_FEN;
-  const lastMoveUci = selectedMove ? selectedMove.uci : null;
+  const displayFen = exploreMode ? exploreFen : gameFen;
+  const lastMoveUci = exploreMode ? exploreLastMoveUci : selectedMove ? selectedMove.uci : null;
 
-  const showBestArrow = Boolean(
-    selectedMove &&
-      isInaccuracyOrWorse(selectedMove.classification) &&
-      selectedMove.best_uci
-  );
-  const bestMoveArrowUci = showBestArrow && selectedMove ? selectedMove.best_uci : null;
   const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
+  const exploreTopLine = exploreEval?.lines?.[0] ?? null;
+
+  const showBestArrow =
+    !exploreMode &&
+    Boolean(
+      selectedMove &&
+        isInaccuracyOrWorse(selectedMove.classification) &&
+        selectedMove.best_uci
+    );
+  const bestMoveArrowUci = exploreMode
+    ? exploreTopLine?.move_uci || null
+    : showBestArrow && selectedMove
+      ? selectedMove.best_uci
+      : null;
 
   const players = resolvePlayers(game);
   const topColor: "white" | "black" = orientation === "white" ? "black" : "white";
@@ -276,12 +418,22 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const topClock = clockAtPly(moves, selectedPly, topColor, game.base_seconds);
   const bottomClock = clockAtPly(moves, selectedPly, bottomColor, game.base_seconds);
 
-  const whiteWinPct = selectedMove ? whiteWinPctAfterMove(selectedMove) : 50;
-  const evalLabel = selectedMove
-    ? formatEvalWhite(selectedMove.eval_after_cp, selectedMove.mate_after)
-    : "0.00";
+  const whiteWinPct = exploreMode
+    ? exploreTopLine
+      ? cpToWhiteWinPct(exploreTopLine.cp, exploreTopLine.mate, exploreFen)
+      : 50
+    : selectedMove
+      ? whiteWinPctAfterMove(selectedMove)
+      : 50;
 
-  // Pair moves into fullmove rows
+  const evalLabel = exploreMode
+    ? exploreTopLine
+      ? formatEvalWhite(exploreTopLine.cp, exploreTopLine.mate)
+      : "..."
+    : selectedMove
+      ? formatEvalWhite(selectedMove.eval_after_cp, selectedMove.mate_after)
+      : "0.00";
+
   const moveRows: Array<{ moveNum: number; white?: MoveRecord; black?: MoveRecord }> = [];
   for (let i = 0; i < moves.length; i += 2) {
     moveRows.push({
@@ -300,9 +452,22 @@ export function ReviewPage({ theme }: ReviewPageProps) {
       ? uciLineToSan(selectedMove.fen_before, topLines[0].pv, 5)
       : "";
 
-  const moveTitle = selectedMove
-    ? `${Math.ceil(selectedMove.ply / 2)}${selectedMove.color === "white" ? "." : "..."} ${selectedMove.san}`
-    : "Starting position";
+  const explorePvSan =
+    exploreTopLine?.pv?.length ? uciLineToSan(exploreFen, exploreTopLine.pv, 5) : "";
+  const exploreBestSan =
+    exploreTopLine?.move_uci ? uciLineToSan(exploreFen, [exploreTopLine.move_uci], 1) : "";
+
+  const selectedFacts = selectedMove ? parseFacts(selectedMove.facts_json) : {};
+  const blunderLabel =
+    selectedMove?.blunder_category
+      ? formatBlunderCategoryLabel(selectedMove.blunder_category, selectedFacts.tactic_subtype)
+      : null;
+
+  const moveTitle = exploreMode
+    ? "Explore position"
+    : selectedMove
+      ? `${Math.ceil(selectedMove.ply / 2)}${selectedMove.color === "white" ? "." : "..."} ${selectedMove.san}`
+      : "Starting position";
 
   return (
     <section className={styles.page}>
@@ -345,6 +510,20 @@ export function ReviewPage({ theme }: ReviewPageProps) {
           )}
           <button
             type="button"
+            className={exploreMode ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+            onClick={exploreMode ? exitExploreMode : enterExploreMode}
+          >
+            {exploreMode ? "Back to game" : "Explore"}
+          </button>
+          <a
+            href={`/api/games/${game.id}/export.pgn`}
+            download={`blunderproof-game-${game.id}.pgn`}
+            className="btn btn-secondary btn-sm"
+          >
+            Export PGN
+          </a>
+          <button
+            type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => setFlipped((f) => !f)}
             title="Flip board (F)"
@@ -380,11 +559,13 @@ export function ReviewPage({ theme }: ReviewPageProps) {
             />
             <div className={styles.boardFrame}>
               <ChessBoardView
-                fen={currentFen}
+                fen={displayFen}
                 orientation={orientation}
                 lastMoveUci={lastMoveUci}
                 bestMoveArrowUci={bestMoveArrowUci}
                 accentColor={accentHex}
+                allowDragging={exploreMode}
+                onPieceDrop={handleExploreDrop}
               />
             </div>
           </div>
@@ -410,7 +591,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSelectedPly(0)}
-                disabled={selectedPly === 0}
+                disabled={exploreMode || selectedPly === 0}
                 aria-label="First position (Home)"
               >
                 <StepFirstIcon />
@@ -419,7 +600,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSelectedPly((p) => Math.max(0, p - 1))}
-                disabled={selectedPly === 0}
+                disabled={exploreMode || selectedPly === 0}
                 aria-label="Previous move (Left arrow)"
               >
                 <StepPrevIcon />
@@ -428,7 +609,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSelectedPly((p) => Math.min(moves.length, p + 1))}
-                disabled={selectedPly >= moves.length}
+                disabled={exploreMode || selectedPly >= moves.length}
                 aria-label="Next move (Right arrow)"
               >
                 <StepNextIcon />
@@ -437,14 +618,14 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSelectedPly(moves.length)}
-                disabled={selectedPly >= moves.length}
+                disabled={exploreMode || selectedPly >= moves.length}
                 aria-label="Final position (End)"
               >
                 <StepLastIcon />
               </button>
             </div>
             <span className={`mono ${styles.plyCounter}`}>
-              Ply {selectedPly} / {moves.length}
+              {exploreMode ? `Explore · ${exploreMovesSan.length} moves` : `Ply ${selectedPly} / ${moves.length}`}
             </span>
           </div>
 
@@ -452,7 +633,10 @@ export function ReviewPage({ theme }: ReviewPageProps) {
             moves={moves}
             myColor={game.my_color}
             selectedPly={selectedPly}
-            onSelectPly={setSelectedPly}
+            onSelectPly={(ply) => {
+              if (exploreMode) exitExploreMode();
+              setSelectedPly(ply);
+            }}
           />
         </div>
 
@@ -472,7 +656,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                         if (!mv) {
                           return <td key={idx} className={styles.moveCell} />;
                         }
-                        const isSelected = mv.ply === selectedPly;
+                        const isSelected = !exploreMode && mv.ply === selectedPly;
                         const marker = classificationMarker(mv.classification);
                         const showQuietMarker =
                           marker === "?!" || marker === "?" || marker === "??";
@@ -488,7 +672,10 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                                   ? `${styles.moveBtn} ${styles.moveBtnSelected}`
                                   : styles.moveBtn
                               }
-                              onClick={() => setSelectedPly(mv.ply)}
+                              onClick={() => {
+                                if (exploreMode) exitExploreMode();
+                                setSelectedPly(mv.ply);
+                              }}
                             >
                               <span className={styles.sanText}>{mv.san}</span>
                               {showQuietMarker && (
@@ -514,35 +701,77 @@ export function ReviewPage({ theme }: ReviewPageProps) {
           <div className={`panel ${styles.explainPanel}`}>
             <div className={styles.explainTop}>
               <h2 className={styles.moveHeading}>{moveTitle}</h2>
-              <div className={styles.tagRow}>
-                {selectedMove?.classification && (
-                  <span className={styles.clsTag}>
-                    <span
-                      className={styles.clsDot}
-                      style={{
-                        backgroundColor: classificationColorVar(selectedMove.classification),
-                      }}
-                    />
-                    <span>{selectedMove.classification}</span>
-                  </span>
-                )}
-                {selectedMove?.missed_win && (
-                  <span className={styles.clsTag}>
-                    <span
-                      className={styles.clsDot}
-                      style={{ backgroundColor: "var(--cls-missed-win)" }}
-                    />
-                    <span>missed win</span>
-                  </span>
-                )}
-              </div>
+              {!exploreMode && (
+                <div className={styles.tagRow}>
+                  {selectedMove?.classification && (
+                    <span className={styles.clsTag}>
+                      <span
+                        className={styles.clsDot}
+                        style={{
+                          backgroundColor: classificationColorVar(selectedMove.classification),
+                        }}
+                      />
+                      <span>{selectedMove.classification}</span>
+                    </span>
+                  )}
+                  {selectedMove?.missed_win && (
+                    <span className={styles.clsTag}>
+                      <span
+                        className={styles.clsDot}
+                        style={{ backgroundColor: "var(--cls-missed-win)" }}
+                      />
+                      <span>missed win</span>
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
-            {!isAnalyzed ? (
+            {exploreMode ? (
+              <div className={styles.explainDetails}>
+                <p className={styles.explainBody}>
+                  Drag pieces on the board to test legal variations from this position.
+                </p>
+                {exploreMovesSan.length > 0 && (
+                  <p className={`mono ${styles.pvLine}`}>
+                    Line: {exploreMovesSan.join(" ")}
+                  </p>
+                )}
+                {exploreLoading ? (
+                  <p className={styles.muted}>Evaluating position with Stockfish...</p>
+                ) : exploreError ? (
+                  <p className={styles.errorText}>{exploreError}</p>
+                ) : exploreTopLine ? (
+                  <div className={styles.enginePref}>
+                    <div className={styles.evalDiffRow}>
+                      <span className="section-label">Eval (depth {exploreEval?.depth})</span>
+                      <span className="mono">
+                        {formatEvalWhite(exploreTopLine.cp, exploreTopLine.mate)}
+                      </span>
+                    </div>
+                    {exploreBestSan && (
+                      <span className={styles.prefLabel}>
+                        Best reply: <strong className={styles.prefSan}>{exploreBestSan}</strong>
+                      </span>
+                    )}
+                    {explorePvSan && <p className={`mono ${styles.pvLine}`}>{explorePvSan}</p>}
+                  </div>
+                ) : null}
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={exitExploreMode}
+                  >
+                    Back to game
+                  </button>
+                </div>
+              </div>
+            ) : !isAnalyzed ? (
               <div className={styles.unanalyzedBox}>
                 <p className={styles.explainBody}>
                   This game has not been analyzed by Stockfish yet. Run analysis to populate
-                  move evaluations, classifications, and best lines.
+                  move evaluations, classifications, facts, and explanations.
                 </p>
                 <button
                   type="button"
@@ -564,6 +793,17 @@ export function ReviewPage({ theme }: ReviewPageProps) {
               </p>
             ) : (
               <div className={styles.explainDetails}>
+                {(blunderLabel || selectedFacts.time_pressure) && (
+                  <div className={styles.taxonomyRow}>
+                    {blunderLabel && (
+                      <span className={styles.taxonomyLabel}>{blunderLabel}</span>
+                    )}
+                    {selectedFacts.time_pressure && (
+                      <span className={styles.timePressureLabel}>time pressure</span>
+                    )}
+                  </div>
+                )}
+
                 <div className={styles.evalDiffRow}>
                   <span className="section-label">Evaluation</span>
                   <span className="mono">
@@ -588,7 +828,9 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                   </div>
                 )}
 
-                <p className={styles.explainBody}>{buildFallbackSentence(selectedMove)}</p>
+                <p className={styles.explainBody}>
+                  {selectedMove.template_text || buildFallbackSentence(selectedMove)}
+                </p>
               </div>
             )}
           </div>

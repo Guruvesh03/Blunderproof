@@ -8,7 +8,7 @@ import time
 
 import chess
 
-from app.analysis.service import analyze_game
+from app.analysis.service import analyze_game, reclassify_game
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.settings_store import read_runtime_settings
@@ -67,6 +67,17 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze_cmd.add_argument("--game", type=int, required=True, help="Database ID of game to analyze")
     analyze_cmd.add_argument("--depth", type=int, default=None, help="Search depth (default ENGINE_DEPTH)")
     analyze_cmd.add_argument("--quick", action="store_true", help="Use quick depth 10")
+
+    reclassify_cmd = sub.add_parser(
+        "reclassify",
+        help="Recompute classifications, facts, taxonomy, and templates without running Stockfish",
+    )
+    reclassify_cmd.add_argument(
+        "--game",
+        type=int,
+        required=True,
+        help="Database ID of game to reclassify",
+    )
 
     return parser
 
@@ -241,6 +252,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "analyze":
         depth = 10 if args.quick else (args.depth or settings.engine_depth)
         return _run_analyze(args.game, depth)
+
+    if args.command == "reclassify":
+        try:
+            with get_session_factory()() as db:
+                game = reclassify_game(db, args.game)
+                categorized = sum(1 for m in game.moves if m.blunder_category)
+                print(
+                    f"Reclassified game #{game.id} ({len(game.moves)} moves, "
+                    f"{categorized} categorized errors)."
+                )
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        return 0
 
     return 1
 

@@ -1,4 +1,4 @@
-import { Chessboard, type Arrow } from "react-chessboard";
+import { Chessboard, type Arrow, type PieceDropHandlerArgs } from "react-chessboard";
 import { ACTIVE_PIECE_SET } from "./PieceSet";
 
 interface ChessBoardViewProps {
@@ -7,6 +7,8 @@ interface ChessBoardViewProps {
   lastMoveUci: string | null;
   bestMoveArrowUci: string | null;
   accentColor: string;
+  allowDragging?: boolean;
+  onPieceDrop?: (args: PieceDropHandlerArgs) => boolean;
 }
 
 export function ChessBoardView({
@@ -15,6 +17,8 @@ export function ChessBoardView({
   lastMoveUci,
   bestMoveArrowUci,
   accentColor,
+  allowDragging = false,
+  onPieceDrop,
 }: ChessBoardViewProps) {
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (lastMoveUci && lastMoveUci.length >= 4) {
@@ -40,7 +44,8 @@ export function ChessBoardView({
         pieces: ACTIVE_PIECE_SET.pieces,
         position: fen,
         boardOrientation: orientation,
-        allowDragging: false,
+        allowDragging,
+        onPieceDrop,
         allowDrawingArrows: false,
         showNotation: true,
         showAnimations: true,

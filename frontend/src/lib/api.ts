@@ -59,6 +59,8 @@ export interface MoveRecord {
   accuracy: number | null;
   phase: string | null;
   blunder_category: string | null;
+  facts_json: string | null;
+  template_text: string | null;
 }
 
 export interface GameSummary {
@@ -237,10 +239,16 @@ export const api = {
     return request<AnalysisJob[]>("/jobs");
   },
 
-  evaluatePosition(fen: string, depth?: number, multipv = 3): Promise<EvalResponse> {
+  evaluatePosition(
+    fen: string,
+    depth?: number,
+    multipv = 3,
+    signal?: AbortSignal
+  ): Promise<EvalResponse> {
     return request<EvalResponse>("/eval", {
       method: "POST",
       body: JSON.stringify({ fen, depth, multipv }),
+      signal,
     });
   },
 };

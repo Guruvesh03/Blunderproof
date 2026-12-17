@@ -291,6 +291,29 @@
   gap: var(--space-3);
 }
 
+.taxonomyRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.taxonomyLabel {
+  font-size: var(--text-12);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--cls-mistake);
+}
+
+.timePressureLabel {
+  font-size: var(--text-12);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--cls-inaccuracy);
+}
+
 .evalDiffRow {
   display: flex;
   align-items: baseline;

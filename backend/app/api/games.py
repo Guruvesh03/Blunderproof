@@ -1,6 +1,10 @@
 """Game listing, detail, and PGN import endpoints."""
 
+import io
+
+import chess.pgn
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -106,3 +110,63 @@ def get_game(
             detail=f"Game {game_id} not found.",
         )
     return GameDetail.model_validate(game)
+
+
+def _format_pgn_eval(cp: int | None, mate: int | None) -> str | None:
+    if mate is not None:
+        if mate == 0:
+            return "#"
+        return f"#{mate}" if mate > 0 else f"-#{abs(mate)}"
+    if cp is not None:
+        return f"{cp / 100:+.2f}"
+    return None
+
+
+@router.get("/{game_id}/export.pgn")
+def export_game_pgn(
+    game_id: int,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Export an annotated PGN containing per-move evaluations and template comments."""
+    game = db.scalar(
+        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
+    )
+    if game is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Game {game_id} not found.",
+        )
+
+    parsed = chess.pgn.read_game(io.StringIO(game.pgn))
+    if parsed is None:
+        parsed = chess.pgn.Game()
+
+    if game.eco:
+        parsed.headers["ECO"] = game.eco
+    if game.opening_name:
+        parsed.headers["Opening"] = game.opening_name
+
+    moves_by_ply = {m.ply: m for m in game.moves}
+    for idx, node in enumerate(parsed.mainline(), start=1):
+        mv = moves_by_ply.get(idx)
+        if mv is None:
+            continue
+        parts: list[str] = []
+        eval_str = _format_pgn_eval(mv.eval_after_cp, mv.mate_after)
+        if eval_str is not None:
+            parts.append(f"[%eval {eval_str}]")
+        if mv.template_text:
+            clean_text = mv.template_text.replace("{", "(").replace("}", ")")
+            parts.append(clean_text)
+        if parts:
+            node.comments.append(" ".join(parts))
+
+    exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
+    pgn_content = parsed.accept(exporter).strip() + "\n"
+    return Response(
+        content=pgn_content,
+        media_type="application/x-chess-pgn",
+        headers={
+            "Content-Disposition": f'attachment; filename="blunderproof-game-{game_id}.pgn"'
+        },
+    )

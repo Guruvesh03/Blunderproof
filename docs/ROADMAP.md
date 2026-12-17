@@ -5,7 +5,7 @@
 - [x] Phase 1: Backend skeleton, database, chess.com recent-games sync, PGN import
 - [x] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
 - [x] Phase 3: Design system in code, Games page, Review screen
-- [ ] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
+- [x] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
 - [ ] Phase 5: Clock and time-trouble analytics
 - [ ] Phase 6: LLM gateway and detailed explanations
 - [ ] Phase 7: Patterns dashboard and focus

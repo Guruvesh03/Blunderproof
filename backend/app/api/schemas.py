@@ -83,6 +83,8 @@ class MoveOut(BaseModel):
     accuracy: float | None
     phase: str | None
     blunder_category: str | None
+    facts_json: str | None
+    template_text: str | None
 
 
 class AnalyzeRequest(BaseModel):

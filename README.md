@@ -2,7 +2,7 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: Phase 3 — Frontend design system ("The Study"), Games page, and Review screen**
+**Status: Phase 4 — Fact layer, blunder taxonomy, templated explanations, Explore mode, and PGN export**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
 
@@ -47,6 +47,7 @@ Useful CLI & test commands:
 .\.venv\Scripts\python.exe -m app.cli doctor
 .\.venv\Scripts\python.exe -m app.cli import-pgn tests/fixtures/opera_game.pgn --username "Paul Morphy"
 .\.venv\Scripts\python.exe -m app.cli analyze --game 1
+.\.venv\Scripts\python.exe -m app.cli reclassify --game 1
 .\.venv\Scripts\python.exe -m app.cli sync --limit 25 --time-class blitz
 .\.venv\Scripts\python.exe -m pytest -v
 ```
