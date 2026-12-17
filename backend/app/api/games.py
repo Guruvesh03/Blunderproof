@@ -1,6 +1,7 @@
 """Game listing, detail, and PGN import endpoints."""
 
 import io
+import json
 
 import chess.pgn
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -15,13 +16,15 @@ from app.api.schemas import (
     GameDetail,
     GameListResponse,
     GameSummary,
+    GameSummaryCoachOut,
     ImportPgnRequest,
     IngestResponse,
+    MoveCoachOut,
     MoveOut,
 )
 from app.core.config import Settings
 from app.core.settings_store import read_runtime_settings
-from app.db.models import Game
+from app.db.models import Explanation, Game
 from app.fetcher.ingest import ingest_pgn
 
 router = APIRouter(prefix="/games", tags=["games"])
@@ -113,13 +116,57 @@ def get_game(
             detail=f"Game {game_id} not found.",
         )
     summary = GameSummary.model_validate(game)
-    moves_out = [MoveOut.model_validate(m) for m in sorted(game.moves, key=lambda m: m.ply)]
+
+    expl_rows = list(
+        db.scalars(
+            select(Explanation)
+            .where(Explanation.game_id == game_id)
+            .order_by(Explanation.id.desc())
+        ).all()
+    )
+    move_coach_by_ply: dict[int, MoveCoachOut] = {}
+    game_summary_out: GameSummaryCoachOut | None = None
+    for row in expl_rows:
+        if row.kind == "move" and row.ply is not None and row.ply not in move_coach_by_ply:
+            try:
+                parsed_move = json.loads(row.text)
+                move_coach_by_ply[row.ply] = MoveCoachOut(
+                    explanation=str(parsed_move.get("explanation") or ""),
+                    lesson=str(parsed_move.get("lesson") or ""),
+                    pattern=str(parsed_move.get("pattern") or ""),
+                    provider=row.provider,
+                    model=row.model,
+                )
+            except (json.JSONDecodeError, TypeError):
+                pass
+        elif row.kind == "game" and game_summary_out is None:
+            try:
+                parsed_sum = json.loads(row.text)
+                game_summary_out = GameSummaryCoachOut(
+                    strengths=[str(x) for x in parsed_sum.get("strengths", [])],
+                    recurring_problems=[
+                        str(x) for x in parsed_sum.get("recurring_problems", [])
+                    ],
+                    practice_focus=str(parsed_sum.get("practice_focus") or ""),
+                    provider=row.provider,
+                    model=row.model,
+                )
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+    moves_out: list[MoveOut] = []
+    for m in sorted(game.moves, key=lambda mv: mv.ply):
+        mv_out = MoveOut.model_validate(m)
+        mv_out.coach_explanation = move_coach_by_ply.get(m.ply)
+        moves_out.append(mv_out)
+
     clock_summary = GameClockSummaryOut.model_validate(compute_game_clock_analytics(game))
     return GameDetail(
         **summary.model_dump(),
         pgn=game.pgn,
         moves=moves_out,
         clock_summary=clock_summary,
+        game_summary=game_summary_out,
     )
 
 

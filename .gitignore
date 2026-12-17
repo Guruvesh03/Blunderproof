@@ -1,7 +1,8 @@
-# Environment variables
+# Environment variables & local secrets
 .env
 .env.*
 !.env.example
+backend/config/providers.toml
 
 # Python
 __pycache__/

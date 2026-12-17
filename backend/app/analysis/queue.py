@@ -12,6 +12,7 @@ from app.db.models import AnalysisJob, Game, utc_now
 from app.db.session import get_session_factory
 from app.engine.base import Evaluator
 from app.engine.stockfish import get_stockfish_evaluator
+from app.explain.queue import get_explanation_worker
 
 logger = logging.getLogger(__name__)
 
@@ -167,6 +168,7 @@ class AnalysisWorker:
                     done_job.progress = 1.0
                     done_job.finished_at = utc_now()
                     db.commit()
+            get_explanation_worker().enqueue_game(game_id)
         except Exception as exc:
             logger.exception("Analysis job failed", extra={"job_id": job_id, "game_id": game_id})
             with factory() as db:

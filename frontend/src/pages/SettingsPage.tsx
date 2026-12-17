@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, type LlmUsageResponse } from "../lib/api";
 import type { ThemeMode } from "../lib/theme";
 import styles from "./SettingsPage.module.css";
 
@@ -13,6 +13,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [recentLimit, setRecentLimit] = useState(25);
   const [timeClass, setTimeClass] = useState("blitz");
   const [ratingLabel, setRatingLabel] = useState("");
+  const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -20,14 +21,14 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
 
   useEffect(() => {
     let active = true;
-    api
-      .getSettings()
-      .then((data) => {
+    Promise.all([api.getSettings(), api.getLlmUsage().catch(() => null)])
+      .then(([data, llmData]) => {
         if (!active) return;
         setUsername(data.username);
         setRecentLimit(data.recent_games_limit);
         setTimeClass(data.time_class);
         setRatingLabel(data.my_rating_label);
+        if (llmData) setUsage(llmData);
       })
       .catch((err) => {
         if (!active) return;
@@ -175,6 +176,49 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             </button>
           </div>
         </form>
+      )}
+
+      {usage && (
+        <div className={`panel ${styles.usagePanel}`}>
+          <div className={styles.usageHeader}>
+            <span className="section-label">LLM usage today ({usage.date})</span>
+            <span className={`mono ${styles.hint}`}>
+              Ask: {usage.ask_requests_today} / {usage.ask_daily_limit}
+            </span>
+          </div>
+
+          {!usage.configured && (
+            <p className={styles.hint}>
+              No LLM provider is active. Explanations fall back to deterministic engine
+              templates. Configure backend/config/providers.toml and .env to enable coach notes.
+            </p>
+          )}
+
+          <table className={styles.usageTable}>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Model</th>
+                <th>Status</th>
+                <th className={styles.numCol}>Requests</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usage.providers.map((p) => (
+                <tr key={p.name}>
+                  <td className="mono">{p.name}</td>
+                  <td className={`mono ${styles.hint}`}>{p.model || "—"}</td>
+                  <td className={styles.hint}>
+                    {p.ready ? "ready" : p.enabled ? "missing key/model" : "disabled"}
+                  </td>
+                  <td className={`mono ${styles.numCol}`}>
+                    {p.requests_today} / {p.daily_request_limit}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

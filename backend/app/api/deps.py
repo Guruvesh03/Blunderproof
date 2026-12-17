@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.engine.base import Evaluator
 from app.engine.stockfish import get_stockfish_evaluator
 from app.fetcher.chesscom import ChessComFetcher
+from app.llm.client import LlmGateway
 
 __all__ = [
     "get_db",
@@ -15,6 +16,7 @@ __all__ = [
     "get_chesscom_fetcher",
     "get_evaluator",
     "get_worker",
+    "get_llm_gateway",
 ]
 
 
@@ -38,3 +40,8 @@ def get_evaluator() -> Evaluator:
 def get_worker() -> AnalysisWorker:
     """Return the singleton background analysis worker."""
     return get_analysis_worker()
+
+
+def get_llm_gateway() -> LlmGateway:
+    """Return configured LLM gateway."""
+    return LlmGateway(settings=get_settings())

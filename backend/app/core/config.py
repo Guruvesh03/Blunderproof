@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     cerebras_api_key: str = ""
     gemini_api_key: str = ""
     openrouter_api_key: str = ""
+    ask_daily_limit: int = 25
 
     database_url: str = "sqlite:///data/chess.db"
     cors_origins: list[str] = ["http://localhost:5173"]

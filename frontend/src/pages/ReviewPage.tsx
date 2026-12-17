@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useParams } from "react-router-dom";
@@ -17,8 +17,11 @@ import {
   api,
   ApiError,
   type AnalysisJob,
+  type AskResponse,
   type EvalResponse,
+  type ExplainMoveResponse,
   type GameDetail,
+  type LlmUsageResponse,
   type MoveRecord,
 } from "../lib/api";
 import {
@@ -166,6 +169,15 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [exploreLoading, setExploreLoading] = useState(false);
   const [exploreError, setExploreError] = useState<string | null>(null);
 
+  // LLM coach notes & Ask state
+  const [llmUsage, setLlmUsage] = useState<LlmUsageResponse | null>(null);
+  const [coachOverrides, setCoachOverrides] = useState<Record<number, ExplainMoveResponse>>({});
+  const [explainingDeep, setExplainingDeep] = useState(false);
+  const [askQuestion, setAskQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askAnswer, setAskAnswer] = useState<AskResponse | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
+
   const selectedCellRef = useRef<HTMLButtonElement | null>(null);
 
   const loadGame = useCallback(async () => {
@@ -189,8 +201,12 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     setOrientationInit(false);
     setSelectedPly(0);
     setExploreMode(false);
+    setCoachOverrides({});
+    setAskAnswer(null);
+    setAskError(null);
     setLoading(true);
     void loadGame();
+    api.getLlmUsage().then(setLlmUsage).catch(() => {});
   }, [loadGame]);
 
   useEffect(() => {
@@ -373,6 +389,34 @@ export function ReviewPage({ theme }: ReviewPageProps) {
       setError(err instanceof ApiError ? err.message : "Failed to queue analysis.");
     } finally {
       setQueuing(false);
+    }
+  }
+
+  async function handleGoDeeper() {
+    if (!game || !selectedMove) return;
+    setExplainingDeep(true);
+    try {
+      const res = await api.explainMove(game.id, selectedMove.ply, true);
+      setCoachOverrides((prev) => ({ ...prev, [selectedMove.ply]: res }));
+    } catch {
+      // Fall back to existing template/coach note silently.
+    } finally {
+      setExplainingDeep(false);
+    }
+  }
+
+  async function handleAskSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!askQuestion.trim()) return;
+    setAsking(true);
+    setAskError(null);
+    try {
+      const res = await api.askPosition(displayFen, askQuestion.trim());
+      setAskAnswer(res);
+    } catch (err) {
+      setAskError(err instanceof ApiError ? err.message : "Unable to answer question.");
+    } finally {
+      setAsking(false);
     }
   }
 
@@ -652,6 +696,45 @@ export function ReviewPage({ theme }: ReviewPageProps) {
         </div>
 
         <aside className={styles.sideColumn}>
+          {game.game_summary ? (
+            <div className={`panel ${styles.summaryPanel}`}>
+              <div className={styles.panelHeader}>
+                <span className="section-label">Game summary</span>
+                <span className={styles.coachBadge}>
+                  <span className={styles.coachDot} />
+                  <span>Coach note</span>
+                </span>
+              </div>
+              <div className={styles.summaryBody}>
+                {game.game_summary.strengths.length > 0 && (
+                  <p className={styles.summaryLine}>
+                    <strong>Strengths:</strong> {game.game_summary.strengths.join(" ")}
+                  </p>
+                )}
+                {game.game_summary.recurring_problems.length > 0 && (
+                  <ul className={styles.summaryList}>
+                    {game.game_summary.recurring_problems.map((prob, i) => (
+                      <li key={i}>{prob}</li>
+                    ))}
+                  </ul>
+                )}
+                {game.game_summary.practice_focus && (
+                  <p className={styles.summaryLine}>
+                    <strong>Practice:</strong> {game.game_summary.practice_focus}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : llmUsage && !llmUsage.configured ? (
+            <div className={`panel ${styles.summaryPanel}`}>
+              <div className={styles.summaryBody}>
+                <p className={styles.muted}>
+                  No LLM provider is configured. Showing deterministic engine templates only.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className={`panel ${styles.moveListPanel}`}>
             <div className={styles.panelHeader}>
               <span className="section-label">Moves</span>
@@ -842,8 +925,84 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 <p className={styles.explainBody}>
                   {selectedMove.template_text || buildFallbackSentence(selectedMove)}
                 </p>
+
+                {(() => {
+                  const override = coachOverrides[selectedMove.ply];
+                  const coach =
+                    override && override.source === "coach"
+                      ? override
+                      : selectedMove.coach_explanation;
+
+                  return (
+                    <>
+                      {coach && (
+                        <div className={styles.coachNoteBox}>
+                          <div className={styles.coachNoteHeader}>
+                            <span className={styles.coachBadge}>
+                              <span className={styles.coachDot} />
+                              <span>Coach note</span>
+                            </span>
+                            {coach.provider && (
+                              <span className={`mono ${styles.muted}`}>{coach.provider}</span>
+                            )}
+                          </div>
+                          <p className={styles.coachText}>{coach.explanation}</p>
+                          {coach.lesson && (
+                            <p className={styles.coachLesson}>Lesson: {coach.lesson}</p>
+                          )}
+                        </div>
+                      )}
+
+                      {llmUsage?.configured && (
+                        <div className={styles.coachActions}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={explainingDeep}
+                            onClick={handleGoDeeper}
+                          >
+                            {explainingDeep ? "Thinking..." : "Go deeper"}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             )}
+
+            <form className={styles.askForm} onSubmit={handleAskSubmit}>
+              <label htmlFor="ask-position" className="section-label">
+                Ask about this position
+              </label>
+              <div className={styles.askRow}>
+                <input
+                  id="ask-position"
+                  type="text"
+                  className="input"
+                  value={askQuestion}
+                  onChange={(e) => setAskQuestion(e.target.value)}
+                  placeholder="Why not capture on d5?"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-secondary btn-sm"
+                  disabled={asking || !askQuestion.trim()}
+                >
+                  {asking ? "..." : "Ask"}
+                </button>
+              </div>
+              {askError && <p className={styles.errorText}>{askError}</p>}
+              {askAnswer && (
+                <div className={styles.askAnswer}>
+                  <span className={styles.coachBadge}>
+                    <span className={styles.coachDot} />
+                    <span>{askAnswer.source === "coach" ? "Coach note" : "Engine note"}</span>
+                  </span>
+                  <p className={styles.coachText}>{askAnswer.answer}</p>
+                </div>
+              )}
+            </form>
           </div>
         </aside>
       </div>

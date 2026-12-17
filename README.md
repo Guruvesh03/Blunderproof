@@ -2,7 +2,7 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: Phase 5 — Clock and time-trouble analytics**
+**Status: Phase 6 — LLM gateway, validated coach notes, game summaries, and Ask Coach**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
 
@@ -41,6 +41,9 @@ Useful CLI & test commands:
 ```powershell
 # From repository root: download Lichess ECO TSVs (CC0) into data/eco/
 .\backend\.venv\Scripts\python.exe scripts/fetch_eco.py
+
+# List available LLM model IDs for providers with API keys in .env
+.\backend\.venv\Scripts\python.exe scripts/list_models.py
 
 # From backend/: load ECO data, inspect Stockfish, import & analyze games
 .\.venv\Scripts\python.exe -m app.cli load-eco

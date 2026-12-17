@@ -85,6 +85,86 @@ class MoveOut(BaseModel):
     blunder_category: str | None
     facts_json: str | None
     template_text: str | None
+    coach_explanation: "MoveCoachOut | None" = None
+
+
+class MoveCoachOut(BaseModel):
+    """Validated LLM explanation attached to a move."""
+
+    explanation: str
+    lesson: str = ""
+    pattern: str = ""
+    provider: str | None = None
+    model: str | None = None
+
+
+class GameSummaryCoachOut(BaseModel):
+    """Validated LLM game-level summary."""
+
+    strengths: list[str]
+    recurring_problems: list[str]
+    practice_focus: str
+    provider: str | None = None
+    model: str | None = None
+
+
+class ExplainMoveRequest(BaseModel):
+    """Request body for on-demand move explanation."""
+
+    deep: bool = False
+
+
+class ExplainMoveResponse(BaseModel):
+    """Response from POST /api/moves/{game_id}/{ply}/explain."""
+
+    source: str
+    explanation: str
+    lesson: str
+    pattern: str
+    provider: str | None
+    model: str | None
+    cached: bool
+
+
+class AskRequest(BaseModel):
+    """Request body for POST /api/ask."""
+
+    fen: str = Field(..., min_length=1)
+    question: str = Field(..., min_length=1, max_length=600)
+
+
+class AskResponse(BaseModel):
+    """Response from POST /api/ask."""
+
+    source: str
+    answer: str
+    provider: str | None
+    model: str | None
+    cached: bool
+
+
+class ProviderUsageOut(BaseModel):
+    """Daily usage and readiness for one configured LLM provider."""
+
+    name: str
+    enabled: bool
+    has_key: bool
+    model: str
+    ready: bool
+    daily_request_limit: int
+    requests_today: int
+    tokens_in_today: int
+    tokens_out_today: int
+
+
+class LlmUsageOut(BaseModel):
+    """Response for GET /api/llm/usage."""
+
+    date: str
+    configured: bool
+    ask_requests_today: int
+    ask_daily_limit: int
+    providers: list[ProviderUsageOut]
 
 
 class AnalyzeRequest(BaseModel):
@@ -219,11 +299,12 @@ class GameClockSummaryOut(BaseModel):
 
 
 class GameDetail(GameSummary):
-    """Detailed game view including full PGN, ordered moves, and clock analytics."""
+    """Detailed game view including full PGN, ordered moves, clock analytics, and summary."""
 
     pgn: str
     moves: list[MoveOut]
     clock_summary: GameClockSummaryOut
+    game_summary: GameSummaryCoachOut | None = None
 
 
 class ClockCoverageOut(BaseModel):

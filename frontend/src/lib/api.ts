@@ -61,6 +61,61 @@ export interface MoveRecord {
   blunder_category: string | null;
   facts_json: string | null;
   template_text: string | null;
+  coach_explanation: MoveCoachNote | null;
+}
+
+export interface MoveCoachNote {
+  explanation: string;
+  lesson: string;
+  pattern: string;
+  provider: string | null;
+  model: string | null;
+}
+
+export interface GameSummaryCoach {
+  strengths: string[];
+  recurring_problems: string[];
+  practice_focus: string;
+  provider: string | null;
+  model: string | null;
+}
+
+export interface ExplainMoveResponse {
+  source: "coach" | "template";
+  explanation: string;
+  lesson: string;
+  pattern: string;
+  provider: string | null;
+  model: string | null;
+  cached: boolean;
+}
+
+export interface AskResponse {
+  source: "coach" | "template";
+  answer: string;
+  provider: string | null;
+  model: string | null;
+  cached: boolean;
+}
+
+export interface ProviderUsage {
+  name: string;
+  enabled: boolean;
+  has_key: boolean;
+  model: string;
+  ready: boolean;
+  daily_request_limit: number;
+  requests_today: number;
+  tokens_in_today: number;
+  tokens_out_today: number;
+}
+
+export interface LlmUsageResponse {
+  date: string;
+  configured: boolean;
+  ask_requests_today: number;
+  ask_daily_limit: number;
+  providers: ProviderUsage[];
 }
 
 export interface GameSummary {
@@ -127,6 +182,7 @@ export interface GameDetail extends GameSummary {
   pgn: string;
   moves: MoveRecord[];
   clock_summary: GameClockSummary;
+  game_summary: GameSummaryCoach | null;
 }
 
 export interface ClockCoverage {
@@ -328,5 +384,23 @@ export const api = {
 
   getClockStats(last = 25): Promise<ClockStatsResponse> {
     return request<ClockStatsResponse>(`/stats/clock?last=${last}`);
+  },
+
+  explainMove(gameId: number, ply: number, deep = false): Promise<ExplainMoveResponse> {
+    return request<ExplainMoveResponse>(`/moves/${gameId}/${ply}/explain`, {
+      method: "POST",
+      body: JSON.stringify({ deep }),
+    });
+  },
+
+  askPosition(fen: string, question: string): Promise<AskResponse> {
+    return request<AskResponse>("/ask", {
+      method: "POST",
+      body: JSON.stringify({ fen, question }),
+    });
+  },
+
+  getLlmUsage(): Promise<LlmUsageResponse> {
+    return request<LlmUsageResponse>("/llm/usage");
   },
 };
