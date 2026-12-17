@@ -2,7 +2,7 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: Phase 2 — Stockfish engine, FEN cache, move classification, analysis queue, and ECO data**
+**Status: Phase 3 — Frontend design system ("The Study"), Games page, and Review screen**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
 
@@ -52,6 +52,28 @@ Useful CLI & test commands:
 ```
 
 API docs are available at `http://127.0.0.1:8000/docs` once `uvicorn` is running.
+
+## Run the frontend
+
+From `frontend/` (with the backend running on port `8000` so Vite's `/api` proxy works):
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Open `http://127.0.0.1:5173`. To verify production compilation:
+
+```powershell
+npm.cmd run build
+```
+
+*(Note: on Windows PowerShell where `npm.ps1` is restricted by execution policy, use `npm.cmd`.)*
+
+### Piece Set Attribution
+
+- **Standard Vector Piece Set**: `defaultPieces` from [`react-chessboard`](https://github.com/Clariity/react-chessboard) (MIT License, by Ryan Gregory), wrapped in `frontend/src/components/PieceSet.tsx` so it can be swapped independently.
 
 ## What it does
 

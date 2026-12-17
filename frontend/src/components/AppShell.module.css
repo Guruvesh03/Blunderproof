@@ -1,0 +1,137 @@
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+}
+
+.rail {
+  border-right: 1px solid var(--line);
+  background-color: var(--surface);
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-22);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.edition {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navLink {
+  display: block;
+  padding: 7px 10px;
+  font-size: var(--text-12);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--ink-muted);
+  border-left: 2px solid transparent;
+  transition: color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
+}
+
+.navLink:hover {
+  color: var(--ink);
+  background-color: var(--surface-2);
+}
+
+.navLinkActive {
+  color: var(--ink);
+  border-left-color: var(--accent);
+  background-color: var(--surface-2);
+}
+
+.railFooter {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.main {
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+.content {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .brand {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: var(--space-2);
+  }
+
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .navLink {
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    padding: 5px 8px;
+  }
+
+  .navLinkActive {
+    border-left-color: transparent;
+    border-bottom-color: var(--accent);
+  }
+
+  .railFooter {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .main {
+    padding: var(--space-4);
+  }
+}

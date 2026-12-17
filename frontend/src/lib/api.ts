@@ -1,0 +1,246 @@
+export interface HealthResponse {
+  status: string;
+  database: string;
+}
+
+export interface UserSettings {
+  username: string;
+  recent_games_limit: number;
+  time_class: string;
+  my_rating_label: string;
+}
+
+export interface SettingsUpdate {
+  username?: string;
+  recent_games_limit?: number;
+  time_class?: string;
+  my_rating_label?: string;
+}
+
+export interface IngestResponse {
+  imported: number;
+  duplicates: number;
+  skipped: number;
+  skipped_reasons: Record<string, number>;
+  game_ids: number[];
+}
+
+export type MoveClassification =
+  | "book"
+  | "best"
+  | "excellent"
+  | "good"
+  | "inaccuracy"
+  | "mistake"
+  | "blunder";
+
+export interface MoveRecord {
+  id: number;
+  ply: number;
+  san: string;
+  uci: string;
+  fen_before: string;
+  fen_after: string;
+  color: "white" | "black";
+  clock_remaining_ms: number | null;
+  time_spent_ms: number | null;
+  is_book: boolean;
+  eval_before_cp: number | null;
+  eval_after_cp: number | null;
+  mate_before: number | null;
+  mate_after: number | null;
+  win_pct_before: number | null;
+  win_pct_after: number | null;
+  best_uci: string | null;
+  best_san: string | null;
+  best_line_json: string | null;
+  classification: MoveClassification | null;
+  missed_win: boolean;
+  accuracy: number | null;
+  phase: string | null;
+  blunder_category: string | null;
+}
+
+export interface GameSummary {
+  id: number;
+  source: string;
+  external_id: string | null;
+  url: string | null;
+  played_at: string | null;
+  time_class: string | null;
+  time_control: string | null;
+  base_seconds: number | null;
+  increment: number | null;
+  rated: boolean | null;
+  my_color: "white" | "black" | null;
+  my_username: string | null;
+  opponent_username: string | null;
+  my_rating: number | null;
+  opponent_rating: number | null;
+  result: "win" | "loss" | "draw" | null;
+  termination: string | null;
+  eco: string | null;
+  opening_name: string | null;
+  num_plies: number;
+  analysis_status: "not_analyzed" | "queued" | "running" | "done" | "failed";
+  accuracy_me: number | null;
+  accuracy_opp: number | null;
+  created_at: string;
+}
+
+export interface GameListResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: GameSummary[];
+}
+
+export interface GameDetail extends GameSummary {
+  pgn: string;
+  moves: MoveRecord[];
+}
+
+export interface AnalysisJob {
+  id: number;
+  game_id: number;
+  depth: number;
+  status: "queued" | "running" | "done" | "failed";
+  progress: number;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface AnalyzeRecentResponse {
+  queued_count: number;
+  jobs: AnalysisJob[];
+}
+
+export interface EvalLine {
+  move_uci: string;
+  cp: number | null;
+  mate: number | null;
+  pv: string[];
+}
+
+export interface EvalResponse {
+  fen: string;
+  depth: number;
+  lines: EvalLine[];
+}
+
+export interface GamesFilterParams {
+  time_class?: string;
+  color?: string;
+  result?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`;
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body?.detail) {
+        detail = body.detail;
+      }
+    } catch {
+      // Fall back to status text.
+    }
+    throw new ApiError(response.status, detail);
+  }
+
+  return (await response.json()) as T;
+}
+
+export const api = {
+  health(): Promise<HealthResponse> {
+    return request<HealthResponse>("/health");
+  },
+
+  getSettings(): Promise<UserSettings> {
+    return request<UserSettings>("/settings");
+  },
+
+  updateSettings(payload: SettingsUpdate): Promise<UserSettings> {
+    return request<UserSettings>("/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  syncGames(payload?: { limit?: number; time_class?: string }): Promise<IngestResponse> {
+    return request<IngestResponse>("/sync", {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    });
+  },
+
+  importPgn(payload: { pgn: string; my_username?: string }): Promise<IngestResponse> {
+    return request<IngestResponse>("/games/import-pgn", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listGames(params: GamesFilterParams = {}): Promise<GameListResponse> {
+    const search = new URLSearchParams();
+    if (params.time_class) search.set("time_class", params.time_class);
+    if (params.color) search.set("color", params.color);
+    if (params.result) search.set("result", params.result);
+    if (params.status) search.set("status", params.status);
+    if (params.limit !== undefined) search.set("limit", String(params.limit));
+    if (params.offset !== undefined) search.set("offset", String(params.offset));
+    const qs = search.toString();
+    return request<GameListResponse>(`/games${qs ? `?${qs}` : ""}`);
+  },
+
+  getGame(id: number): Promise<GameDetail> {
+    return request<GameDetail>(`/games/${id}`);
+  },
+
+  analyzeGame(id: number, quick = false): Promise<AnalysisJob> {
+    return request<AnalysisJob>(`/games/${id}/analyze`, {
+      method: "POST",
+      body: JSON.stringify({ quick }),
+    });
+  },
+
+  analyzeRecent(n: number, quick = false): Promise<AnalyzeRecentResponse> {
+    return request<AnalyzeRecentResponse>("/analyze/recent", {
+      method: "POST",
+      body: JSON.stringify({ n, quick }),
+    });
+  },
+
+  getJobs(): Promise<AnalysisJob[]> {
+    return request<AnalysisJob[]>("/jobs");
+  },
+
+  evaluatePosition(fen: string, depth?: number, multipv = 3): Promise<EvalResponse> {
+    return request<EvalResponse>("/eval", {
+      method: "POST",
+      body: JSON.stringify({ fen, depth, multipv }),
+    });
+  },
+};

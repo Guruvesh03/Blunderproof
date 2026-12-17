@@ -1,0 +1,337 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.count {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recentGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+}
+
+.recentInput {
+  width: 64px;
+  height: 34px;
+  padding: 4px 8px;
+}
+
+.banner,
+.errorBanner,
+.jobsBar {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-13);
+}
+
+.errorBanner {
+  border-color: var(--cls-blunder);
+  color: var(--cls-blunder);
+}
+
+.jobsBar {
+  flex-wrap: wrap;
+}
+
+.jobsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.jobItem {
+  font-size: var(--text-12);
+  color: var(--accent);
+}
+
+.importPanel {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.importHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.importUserField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 220px;
+}
+
+.dropZone {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  transition: border-color var(--duration-ui) var(--ease-study);
+}
+
+.dropZoneActive {
+  border-color: var(--accent);
+}
+
+.dropFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.hiddenFile {
+  display: none;
+}
+
+.importActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filterSelect {
+  width: auto;
+  min-width: 140px;
+}
+
+.tableWrap {
+  overflow-x: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-13);
+}
+
+.table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.row {
+  cursor: pointer;
+  transition: background-color var(--duration-ui) var(--ease-study);
+}
+
+.row:hover {
+  background-color: var(--surface-2);
+}
+
+.row:last-child td {
+  border-bottom: none;
+}
+
+.opponentCell {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.opponentName {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.rating {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.squareWhite,
+.squareBlack {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 1px;
+  border: 1px solid var(--line-strong);
+}
+
+.squareWhite {
+  background-color: var(--board-light);
+}
+
+.squareBlack {
+  background-color: var(--board-dark);
+}
+
+.resultText {
+  text-transform: capitalize;
+}
+
+.openingCell {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 280px;
+}
+
+.ecoCode {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.openingName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotDone {
+  background-color: var(--cls-best);
+}
+
+.dotRunning {
+  background-color: var(--accent);
+}
+
+.dotQueued {
+  background-color: var(--cls-inaccuracy);
+}
+
+.dotFailed {
+  background-color: var(--cls-blunder);
+}
+
+.dotIdle {
+  background-color: var(--ink-faint);
+}
+
+.colAction {
+  text-align: right;
+  width: 84px;
+}
+
+.emptyState {
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--ink-muted);
+  font-size: var(--text-12);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-2);
+}
+
+.pageButtons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .recentGroup {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .colOpening {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .colDate,
+  .colAcc {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: 9px 8px;
+  }
+
+  .filterSelect {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+}

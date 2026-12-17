@@ -1,0 +1,44 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.label {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.track {
+  width: 6px;
+  flex: 1;
+  min-height: 200px;
+  background-color: #2c2621;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.trackFlipped {
+  justify-content: flex-start;
+}
+
+.whiteFill {
+  width: 100%;
+  background-color: #ebe3d3;
+  transition: height var(--duration-ui) var(--ease-study);
+}
+
+@media (max-width: 640px) {
+  .wrapper {
+    width: 36px;
+  }
+}

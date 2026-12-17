@@ -1,0 +1,79 @@
+:root,
+[data-theme="walnut"] {
+  --bg: #151210;
+  --surface: #1C1815;
+  --surface-2: #231E1A;
+  --line: #2F2924;
+  --line-strong: #40382F;
+  --ink: #EBE3D3;
+  --ink-muted: #A59C8C;
+  --ink-faint: #756D60;
+  --accent: #C9A55C;
+  --accent-ink: #1A1510;
+  --board-last-move: rgba(201, 165, 92, 0.3);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="paper"] {
+  --bg: #F3EDE1;
+  --surface: #FAF6EC;
+  --surface-2: #EFE8DA;
+  --line: #DDD3C0;
+  --line-strong: #C9BDA5;
+  --ink: #221D17;
+  --ink-muted: #6A6254;
+  --ink-faint: #9A917F;
+  --accent: #8A6A24;
+  --accent-ink: #FAF6EC;
+  --board-last-move: rgba(138, 106, 36, 0.3);
+  --shadow-popover: 0 8px 24px rgba(34, 29, 23, 0.14);
+}
+
+:root {
+  /* Board */
+  --board-light: #DCCBA6;
+  --board-dark: #8B6A49;
+
+  /* Move classification (muted, shared across themes) */
+  --cls-best: #8AA68A;
+  --cls-excellent: #8AA68A;
+  --cls-good: #A8B59A;
+  --cls-book: #8C8272;
+  --cls-inaccuracy: #D2A24A;
+  --cls-mistake: #CC7A3E;
+  --cls-blunder: #B8433F;
+  --cls-missed-win: #5E8EA6;
+
+  /* Typography */
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-15: 15px;
+  --text-17: 17px;
+  --text-22: 22px;
+  --text-30: 30px;
+  --text-44: 44px;
+
+  /* Shape & spacing */
+  --radius-control: 2px;
+  --radius-panel: 4px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --max-width: 1360px;
+
+  /* Motion */
+  --ease-study: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-ui: 160ms;
+  --duration-piece: 150ms;
+}
