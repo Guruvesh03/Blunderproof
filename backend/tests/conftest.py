@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.deps import get_app_settings, get_db
+from app.analysis.queue import AnalysisWorker
+from app.api.deps import get_app_settings, get_db, get_worker
 from app.core.config import Settings
 from app.db.session import create_db_engine, reset_engine_cache, run_migrations
 from app.main import create_app
@@ -63,6 +64,7 @@ def client(
     app = create_app()
     engine = create_db_engine(db_url)
     factory = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+    isolated_worker = AnalysisWorker(session_factory=factory)
 
     def _override_db() -> Generator[Session, None, None]:
         sess = factory()
@@ -73,10 +75,12 @@ def client(
 
     app.dependency_overrides[get_db] = _override_db
     app.dependency_overrides[get_app_settings] = lambda: test_settings
+    app.dependency_overrides[get_worker] = lambda: isolated_worker
 
     with TestClient(app) as test_client:
         yield test_client
 
+    isolated_worker.stop()
     app.dependency_overrides.clear()
     engine.dispose()
     reset_engine_cache()

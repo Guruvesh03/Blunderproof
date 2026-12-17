@@ -3,7 +3,7 @@
 - [x] Phase 0: Scaffold
 - [ ] Phase A: Docs and design system
 - [x] Phase 1: Backend skeleton, database, chess.com recent-games sync, PGN import
-- [ ] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
+- [x] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
 - [ ] Phase 3: Design system in code, Games page, Review screen
 - [ ] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
 - [ ] Phase 5: Clock and time-trouble analytics

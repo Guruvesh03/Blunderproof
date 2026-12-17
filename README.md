@@ -2,13 +2,31 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: Phase 1 — Backend skeleton, database, Chess.com sync, and PGN import**
+**Status: Phase 2 — Stockfish engine, FEN cache, move classification, analysis queue, and ECO data**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
 
+## Install Stockfish (Windows)
+
+Stockfish is **GPLv3** and is **not bundled** in this repository.
+
+1. Download the Windows build (e.g. `stockfish-windows-x86-64-avx2.zip` or `universal`) from [stockfishchess.org/download](https://stockfishchess.org/download/).
+2. Unzip it to a folder on your machine (for example `D:\Coding Projects\stockfish`).
+3. Copy `.env.example` to `.env` in the repository root and set `STOCKFISH_PATH` to the extracted `.exe` (or the folder containing it):
+
+```env
+STOCKFISH_PATH=D:\Coding Projects\stockfish\stockfish-windows-x86-64-universal.exe
+```
+
+4. Verify your setup from `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli doctor
+```
+
 ## Run the backend
 
-From the repository root, copy `.env.example` to `.env` and fill in `CHESSCOM_USERNAME` / `CHESSCOM_USER_AGENT` if you plan to sync Chess.com games.
+From the repository root, copy `.env.example` to `.env` and fill in `CHESSCOM_USERNAME`, `CHESSCOM_USER_AGENT`, and `STOCKFISH_PATH`.
 
 ```powershell
 cd backend
@@ -18,10 +36,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Useful CLI & test commands (from `backend/`):
+Useful CLI & test commands:
 
 ```powershell
+# From repository root: download Lichess ECO TSVs (CC0) into data/eco/
+.\backend\.venv\Scripts\python.exe scripts/fetch_eco.py
+
+# From backend/: load ECO data, inspect Stockfish, import & analyze games
+.\.venv\Scripts\python.exe -m app.cli load-eco
+.\.venv\Scripts\python.exe -m app.cli doctor
 .\.venv\Scripts\python.exe -m app.cli import-pgn tests/fixtures/opera_game.pgn --username "Paul Morphy"
+.\.venv\Scripts\python.exe -m app.cli analyze --game 1
 .\.venv\Scripts\python.exe -m app.cli sync --limit 25 --time-class blitz
 .\.venv\Scripts\python.exe -m pytest -v
 ```

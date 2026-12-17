@@ -69,7 +69,81 @@ class MoveOut(BaseModel):
     clock_remaining_ms: int | None
     time_spent_ms: int | None
     is_book: bool
+    eval_before_cp: int | None
+    eval_after_cp: int | None
+    mate_before: int | None
+    mate_after: int | None
+    win_pct_before: float | None
+    win_pct_after: float | None
+    best_uci: str | None
+    best_san: str | None
+    best_line_json: str | None
     classification: str | None
+    missed_win: bool
+    accuracy: float | None
+    phase: str | None
+    blunder_category: str | None
+
+
+class AnalyzeRequest(BaseModel):
+    """Options for queuing single-game analysis."""
+
+    quick: bool = False
+
+
+class AnalyzeRecentRequest(BaseModel):
+    """Request to queue up to n recent non-analyzed games."""
+
+    n: int = Field(default=10, ge=1, le=200)
+    quick: bool = False
+
+
+class AnalysisJobOut(BaseModel):
+    """Serialized analysis job state."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    game_id: int
+    depth: int
+    status: str
+    progress: float
+    error: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class AnalyzeRecentResponse(BaseModel):
+    """Response when queuing recent games."""
+
+    queued_count: int
+    jobs: list[AnalysisJobOut]
+
+
+class EvalRequest(BaseModel):
+    """Single-position evaluation request (what-if mode)."""
+
+    fen: str = Field(..., min_length=1)
+    depth: int | None = Field(default=None, ge=1, le=30)
+    multipv: int = Field(default=3, ge=1, le=5)
+
+
+class EvalLineOut(BaseModel):
+    """Single engine line returned by POST /api/eval."""
+
+    move_uci: str
+    cp: int | None
+    mate: int | None
+    pv: list[str]
+
+
+class EvalResponse(BaseModel):
+    """Single-position evaluation response."""
+
+    fen: str
+    depth: int
+    lines: list[EvalLineOut]
 
 
 class GameSummary(BaseModel):

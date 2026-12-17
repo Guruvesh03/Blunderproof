@@ -2,11 +2,20 @@
 
 from collections.abc import Generator
 
+from app.analysis.queue import AnalysisWorker, get_analysis_worker
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.engine.base import Evaluator
+from app.engine.stockfish import get_stockfish_evaluator
 from app.fetcher.chesscom import ChessComFetcher
 
-__all__ = ["get_db", "get_app_settings", "get_chesscom_fetcher"]
+__all__ = [
+    "get_db",
+    "get_app_settings",
+    "get_chesscom_fetcher",
+    "get_evaluator",
+    "get_worker",
+]
 
 
 def get_app_settings() -> Settings:
@@ -19,3 +28,13 @@ def get_chesscom_fetcher() -> Generator[ChessComFetcher, None, None]:
     settings = get_settings()
     with ChessComFetcher(user_agent=settings.chesscom_user_agent) as fetcher:
         yield fetcher
+
+
+def get_evaluator() -> Evaluator:
+    """Return the configured singleton position evaluator."""
+    return get_stockfish_evaluator(get_settings())
+
+
+def get_worker() -> AnalysisWorker:
+    """Return the singleton background analysis worker."""
+    return get_analysis_worker()
