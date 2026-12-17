@@ -97,9 +97,83 @@ export interface GameListResponse {
   items: GameSummary[];
 }
 
+export interface ClockSeriesPoint {
+  ply: number;
+  color: "white" | "black" | null;
+  san: string | null;
+  phase: string | null;
+  clock_remaining_ms: number | null;
+  time_spent_ms: number | null;
+  white_remaining_ms: number | null;
+  black_remaining_ms: number | null;
+}
+
+export interface GameClockSummary {
+  has_clock_data: boolean;
+  base_seconds: number | null;
+  increment: number | null;
+  first_below_20_ply: number | null;
+  first_below_10_ply: number | null;
+  spent_over_15pct_in_opening: boolean;
+  slow_opening_plies: number[];
+  my_avg_time_ms: number | null;
+  opp_avg_time_ms: number | null;
+  my_avg_time_by_phase_ms: Record<string, number | null>;
+  opp_avg_time_by_phase_ms: Record<string, number | null>;
+  series: ClockSeriesPoint[];
+}
+
 export interface GameDetail extends GameSummary {
   pgn: string;
   moves: MoveRecord[];
+  clock_summary: GameClockSummary;
+}
+
+export interface ClockCoverage {
+  requested_last: number;
+  recent_games_found: number;
+  analyzed_games: number;
+  included_games: number;
+  min_games_recommended: number;
+}
+
+export interface ClockBucketRow {
+  bucket: string;
+  moves: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+  errors: number;
+  error_rate_pct: number;
+}
+
+export interface ClockPhaseRow {
+  phase: string;
+  my_moves: number;
+  my_avg_time_ms: number | null;
+  opp_moves: number;
+  opp_avg_time_ms: number | null;
+}
+
+export interface ClockStatsResponse {
+  coverage: ClockCoverage;
+  buckets: ClockBucketRow[];
+  by_phase: ClockPhaseRow[];
+  error_share_under_10pct: {
+    errors_total: number;
+    errors_under_10pct: number;
+    share_pct: number;
+  };
+  time_trouble_games: number;
+  lost_on_time_games: number;
+  time_trouble_and_lost_on_time_games: number;
+  slow_opening_games: number;
+  time_usage_vs_opponent: {
+    my_avg_time_ms: number | null;
+    opp_avg_time_ms: number | null;
+    ratio: number | null;
+  };
+  findings: string[];
 }
 
 export interface AnalysisJob {
@@ -250,5 +324,9 @@ export const api = {
       body: JSON.stringify({ fen, depth, multipv }),
       signal,
     });
+  },
+
+  getClockStats(last = 25): Promise<ClockStatsResponse> {
+    return request<ClockStatsResponse>(`/stats/clock?last=${last}`);
   },
 };

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api import analysis, games, health, settings, sync
+from app.api import analysis, games, health, settings, stats, sync
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
@@ -10,3 +10,4 @@ api_router.include_router(settings.router)
 api_router.include_router(sync.router)
 api_router.include_router(games.router)
 api_router.include_router(analysis.router)
+api_router.include_router(stats.router)

@@ -2,7 +2,7 @@
 
 > Turn your chess.com blunders into your training plan.
 
-**Status: Phase 4 — Fact layer, blunder taxonomy, templated explanations, Explore mode, and PGN export**
+**Status: Phase 5 — Clock and time-trouble analytics**
 
 Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
 

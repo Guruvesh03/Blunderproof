@@ -8,13 +8,16 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.analysis.clock import compute_game_clock_analytics
 from app.api.deps import get_app_settings, get_db
 from app.api.schemas import (
+    GameClockSummaryOut,
     GameDetail,
     GameListResponse,
     GameSummary,
     ImportPgnRequest,
     IngestResponse,
+    MoveOut,
 )
 from app.core.config import Settings
 from app.core.settings_store import read_runtime_settings
@@ -97,7 +100,7 @@ def get_game(
     game_id: int,
     db: Session = Depends(get_db),
 ) -> GameDetail:
-    """Return a single game with its ordered moves."""
+    """Return a single game with its ordered moves and clock analytics."""
     stmt = (
         select(Game)
         .options(selectinload(Game.moves))
@@ -109,7 +112,15 @@ def get_game(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Game {game_id} not found.",
         )
-    return GameDetail.model_validate(game)
+    summary = GameSummary.model_validate(game)
+    moves_out = [MoveOut.model_validate(m) for m in sorted(game.moves, key=lambda m: m.ply)]
+    clock_summary = GameClockSummaryOut.model_validate(compute_game_clock_analytics(game))
+    return GameDetail(
+        **summary.model_dump(),
+        pgn=game.pgn,
+        moves=moves_out,
+        clock_summary=clock_summary,
+    )
 
 
 def _format_pgn_eval(cp: int | None, mate: int | None) -> str | None:

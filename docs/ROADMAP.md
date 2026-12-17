@@ -6,7 +6,7 @@
 - [x] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
 - [x] Phase 3: Design system in code, Games page, Review screen
 - [x] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
-- [ ] Phase 5: Clock and time-trouble analytics
+- [x] Phase 5: Clock and time-trouble analytics
 - [ ] Phase 6: LLM gateway and detailed explanations
 - [ ] Phase 7: Patterns dashboard and focus
 - [ ] Phase 8: Drills (find the move, timed, spaced repetition)

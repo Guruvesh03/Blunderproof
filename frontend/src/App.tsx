@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
 import { GamesPage } from "./pages/GamesPage";
+import { PatternsPage } from "./pages/PatternsPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -27,16 +28,7 @@ export function App() {
           <Route index element={<Navigate to="/games" replace />} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<ReviewPage theme={theme} />} />
-          <Route
-            path="/patterns"
-            element={
-              <PlaceholderPage
-                title="Patterns"
-                phaseNote="Scheduled for Phase 7"
-                description="Cross-game blunder taxonomy and recurring mistake breakdowns will be assembled here in Phase 7. Sync and analyze games first so the underlying move classifications are ready."
-              />
-            }
-          />
+          <Route path="/patterns" element={<PatternsPage />} />
           <Route
             path="/drills"
             element={

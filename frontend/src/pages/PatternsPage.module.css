@@ -1,0 +1,196 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.windowSelect {
+  width: auto;
+  min-width: 150px;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  padding: 8px 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: var(--text-13);
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabActive {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.emptyCard {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 680px;
+}
+
+.bodyText {
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.coverageRow {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.statCard {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: var(--text-30);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.statMeta {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.findingsCard {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.findingsList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.findingItem {
+  font-size: var(--text-15);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.tableGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tableCard {
+  overflow-x: hidden;
+}
+
+.tableHeader {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-13);
+}
+
+.table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.numCol {
+  text-align: right;
+}
+
+.phaseCell {
+  text-transform: capitalize;
+}
+
+.muted {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+.errorText {
+  font-size: var(--text-13);
+  color: var(--cls-blunder);
+}
+
+@media (max-width: 900px) {
+  .statGrid,
+  .tableGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

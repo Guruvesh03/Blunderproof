@@ -188,8 +188,102 @@ class GameListResponse(BaseModel):
     items: list[GameSummary]
 
 
+class ClockSeriesPoint(BaseModel):
+    """Per-ply clock snapshot for both players."""
+
+    ply: int
+    color: str | None
+    san: str | None
+    phase: str | None
+    clock_remaining_ms: int | None
+    time_spent_ms: int | None
+    white_remaining_ms: int | None
+    black_remaining_ms: int | None
+
+
+class GameClockSummaryOut(BaseModel):
+    """Per-game clock analytics included in GameDetail."""
+
+    has_clock_data: bool
+    base_seconds: int | None
+    increment: int | None
+    first_below_20_ply: int | None
+    first_below_10_ply: int | None
+    spent_over_15pct_in_opening: bool
+    slow_opening_plies: list[int]
+    my_avg_time_ms: float | None
+    opp_avg_time_ms: float | None
+    my_avg_time_by_phase_ms: dict[str, float | None]
+    opp_avg_time_by_phase_ms: dict[str, float | None]
+    series: list[ClockSeriesPoint]
+
+
 class GameDetail(GameSummary):
-    """Detailed game view including full PGN and ordered moves."""
+    """Detailed game view including full PGN, ordered moves, and clock analytics."""
 
     pgn: str
     moves: list[MoveOut]
+    clock_summary: GameClockSummaryOut
+
+
+class ClockCoverageOut(BaseModel):
+    """Coverage counts for aggregate clock statistics."""
+
+    requested_last: int
+    recent_games_found: int
+    analyzed_games: int
+    included_games: int
+    min_games_recommended: int
+
+
+class ClockBucketOut(BaseModel):
+    """Mistake/blunder counts and error rate for one remaining-clock bucket."""
+
+    bucket: str
+    moves: int
+    inaccuracies: int
+    mistakes: int
+    blunders: int
+    errors: int
+    error_rate_pct: float
+
+
+class ClockPhaseOut(BaseModel):
+    """Average time per move by game phase."""
+
+    phase: str
+    my_moves: int
+    my_avg_time_ms: float | None
+    opp_moves: int
+    opp_avg_time_ms: float | None
+
+
+class ClockErrorShareOut(BaseModel):
+    """Share of errors made under 10% base time remaining."""
+
+    errors_total: int
+    errors_under_10pct: int
+    share_pct: float
+
+
+class ClockPaceComparisonOut(BaseModel):
+    """Overall average time per move compared against opponents."""
+
+    my_avg_time_ms: float | None
+    opp_avg_time_ms: float | None
+    ratio: float | None
+
+
+class ClockStatsOut(BaseModel):
+    """Response payload for GET /api/stats/clock."""
+
+    coverage: ClockCoverageOut
+    buckets: list[ClockBucketOut]
+    by_phase: list[ClockPhaseOut]
+    error_share_under_10pct: ClockErrorShareOut
+    time_trouble_games: int
+    lost_on_time_games: int
+    time_trouble_and_lost_on_time_games: int
+    slow_opening_games: int
+    time_usage_vs_opponent: ClockPaceComparisonOut
+    findings: list[str]

@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
+import { ClockGraph } from "../components/ClockGraph";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
 import {
@@ -632,6 +633,16 @@ export function ReviewPage({ theme }: ReviewPageProps) {
           <EvalGraph
             moves={moves}
             myColor={game.my_color}
+            selectedPly={selectedPly}
+            onSelectPly={(ply) => {
+              if (exploreMode) exitExploreMode();
+              setSelectedPly(ply);
+            }}
+          />
+
+          <ClockGraph
+            clockSummary={game.clock_summary}
+            totalPlies={moves.length}
             selectedPly={selectedPly}
             onSelectPly={(ply) => {
               if (exploreMode) exitExploreMode();
