@@ -25,6 +25,7 @@ data/cache/
 # Chess engines & binaries
 engines/
 stockfish*
+!backend/app/engine/stockfish.py
 *.exe
 
 # IDE & OS
