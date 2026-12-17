@@ -23,3 +23,22 @@ Never call an LLM or hold an API key in the frontend.
   after the initial scaffold commit.
 - Keep docs/ROADMAP.md updated. Never start the next phase unless I ask.
 - Prefer simple, readable code. Type hints and short docstrings. No unnecessary dependencies.
+
+## Machine
+Windows laptop, 8 GB RAM. Keep memory modest. Prefer Python scripts over shell-specific commands.
+
+## Phase workflow (every phase)
+1. Read AGENTS.md, docs/ARCHITECTURE.md, docs/DESIGN.md (for any frontend work), docs/ROADMAP.md and
+   every file in docs/phases/.
+2. git checkout main; git pull; git checkout -B <phase branch name> .
+3. Implement ONLY the requested phase. If the repo differs from what the docs assume, adapt and record
+   the deviation. Update docs/ARCHITECTURE.md if the data model or API changed.
+4. Write tests, run them, and make the app runnable.
+5. Write docs/phases/phase-NN.md with: what was built, files, how to run, how to verify, deviations,
+   known issues, and what the next phase must know.
+6. Tick the phase in docs/ROADMAP.md, commit with conventional messages, push the branch.
+7. Print a short "How to verify" checklist for me. Do not merge to main. Do not start the next phase.
+
+## UI rule
+All frontend work must follow docs/DESIGN.md. Before finishing a frontend phase, check your own output
+against the "Banned" list and fix violations.

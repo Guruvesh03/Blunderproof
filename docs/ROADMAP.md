@@ -1,13 +1,15 @@
 # Blunderproof Roadmap
 
 - [x] Phase 0: Scaffold
-- [ ] Phase 1: Config, database, chess.com recent-games fetch, PGN import
-- [ ] Phase 2: Stockfish engine wrapper, FEN cache, move classification
-- [ ] Phase 3: Board UI and game review screen
-- [ ] Phase 4: Blunder taxonomy, fact layer, templated explanations
+- [ ] Phase A: Docs and design system
+- [ ] Phase 1: Backend skeleton, database, chess.com recent-games sync, PGN import
+- [ ] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
+- [ ] Phase 3: Design system in code, Games page, Review screen
+- [ ] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
 - [ ] Phase 5: Clock and time-trouble analytics
 - [ ] Phase 6: LLM gateway and detailed explanations
-- [ ] Phase 7: History dashboard and pattern analysis
-- [ ] Phase 8: Timed drills from my blunders
-- [ ] Phase 9: Openings report and Academy (first 8-10 courses)
-- [ ] Phase 10: Free-tier deployment mode (browser engine, hosted DB, auth)
+- [ ] Phase 7: Patterns dashboard and focus
+- [ ] Phase 8: Drills (find the move, timed, spaced repetition)
+- [ ] Phase 9: Openings report and Academy
+- [ ] Phase 10: Opening content pipeline (generate + validate courses)
+- [ ] Phase 11: Free-tier deployment mode
