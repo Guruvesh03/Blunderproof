@@ -1,4 +1,10 @@
+import { useEffect, useState, type FormEvent } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import {
+  getStoredAppToken,
+  setStoredAppToken,
+  subscribeAuthRequired,
+} from "../lib/api";
 import type { ThemeMode } from "../lib/theme";
 import styles from "./AppShell.module.css";
 
@@ -16,6 +22,23 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ theme, onToggleTheme }: AppShellProps) {
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [tokenInput, setTokenInput] = useState(getStoredAppToken);
+
+  useEffect(() => {
+    return subscribeAuthRequired(() => {
+      setTokenInput(getStoredAppToken());
+      setAuthPromptOpen(true);
+    });
+  }, []);
+
+  function handleSaveToken(event: FormEvent) {
+    event.preventDefault();
+    setStoredAppToken(tokenInput);
+    setAuthPromptOpen(false);
+    window.location.reload();
+  }
+
   return (
     <div className={styles.layout}>
       <aside className={styles.rail} aria-label="Primary navigation">
@@ -57,6 +80,38 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
           <Outlet />
         </div>
       </main>
+
+      {authPromptOpen && (
+        <div className={styles.authBackdrop} role="dialog" aria-modal="true" aria-label="Access token">
+          <form className={`panel ${styles.authModal}`} onSubmit={handleSaveToken}>
+            <span className="section-label">Authentication</span>
+            <h2>Enter access token</h2>
+            <p className={styles.authText}>
+              This server requires an APP_TOKEN bearer credential. Your token is stored locally in this browser.
+            </p>
+            <input
+              type="password"
+              className="input mono"
+              value={tokenInput}
+              onChange={(e) => setTokenInput(e.target.value)}
+              placeholder="Paste APP_TOKEN"
+              autoFocus
+            />
+            <div className={styles.authActions}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setAuthPromptOpen(false)}
+              >
+                Dismiss
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm">
+                Save token
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

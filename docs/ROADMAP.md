@@ -12,4 +12,4 @@
 - [x] Phase 8: Drills (find the move, timed, spaced repetition)
 - [x] Phase 9: Openings report and Academy
 - [x] Phase 10: Opening content pipeline (generate + validate courses)
-- [ ] Phase 11: Free-tier deployment mode
+- [x] Phase 11: Free-tier deployment mode

@@ -6,6 +6,7 @@ import { ChessBoardView } from "../components/ChessBoardView";
 import { ClockGraph } from "../components/ClockGraph";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
+import { analyzeGameInBrowser, ENGINE_MODE, evaluatePositionUnified } from "../engine";
 import {
   FlipIcon,
   StepFirstIcon,
@@ -161,6 +162,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [orientationInit, setOrientationInit] = useState(false);
   const [activeJob, setActiveJob] = useState<AnalysisJob | null>(null);
   const [queuing, setQueuing] = useState(false);
+  const [browserProgress, setBrowserProgress] = useState<number | null>(null);
 
   // Explore ("what-if") state
   const [exploreMode, setExploreMode] = useState(false);
@@ -295,8 +297,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     setExploreError(null);
 
     const timer = window.setTimeout(() => {
-      api
-        .evaluatePosition(exploreFen, undefined, 3, controller.signal)
+      evaluatePositionUnified(exploreFen, undefined, 3, controller.signal)
         .then((res) => {
           if (!controller.signal.aborted) {
             setExploreEval(res);
@@ -455,6 +456,22 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     if (!game) return;
     setQueuing(true);
     setError(null);
+    if (ENGINE_MODE === "browser") {
+      try {
+        setBrowserProgress(0);
+        await analyzeGameInBrowser(game.id, (done, total) => {
+          setBrowserProgress(done / Math.max(1, total));
+        });
+        setBrowserProgress(null);
+        await loadGame();
+      } catch (err) {
+        setBrowserProgress(null);
+        setError(err instanceof Error ? err.message : "Browser Stockfish analysis failed.");
+      } finally {
+        setQueuing(false);
+      }
+      return;
+    }
     try {
       const job = await api.analyzeGame(game.id);
       setActiveJob(job);
@@ -510,7 +527,11 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   }
 
   const isAnalyzed = game.analysis_status === "done";
-  const isBusy = game.analysis_status === "queued" || game.analysis_status === "running";
+  const isBusy =
+    browserProgress !== null ||
+    game.analysis_status === "queued" ||
+    game.analysis_status === "running";
+  const effectiveProgress = browserProgress ?? activeJob?.progress ?? 0;
 
   const isMyMistake = Boolean(
     isAnalyzed &&
@@ -649,7 +670,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
               onClick={handleAnalyzeGame}
             >
               {isBusy
-                ? `Analyzing ${Math.round((activeJob?.progress ?? 0) * 100)}%`
+                ? `Analyzing ${Math.round(effectiveProgress * 100)}%`
                 : queuing
                   ? "Queuing..."
                   : "Analyze this game"}
@@ -673,13 +694,13 @@ export function ReviewPage({ theme }: ReviewPageProps) {
           >
             {exploreMode ? "Back to game" : "Explore"}
           </button>
-          <a
-            href={`/api/games/${game.id}/export.pgn`}
-            download={`blunderproof-game-${game.id}.pgn`}
+          <button
+            type="button"
             className="btn btn-secondary btn-sm"
+            onClick={() => void api.downloadExportPgn(game.id)}
           >
             Export PGN
-          </a>
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -991,7 +1012,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                   onClick={handleAnalyzeGame}
                 >
                   {isBusy
-                    ? `Analyzing (${Math.round((activeJob?.progress ?? 0) * 100)}%)...`
+                    ? `Analyzing (${Math.round(effectiveProgress * 100)}%)...`
                     : queuing
                       ? "Queuing..."
                       : "Analyze this game"}

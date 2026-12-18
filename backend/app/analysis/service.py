@@ -206,6 +206,33 @@ def _apply_stage2_classification(db: Session, game: Game, moves: list[Move]) -> 
         game.accuracy_opp = None
 
 
+def _populate_moves_from_eval_map(
+    moves: list[Move],
+    eval_map: dict[str, list[EvalLine]],
+) -> None:
+    """Write Stage 1 per-position evals and best moves onto ORM Move rows."""
+    for move in moves:
+        before_lines = eval_map[move.fen_before]
+        after_lines = eval_map[move.fen_after]
+
+        top_before = before_lines[0] if before_lines else EvalLine("", 0, None, [])
+        top_after = after_lines[0] if after_lines else EvalLine("", 0, None, [])
+
+        move.eval_before_cp = top_before.cp
+        move.mate_before = top_before.mate
+        move.eval_after_cp = top_after.cp
+        move.mate_after = top_after.mate
+
+        move.best_uci = top_before.move_uci or None
+        if move.best_uci:
+            board_before = chess.Board(move.fen_before)
+            best_mv = chess.Move.from_uci(move.best_uci)
+            move.best_san = board_before.san(best_mv) if best_mv in board_before.legal_moves else None
+        else:
+            move.best_san = None
+        move.best_line_json = json.dumps([ln.to_dict() for ln in before_lines])
+
+
 def analyze_game(
     db: Session,
     game_id: int,
@@ -250,26 +277,7 @@ def analyze_game(
         if progress_cb is not None:
             progress_cb(idx, total_positions)
 
-    for move in moves:
-        before_lines = eval_map[move.fen_before]
-        after_lines = eval_map[move.fen_after]
-
-        top_before = before_lines[0] if before_lines else EvalLine("", 0, None, [])
-        top_after = after_lines[0] if after_lines else EvalLine("", 0, None, [])
-
-        move.eval_before_cp = top_before.cp
-        move.mate_before = top_before.mate
-        move.eval_after_cp = top_after.cp
-        move.mate_after = top_after.mate
-
-        move.best_uci = top_before.move_uci or None
-        if move.best_uci:
-            board_before = chess.Board(move.fen_before)
-            move.best_san = board_before.san(chess.Move.from_uci(move.best_uci))
-        else:
-            move.best_san = None
-        move.best_line_json = json.dumps([ln.to_dict() for ln in before_lines])
-
+    _populate_moves_from_eval_map(moves, eval_map)
     _apply_stage2_classification(db, game, moves)
     apply_facts_and_templates(db, game, eval_map=eval_map)
 
@@ -287,6 +295,70 @@ def analyze_game(
         },
     )
     return game
+
+
+def store_precomputed_position(
+    db: Session,
+    fen: str,
+    depth: int,
+    lines: list[EvalLine],
+) -> None:
+    """Persist precomputed (browser WASM) multi-PV lines into the positions cache."""
+    payload = json.dumps([ln.to_dict() for ln in lines])
+    db.merge(Position(fen=fen, depth=depth, multipv_json=payload))
+    db.flush()
+
+
+def apply_browser_analysis_upload(
+    db: Session,
+    game_id: int,
+    *,
+    depth: int,
+    uploaded_positions: dict[str, list[EvalLine]],
+) -> tuple[Game, int]:
+    """Run Stage 2 classification, facts, and templates using browser-computed evals."""
+    game = db.scalar(
+        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
+    )
+    if game is None:
+        raise LookupError(f"Game {game_id} not found.")
+
+    moves = sorted(game.moves, key=lambda m: m.ply)
+    if not moves:
+        game.analysis_status = "done"
+        db.commit()
+        return game, 0
+
+    required_fens: list[str] = [moves[0].fen_before] + [m.fen_after for m in moves]
+    eval_map: dict[str, list[EvalLine]] = {}
+    cached_count = 0
+
+    for fen in required_fens:
+        if fen in eval_map:
+            continue
+        lines = uploaded_positions.get(fen)
+        if lines is None:
+            pos = db.get(Position, (fen, depth))
+            if pos is not None:
+                try:
+                    raw = json.loads(pos.multipv_json)
+                    lines = [EvalLine.from_dict(item) for item in raw]
+                except (json.JSONDecodeError, TypeError):
+                    lines = None
+        if lines is None:
+            raise ValueError(f"Missing evaluation lines for required FEN: {fen}")
+        eval_map[fen] = lines
+        store_precomputed_position(db, fen, depth, lines)
+        cached_count += 1
+
+    _populate_moves_from_eval_map(moves, eval_map)
+    _apply_stage2_classification(db, game, moves)
+    apply_facts_and_templates(db, game, eval_map=eval_map)
+
+    game.analysis_status = "done"
+    db.commit()
+    db.refresh(game)
+    return game, cached_count
 
 
 def reclassify_game(db: Session, game_id: int) -> Game:

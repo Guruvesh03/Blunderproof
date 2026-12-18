@@ -4,6 +4,11 @@ import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
 import {
+  BROWSER_SINGLE_DEPTH,
+  ENGINE_MODE,
+  evaluatePositionUnified,
+} from "../engine";
+import {
   StepFirstIcon,
   StepLastIcon,
   StepNextIcon,
@@ -261,10 +266,32 @@ export function DrillsPage({ theme }: DrillsPageProps) {
     setError(null);
     try {
       const limitMs = untimed ? 0 : timeLimitSeconds * 1000;
+      let evaluations: Array<{ fen: string; depth?: number; lines: import("../lib/api").EvalLine[] }> | undefined;
+      if (ENGINE_MODE === "browser") {
+        const boardAfter = new Chess(currentDrill.fen);
+        boardAfter.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.length > 4 ? uci[4] : undefined,
+        });
+        const afterEval = await evaluatePositionUnified(
+          boardAfter.fen(),
+          BROWSER_SINGLE_DEPTH,
+          1
+        );
+        evaluations = [
+          {
+            fen: afterEval.fen,
+            depth: afterEval.depth,
+            lines: afterEval.lines,
+          },
+        ];
+      }
       const res = await api.answerDrill(currentDrill.id, {
         move_uci: uci,
         time_ms: timeMs,
         time_limit_ms: limitMs,
+        evaluations,
       });
       setAnswer(res);
       setReplayIndex(0);

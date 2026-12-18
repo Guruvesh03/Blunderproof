@@ -4,13 +4,15 @@ from contextlib import asynccontextmanager
 import logging
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.analysis.queue import get_analysis_worker
 from app.api import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.security import InMemoryRateLimiter, verify_bearer_token
 from app.db.session import get_engine
 from app.engine.stockfish import shutdown_stockfish_evaluator
 from app.explain.queue import get_explanation_worker
@@ -22,21 +24,30 @@ def create_app() -> FastAPI:
     """Create and configure the Blunderproof FastAPI application."""
     settings = get_settings()
     configure_logging(settings.log_level)
+    engine_mode = settings.resolved_engine_mode
+    rate_limiter = (
+        InMemoryRateLimiter(settings.rate_limit_per_minute)
+        if settings.rate_limit_per_minute > 0
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         get_engine()
-        worker = get_analysis_worker()
+        worker = get_analysis_worker() if engine_mode == "native" else None
         explain_worker = get_explanation_worker()
-        worker.start()
+        if worker is not None:
+            worker.start()
         explain_worker.start()
-        logger.info("Blunderproof API started")
+        logger.info("Blunderproof API started", extra={"engine_mode": engine_mode})
         try:
             yield
         finally:
             explain_worker.stop()
-            worker.stop()
-            shutdown_stockfish_evaluator()
+            if worker is not None:
+                worker.stop()
+            if engine_mode == "native":
+                shutdown_stockfish_evaluator()
             logger.info("Blunderproof API shutting down")
 
     application = FastAPI(
@@ -46,9 +57,34 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    @application.middleware("http")
+    async def enforce_security_and_rate_limit(request: Request, call_next):
+        path = request.url.path
+        if request.method != "OPTIONS" and path.startswith("/api") and path != "/api/health":
+            if settings.app_token and not verify_bearer_token(
+                request.headers.get("authorization"), settings.app_token
+            ):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required."},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
+            if rate_limiter is not None:
+                client_host = request.client.host if request.client else "unknown"
+                allowed, retry_after = rate_limiter.allow(client_host)
+                if not allowed:
+                    return JSONResponse(
+                        status_code=429,
+                        content={"detail": "Rate limit exceeded. Try again shortly."},
+                        headers={"Retry-After": str(retry_after)},
+                    )
+
+        return await call_next(request)
+
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=settings.resolved_cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

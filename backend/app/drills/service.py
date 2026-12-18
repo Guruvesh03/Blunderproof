@@ -10,11 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analysis.classify import eval_to_mover_win_pct
+from app.analysis.service import store_precomputed_position
 from app.core.config import Settings, get_settings
 from app.core.settings_store import read_runtime_settings
 from app.db.models import Drill, DrillReview, Explanation, Game, Move, Position
-from app.engine.base import Evaluator
+from app.engine.base import EvalLine, Evaluator
 from app.engine.cache import evaluate_with_cache
+from app.engine.stockfish import StockfishNotConfiguredError
 
 LEITNER_INTERVAL_DAYS: tuple[int, ...] = (0, 1, 3, 7, 14, 30)
 MAX_LEITNER_BOX: int = len(LEITNER_INTERVAL_DAYS) - 1
@@ -377,6 +379,7 @@ def submit_drill_answer(
     move_uci: str,
     time_ms: int,
     time_limit_ms: int | None = None,
+    precomputed_evals: list[tuple[str, int, list[EvalLine]]] | None = None,
     env_settings: Settings | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -422,6 +425,11 @@ def submit_drill_answer(
     if best_uci and not best_line:
         best_line = [best_uci]
 
+    if precomputed_evals:
+        for eval_fen, eval_depth, eval_lines in precomputed_evals:
+            store_precomputed_position(db, eval_fen, eval_depth, eval_lines)
+        db.flush()
+
     # Always evaluate the played resulting position at depth 12 through positions cache.
     played_win_pct = _evaluate_resulting_win_pct(
         db, evaluator, played_after_fen, mover_color=drill.side_to_move
@@ -440,7 +448,7 @@ def submit_drill_answer(
                     best_board_after.fen(),
                     mover_color=drill.side_to_move,
                 )
-        except ValueError:
+        except (ValueError, StockfishNotConfiguredError):
             best_win_pct = None
 
     if best_win_pct is None:

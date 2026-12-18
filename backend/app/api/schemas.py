@@ -222,6 +222,32 @@ class EvalLineOut(BaseModel):
     pv: list[str]
 
 
+class PositionEvalUploadItem(BaseModel):
+    """Per-position multi-PV lines uploaded from the browser WASM engine."""
+
+    fen: str = Field(..., min_length=1)
+    depth: int | None = Field(default=None, ge=1, le=30)
+    lines: list[EvalLineOut] = Field(..., min_length=1)
+
+
+class AnalysisUploadRequest(BaseModel):
+    """Browser-computed Stage 1 evaluations for an entire game."""
+
+    depth: int = Field(default=12, ge=1, le=30)
+    positions: list[PositionEvalUploadItem] = Field(..., min_length=1)
+
+
+class AnalysisUploadOut(BaseModel):
+    """Result after processing uploaded browser evaluations through Stage 2."""
+
+    game_id: int
+    analysis_status: str
+    depth: int
+    positions_cached: int
+    accuracy_me: float | None
+    accuracy_opp: float | None
+
+
 class EvalResponse(BaseModel):
     """Single-position evaluation response."""
 
@@ -578,6 +604,7 @@ class DrillAnswerRequest(BaseModel):
     move_uci: str = Field(..., min_length=4, max_length=5)
     time_ms: int = Field(..., ge=0)
     time_limit_ms: int | None = Field(default=None, ge=0)
+    evaluations: list[PositionEvalUploadItem] | None = None
 
 
 class DrillAnswerOut(BaseModel):

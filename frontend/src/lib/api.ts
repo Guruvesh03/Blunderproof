@@ -408,14 +408,66 @@ export class ApiError extends Error {
   }
 }
 
+const TOKEN_STORAGE_KEY = "blunderproof.app_token";
+const API_ROOT =
+  ((import.meta.env.VITE_API_BASE_URL as string | undefined) || "").replace(/\/+$/, "") +
+  "/api";
+
+type AuthListener = () => void;
+const authListeners = new Set<AuthListener>();
+
+export function getStoredAppToken(): string {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredAppToken(token: string): void {
+  try {
+    const trimmed = token.trim();
+    if (trimmed) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
+export function subscribeAuthRequired(listener: AuthListener): () => void {
+  authListeners.add(listener);
+  return () => {
+    authListeners.delete(listener);
+  };
+}
+
+function notifyAuthRequired(): void {
+  for (const fn of authListeners) {
+    fn();
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const token = getStoredAppToken();
+  const authHeaders: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+
+  const response = await fetch(`${API_ROOT}${path}`, {
     headers: {
       "Content-Type": "application/json",
+      ...authHeaders,
       ...(init?.headers ?? {}),
     },
     ...init,
   });
+
+  if (response.status === 401) {
+    notifyAuthRequired();
+  }
 
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
@@ -508,6 +560,41 @@ export const api = {
       body: JSON.stringify({ fen, depth, multipv }),
       signal,
     });
+  },
+
+  uploadGameAnalysis(
+    gameId: number,
+    depth: number,
+    positions: Array<{ fen: string; lines: EvalLine[] }>
+  ): Promise<AnalysisUploadResponse> {
+    return request<AnalysisUploadResponse>(`/games/${gameId}/analysis-upload`, {
+      method: "POST",
+      body: JSON.stringify({ depth, positions }),
+    });
+  },
+
+  async downloadExportPgn(gameId: number): Promise<void> {
+    const token = getStoredAppToken();
+    const headers: Record<string, string> = token
+      ? { Authorization: `Bearer ${token}` }
+      : {};
+    const resp = await fetch(`${API_ROOT}/games/${gameId}/export.pgn`, { headers });
+    if (resp.status === 401) {
+      notifyAuthRequired();
+      throw new ApiError(401, "Authentication required.");
+    }
+    if (!resp.ok) {
+      throw new ApiError(resp.status, `Export failed (${resp.status})`);
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `blunderproof-game-${gameId}.pgn`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   },
 
   getClockStats(last = 25): Promise<ClockStatsResponse> {
@@ -753,10 +840,26 @@ export interface DrillNextResponse {
   categories: DrillCategoryCount[];
 }
 
+export interface PrecomputedEvalUpload {
+  fen: string;
+  depth?: number;
+  lines: EvalLine[];
+}
+
+export interface AnalysisUploadResponse {
+  game_id: number;
+  analysis_status: string;
+  depth: number;
+  positions_cached: number;
+  accuracy_me: number | null;
+  accuracy_opp: number | null;
+}
+
 export interface DrillAnswerRequest {
   move_uci: string;
   time_ms: number;
   time_limit_ms?: number;
+  evaluations?: PrecomputedEvalUpload[];
 }
 
 export interface DrillAnswerResponse {

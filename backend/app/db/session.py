@@ -18,10 +18,13 @@ def create_db_engine(database_url: str | None = None) -> Engine:
     ensure_sqlite_parent_dir(url)
 
     connect_args: dict[str, Any] = {}
+    engine_kwargs: dict[str, Any] = {"future": True}
     if url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
+    else:
+        engine_kwargs["pool_pre_ping"] = True
 
-    engine = create_engine(url, connect_args=connect_args, future=True)
+    engine = create_engine(url, connect_args=connect_args, **engine_kwargs)
 
     if url.startswith("sqlite"):
 

@@ -18,7 +18,7 @@ from app.drills.service import (
     get_next_drill,
     submit_drill_answer,
 )
-from app.engine.base import Evaluator
+from app.engine.base import EvalLine, Evaluator
 from app.engine.stockfish import StockfishError, StockfishNotConfiguredError
 
 router = APIRouter(prefix="/drills", tags=["drills"])
@@ -67,6 +67,18 @@ def post_drill_answer(
     env_settings: Settings = Depends(get_app_settings),
 ) -> DrillAnswerOut:
     """Check move legality, evaluate at depth 12, update Leitner review, and return verdict."""
+    precomputed = (
+        [
+            (
+                item.fen,
+                item.depth or 12,
+                [EvalLine(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv) for ln in item.lines],
+            )
+            for item in payload.evaluations
+        ]
+        if payload.evaluations
+        else None
+    )
     try:
         result = submit_drill_answer(
             db,
@@ -75,6 +87,7 @@ def post_drill_answer(
             move_uci=payload.move_uci,
             time_ms=payload.time_ms,
             time_limit_ms=payload.time_limit_ms,
+            precomputed_evals=precomputed,
             env_settings=env_settings,
         )
     except DrillNotFoundError as exc:

@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { analyzeGameInBrowser, ENGINE_MODE } from "../engine";
 import {
   api,
   ApiError,
@@ -74,6 +75,11 @@ export function GamesPage() {
   const [recentCount, setRecentCount] = useState(10);
   const [queuingRecent, setQueuingRecent] = useState(false);
   const [jobs, setJobs] = useState<AnalysisJob[]>([]);
+  const [browserProgress, setBrowserProgress] = useState<{
+    gameId: number;
+    completed: number;
+    total: number;
+  } | null>(null);
 
   const loadGames = useCallback(async () => {
     try {
@@ -207,6 +213,20 @@ export function GamesPage() {
 
   async function handleAnalyzeOne(gameId: number) {
     setError(null);
+    if (ENGINE_MODE === "browser") {
+      try {
+        setBrowserProgress({ gameId, completed: 0, total: 1 });
+        await analyzeGameInBrowser(gameId, (completed, total) => {
+          setBrowserProgress({ gameId, completed, total });
+        });
+        setBrowserProgress(null);
+        await loadGames();
+      } catch (err) {
+        setBrowserProgress(null);
+        setError(err instanceof Error ? err.message : "Browser Stockfish analysis failed.");
+      }
+      return;
+    }
     try {
       await api.analyzeGame(gameId);
       await Promise.all([loadJobs(), loadGames()]);
@@ -218,6 +238,29 @@ export function GamesPage() {
   async function handleAnalyzeRecent() {
     setQueuingRecent(true);
     setError(null);
+    if (ENGINE_MODE === "browser") {
+      try {
+        const list = await api.listGames({ limit: Math.max(1, recentCount), offset: 0 });
+        const targets = list.items.filter((g) => g.analysis_status !== "done");
+        let completedGames = 0;
+        for (const g of targets) {
+          setBrowserProgress({ gameId: g.id, completed: 0, total: 1 });
+          await analyzeGameInBrowser(g.id, (completed, total) => {
+            setBrowserProgress({ gameId: g.id, completed, total });
+          });
+          completedGames += 1;
+          await loadGames();
+        }
+        setBrowserProgress(null);
+        setSummaryMessage(`Analyzed ${completedGames} recent games in browser Stockfish.`);
+      } catch (err) {
+        setBrowserProgress(null);
+        setError(err instanceof Error ? err.message : "Browser Stockfish analysis failed.");
+      } finally {
+        setQueuingRecent(false);
+      }
+      return;
+    }
     try {
       const res = await api.analyzeRecent(Math.max(1, recentCount));
       setSummaryMessage(`Queued ${res.queued_count} recent games for analysis.`);
@@ -313,10 +356,19 @@ export function GamesPage() {
         </div>
       )}
 
-      {activeJobs.length > 0 && (
+      {(activeJobs.length > 0 || browserProgress !== null) && (
         <div className={`panel ${styles.jobsBar}`} aria-live="polite">
-          <span className="section-label">Analysis queue</span>
+          <span className="section-label">
+            {browserProgress ? "Browser Stockfish" : "Analysis queue"}
+          </span>
           <div className={styles.jobsList}>
+            {browserProgress && (
+              <span className={`mono ${styles.jobItem}`}>
+                Game #{browserProgress.gameId} ·{" "}
+                {Math.round((browserProgress.completed / Math.max(1, browserProgress.total)) * 100)}% (
+                {browserProgress.completed}/{browserProgress.total} positions)
+              </span>
+            )}
             {activeJobs.slice(0, 4).map((job) => (
               <span key={job.id} className={`mono ${styles.jobItem}`}>
                 Game #{job.game_id} · {job.status} · {Math.round(job.progress * 100)}%
@@ -497,8 +549,11 @@ export function GamesPage() {
             <tbody>
               {games.map((game) => {
                 const activeJob = activeJobByGame.get(game.id);
+                const browserBusy = browserProgress?.gameId === game.id;
                 const isBusy =
-                  game.analysis_status === "queued" || game.analysis_status === "running";
+                  browserBusy ||
+                  game.analysis_status === "queued" ||
+                  game.analysis_status === "running";
                 const opponentLabel = game.opponent_username || "Unknown";
 
                 return (
