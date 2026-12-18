@@ -6,9 +6,26 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_app_settings, get_db
 from app.api.schemas import SettingsOut, SettingsUpdate
 from app.core.config import Settings
-from app.core.settings_store import read_runtime_settings, update_runtime_settings
+from app.core.settings_store import (
+    rating_band_from_label,
+    read_runtime_settings,
+    update_runtime_settings,
+)
 
 router = APIRouter(tags=["settings"])
+
+
+def _to_settings_out(current) -> SettingsOut:
+    return SettingsOut(
+        username=current.username,
+        recent_games_limit=current.recent_games_limit,
+        time_class=current.time_class,
+        my_rating_label=current.my_rating_label,
+        drill_time_seconds=current.drill_time_seconds,
+        preferred_style=current.preferred_style,
+        theory_tolerance=current.theory_tolerance,
+        rating_band=rating_band_from_label(current.my_rating_label),
+    )
 
 
 @router.get("/settings", response_model=SettingsOut)
@@ -17,14 +34,7 @@ def get_user_settings(
     env_settings: Settings = Depends(get_app_settings),
 ) -> SettingsOut:
     """Return effective user settings."""
-    current = read_runtime_settings(db, env_settings)
-    return SettingsOut(
-        username=current.username,
-        recent_games_limit=current.recent_games_limit,
-        time_class=current.time_class,
-        my_rating_label=current.my_rating_label,
-        drill_time_seconds=current.drill_time_seconds,
-    )
+    return _to_settings_out(read_runtime_settings(db, env_settings))
 
 
 @router.put("/settings", response_model=SettingsOut)
@@ -42,11 +52,7 @@ def put_user_settings(
         time_class=payload.time_class,
         my_rating_label=payload.my_rating_label,
         drill_time_seconds=payload.drill_time_seconds,
+        preferred_style=payload.preferred_style,
+        theory_tolerance=payload.theory_tolerance,
     )
-    return SettingsOut(
-        username=updated.username,
-        recent_games_limit=updated.recent_games_limit,
-        time_class=updated.time_class,
-        my_rating_label=updated.my_rating_label,
-        drill_time_seconds=updated.drill_time_seconds,
-    )
+    return _to_settings_out(updated)

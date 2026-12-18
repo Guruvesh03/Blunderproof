@@ -94,6 +94,7 @@
 
 .focusHeadline {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
   font-size: var(--text-30);
   font-weight: 500;
   line-height: 1.2;
@@ -134,6 +135,7 @@
 
 .metricValue {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
   font-size: var(--text-22);
   font-weight: 500;
   color: var(--ink);
@@ -174,6 +176,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transition: background-color var(--duration-ui) var(--ease-study);
+}
+
+.evidenceItem:hover {
+  background-color: var(--surface);
 }
 
 .evidenceLink {
@@ -181,6 +188,14 @@
   grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--space-3);
+}
+
+.evidenceAction {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--duration-ui) var(--ease-study);
 }
 
 .evidenceLink:hover .evidenceAction {
@@ -196,13 +211,6 @@
 .evidenceMeta {
   font-size: var(--text-13);
   color: var(--ink-muted);
-}
-
-.evidenceAction {
-  font-size: var(--text-12);
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .evidenceTemplate {
@@ -379,6 +387,7 @@
   flex-direction: column;
   gap: 2px;
   font-size: var(--text-12);
+  animation: bp-fade-in var(--duration-micro) var(--ease-study) both;
 }
 
 .tooltipMuted {
@@ -479,9 +488,9 @@
     justify-content: space-between;
     align-items: baseline;
     padding-bottom: var(--space-2);
-    border-bottom: 1px solid #999;
+    border-bottom: 1px solid var(--line-strong);
     font-size: 11px;
-    color: #444;
+    color: var(--ink-muted);
   }
 
   .flow {
@@ -492,18 +501,18 @@
   .focusSection {
     break-inside: avoid;
     page-break-inside: avoid;
-    border-top-color: #ccc;
+    border-top-color: var(--line);
     padding-top: 14px;
   }
 
   .header {
-    border-bottom-color: #999;
+    border-bottom-color: var(--line-strong);
     padding-bottom: 10px;
   }
 
   .focusHeadline {
     font-size: 20px;
-    color: #111;
+    color: var(--ink);
   }
 
   .focusReason,
@@ -512,19 +521,19 @@
   .coverageLine,
   .barSub,
   .muted {
-    color: #444;
+    color: var(--ink-muted);
   }
 
   .barFill {
-    background-color: #444;
+    background-color: var(--accent);
   }
 
   .table th {
-    color: #333;
-    border-bottom-color: #888;
+    color: var(--ink-muted);
+    border-bottom-color: var(--line-strong);
   }
 
   .table td {
-    border-bottom-color: #ddd;
+    border-bottom-color: var(--line);
   }
 }

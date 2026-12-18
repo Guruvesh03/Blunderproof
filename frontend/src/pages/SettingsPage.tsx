@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
+import {
+  SkeletonTable,
+  SpinnerIcon,
+  StatusBanner,
+} from "../components/MotionPrimitives";
 import { api, ApiError, type LlmUsageResponse } from "../lib/api";
+import { staggerStyle } from "../lib/motion";
 import type { ThemeMode } from "../lib/theme";
 import styles from "./SettingsPage.module.css";
 
@@ -14,6 +20,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [timeClass, setTimeClass] = useState("blitz");
   const [ratingLabel, setRatingLabel] = useState("");
   const [drillTimeSeconds, setDrillTimeSeconds] = useState(10);
+  const [preferredStyle, setPreferredStyle] = useState<"none" | "solid" | "balanced" | "sharp">("none");
+  const [theoryTolerance, setTheoryTolerance] = useState<"low" | "medium" | "high">("medium");
+  const [ratingBand, setRatingBand] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
   const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,6 +39,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         setTimeClass(data.time_class);
         setRatingLabel(data.my_rating_label);
         setDrillTimeSeconds(data.drill_time_seconds ?? 10);
+        setPreferredStyle(data.preferred_style ?? "none");
+        setTheoryTolerance(data.theory_tolerance ?? "medium");
+        setRatingBand(data.rating_band ?? "intermediate");
         if (llmData) setUsage(llmData);
       })
       .catch((err) => {
@@ -56,12 +68,17 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         time_class: timeClass,
         my_rating_label: ratingLabel.trim(),
         drill_time_seconds: Math.max(0, Number(drillTimeSeconds) || 0),
+        preferred_style: preferredStyle,
+        theory_tolerance: theoryTolerance,
       });
       setUsername(updated.username);
       setRecentLimit(updated.recent_games_limit);
       setTimeClass(updated.time_class);
       setRatingLabel(updated.my_rating_label);
       setDrillTimeSeconds(updated.drill_time_seconds);
+      setPreferredStyle(updated.preferred_style);
+      setTheoryTolerance(updated.theory_tolerance);
+      setRatingBand(updated.rating_band);
       setNotice("Settings saved.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to save settings.");
@@ -81,9 +98,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
       </header>
 
       {loading ? (
-        <p className={styles.muted}>Loading settings.</p>
+        <SkeletonTable rows={4} />
       ) : (
-        <form className={`panel ${styles.form}`} onSubmit={handleSubmit}>
+        <form className={`panel ${styles.form} bp-stagger`} style={staggerStyle(0)} onSubmit={handleSubmit}>
           <div className={styles.field}>
             <label htmlFor="chesscom-username" className={styles.label}>
               Chess.com username
@@ -169,39 +186,99 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             </div>
           </div>
 
+          <div className={styles.row}>
+            <div className={styles.field}>
+              <label htmlFor="preferred-style" className={styles.label}>
+                Preferred opening style
+              </label>
+              <select
+                id="preferred-style"
+                className="select"
+                value={preferredStyle}
+                onChange={(e) =>
+                  setPreferredStyle(
+                    e.target.value as "none" | "solid" | "balanced" | "sharp"
+                  )
+                }
+              >
+                <option value="none">No preference</option>
+                <option value="solid">Solid</option>
+                <option value="balanced">Balanced</option>
+                <option value="sharp">Sharp</option>
+              </select>
+              <span className={styles.hint}>
+                Used to rank openings in the catalog fit score.
+              </span>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="theory-tolerance" className={styles.label}>
+                Theory tolerance
+              </label>
+              <select
+                id="theory-tolerance"
+                className="select"
+                value={theoryTolerance}
+                onChange={(e) =>
+                  setTheoryTolerance(e.target.value as "low" | "medium" | "high")
+                }
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              <span className={styles.hint}>
+                Derived rating band from label: {ratingBand}.
+              </span>
+            </div>
+          </div>
+
           <div className={styles.field}>
             <span className={styles.label}>Theme</span>
             <div className={styles.themeGroup} role="radiogroup" aria-label="Color theme">
               <button
                 type="button"
-                className={theme === "walnut" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
-                onClick={() => onChangeTheme("walnut")}
+                role="radio"
+                aria-checked={theme === "midnight"}
+                className={theme === "midnight" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                onClick={() => onChangeTheme("midnight")}
               >
-                Walnut (Dark)
+                Midnight steel (Dark)
               </button>
               <button
                 type="button"
-                className={theme === "paper" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
-                onClick={() => onChangeTheme("paper")}
+                role="radio"
+                aria-checked={theme === "frost"}
+                className={theme === "frost" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                onClick={() => onChangeTheme("frost")}
               >
-                Paper (Light)
+                Frost (Light)
               </button>
             </div>
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {error && (
+            <StatusBanner tone="error" onDismiss={() => setError(null)}>
+              {error}
+            </StatusBanner>
+          )}
+          {notice && (
+            <StatusBanner tone="success" onDismiss={() => setNotice(null)}>
+              {notice}
+            </StatusBanner>
+          )}
 
           <div className={styles.actions}>
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? "Saving..." : "Save settings"}
+              {saving && <SpinnerIcon />}
+              <span>{saving ? "Saving..." : "Save settings"}</span>
             </button>
           </div>
         </form>
       )}
 
       {usage && (
-        <div className={`panel ${styles.usagePanel}`}>
+        <div className={`panel ${styles.usagePanel} bp-stagger`} style={staggerStyle(1)}>
           <div className={styles.usageHeader}>
             <span className="section-label">LLM usage today ({usage.date})</span>
             <span className={`mono ${styles.hint}`}>

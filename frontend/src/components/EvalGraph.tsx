@@ -1,6 +1,7 @@
+import { useMemo } from "react";
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -9,6 +10,7 @@ import {
 } from "recharts";
 import type { MoveRecord } from "../lib/api";
 import { formatEvalWhite, whiteWinPctAfterMove } from "../lib/chessFormat";
+import { useReducedMotion } from "../lib/motion";
 import styles from "./EvalGraph.module.css";
 
 interface EvalGraphProps {
@@ -66,43 +68,48 @@ function GraphTooltip({ active, payload }: TooltipProps) {
 }
 
 export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGraphProps) {
-  const data: GraphPoint[] = [
-    {
-      ply: 0,
-      winPct: 50,
-      label: "Start",
-      evalStr: "0.00",
-      errorColor: null,
-    },
-    ...moves.map((m) => {
-      const isTrackedSide = myColor ? m.color === myColor : true;
-      let errorColor: string | null = null;
-      if (isTrackedSide && m.classification === "mistake") {
-        errorColor = "#CC7A3E";
-      } else if (isTrackedSide && m.classification === "blunder") {
-        errorColor = "#B8433F";
-      }
-      const moveNum = Math.ceil(m.ply / 2);
-      const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
-      return {
-        ply: m.ply,
-        winPct: whiteWinPctAfterMove(m),
-        label: `${prefix} ${m.san}`,
-        evalStr: formatEvalWhite(m.eval_after_cp, m.mate_after),
-        errorColor,
-      };
-    }),
-  ];
+  const reducedMotion = useReducedMotion();
+
+  const data: GraphPoint[] = useMemo(
+    () => [
+      {
+        ply: 0,
+        winPct: 50,
+        label: "Start",
+        evalStr: "0.00",
+        errorColor: null,
+      },
+      ...moves.map((m) => {
+        const isTrackedSide = myColor ? m.color === myColor : true;
+        let errorColor: string | null = null;
+        if (isTrackedSide && m.classification === "mistake") {
+          errorColor = "var(--cls-mistake)";
+        } else if (isTrackedSide && m.classification === "blunder") {
+          errorColor = "var(--cls-blunder)";
+        }
+        const moveNum = Math.ceil(m.ply / 2);
+        const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
+        return {
+          ply: m.ply,
+          winPct: whiteWinPctAfterMove(m),
+          label: `${prefix} ${m.san}`,
+          evalStr: formatEvalWhite(m.eval_after_cp, m.mate_after),
+          errorColor,
+        };
+      }),
+    ],
+    [moves, myColor]
+  );
 
   return (
-    <div className={`panel ${styles.container}`}>
+    <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Evaluation (White win %)</span>
-        <span className={`mono ${styles.legend}`}>Mistakes & blunders marked</span>
+        <span className={`mono ${styles.legend} bp-fade-in`}>Mistakes & blunders marked</span>
       </div>
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={132}>
-          <LineChart
+          <AreaChart
             data={data}
             margin={{ top: 8, right: 12, bottom: 4, left: -16 }}
             onClick={(state) => {
@@ -129,16 +136,20 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
             <ReferenceLine y={50} stroke="var(--line-strong)" strokeDasharray="3 3" />
             <ReferenceLine x={selectedPly} stroke="var(--accent)" strokeWidth={1.5} />
             <Tooltip content={<GraphTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-            <Line
+            <Area
               type="monotone"
               dataKey="winPct"
               stroke="var(--ink)"
               strokeWidth={1.5}
+              fill="var(--accent)"
+              fillOpacity={0.08}
               dot={<ErrorDot />}
               activeDot={{ r: 4, fill: "var(--accent)", stroke: "var(--surface)" }}
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>

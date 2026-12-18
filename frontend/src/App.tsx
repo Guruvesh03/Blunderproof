@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+import { SkeletonRouteView } from "./components/MotionPrimitives";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
 
 const GamesPage = lazy(() =>
@@ -18,15 +19,18 @@ const DrillsPage = lazy(() =>
 const OpeningsPage = lazy(() =>
   import("./pages/OpeningsPage").then((m) => ({ default: m.OpeningsPage }))
 );
+const PracticePage = lazy(() =>
+  import("./pages/PracticePage").then((m) => ({ default: m.PracticePage }))
+);
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
 
 function RouteLoadingFallback() {
   return (
-    <p style={{ fontSize: "var(--text-13)", color: "var(--ink-muted)" }}>
-      Loading view.
-    </p>
+    <div style={{ padding: "24px" }}>
+      <SkeletonRouteView />
+    </div>
   );
 }
 
@@ -38,7 +42,7 @@ export function App() {
   }, [theme]);
 
   function handleToggleTheme() {
-    setTheme((prev) => (prev === "walnut" ? "paper" : "walnut"));
+    setTheme((prev) => (prev === "midnight" ? "frost" : "midnight"));
   }
 
   return (
@@ -54,6 +58,7 @@ export function App() {
             <Route path="/patterns" element={<PatternsPage />} />
             <Route path="/drills" element={<DrillsPage theme={theme} />} />
             <Route path="/openings" element={<OpeningsPage theme={theme} />} />
+            <Route path="/practice" element={<PracticePage theme={theme} />} />
             <Route
               path="/settings"
               element={<SettingsPage theme={theme} onChangeTheme={setTheme} />}

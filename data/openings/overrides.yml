@@ -1,0 +1,8 @@
+# Chooser exceptions where the shortest ECO line's last mover differs from the side choosing the opening.
+# Keys match normalized family names or family_id slugs.
+
+chooser:
+  king-s-indian-defense: black
+  old-indian-defense: black
+  colle-system: white
+  four-knights-game: white

@@ -1,0 +1,38 @@
+# Fit scoring configuration for Blunderproof Openings Catalog (0-100 scale).
+
+[weights]
+relevance = 40.0
+struggle = 20.0
+practicality = 25.0
+preference = 15.0
+
+[thresholds]
+relevance_full_games = 10
+struggle_min_games = 5
+struggle_score_baseline = 0.5
+struggle_score_span = 0.3
+struggle_error_blend = 0.3
+struggle_error_cap = 0.25
+good_fit_min_practicality_plus_pref = 22.0
+keep_playing_min_games = 5
+keep_playing_min_score = 0.55
+learn_first_min_games = 5
+learn_first_max_score = 0.5
+
+[practicality.theory_factors]
+low = 1.0
+medium = 0.6
+high = 0.25
+
+[practicality.level_factors]
+default = 1.0
+advanced_for_beginner = 0.4
+
+[preference]
+no_preference_style = 0.6
+exact_style = 1.0
+adjacent_style = 0.5
+opposite_style = 0.0
+theory_step_0 = 1.0
+theory_step_1 = 0.5
+theory_step_2 = 0.0

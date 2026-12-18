@@ -20,6 +20,9 @@ class SettingsOut(BaseModel):
     time_class: str
     my_rating_label: str
     drill_time_seconds: int = 10
+    preferred_style: str = "none"
+    theory_tolerance: str = "medium"
+    rating_band: str = "intermediate"
 
 
 class SettingsUpdate(BaseModel):
@@ -30,6 +33,23 @@ class SettingsUpdate(BaseModel):
     time_class: str | None = None
     my_rating_label: str | None = None
     drill_time_seconds: int | None = Field(default=None, ge=0, le=300)
+    preferred_style: str | None = None
+    theory_tolerance: str | None = None
+
+
+class OpeningPreferencesOut(BaseModel):
+    """Opening repertoire preferences and derived rating band."""
+
+    preferred_style: str
+    theory_tolerance: str
+    rating_band: str
+
+
+class OpeningPreferencesUpdate(BaseModel):
+    """Update payload for opening preferences."""
+
+    preferred_style: str | None = None
+    theory_tolerance: str | None = None
 
 
 class SyncRequest(BaseModel):
@@ -670,6 +690,7 @@ class OpeningReportRowOut(BaseModel):
     common_leave_book: OpeningBookDepartureOut | None
     opponent_replies: list[OpeningOpponentReplyOut]
     matching_course_id: str | None
+    matching_family_id: str | None = None
 
 
 class OpeningsReportOut(BaseModel):
@@ -731,6 +752,7 @@ class OpeningCourseSummaryOut(BaseModel):
     """Summary card entry for GET /api/openings/courses."""
 
     id: str
+    family_id: str | None = None
     title: str
     side: str
     eco: list[str]
@@ -745,6 +767,7 @@ class OpeningCourseOut(BaseModel):
     """Full Academy course payload for GET /api/openings/courses/{id}."""
 
     id: str
+    family_id: str | None = None
     title: str
     side: str
     eco: list[str]
@@ -757,6 +780,421 @@ class OpeningCourseOut(BaseModel):
     reviewed: bool
     validated: bool
     validation_report: OpeningValidationReportOut | None = None
+
+
+class CatalogEntryOut(BaseModel):
+    """Ranked ECO family entry inside GET /api/openings/catalog."""
+
+    family_id: str
+    name: str
+    eco_codes: list[str]
+    eco_range: str
+    entry_pgn: str
+    line_count: int
+    first_move_group: str
+    chooser: str
+    theory: str
+    style: str
+    level: str
+    tags_source: str
+    rare: bool
+    has_gambit: bool
+    has_traps: bool = False
+    primer_status: str
+    course_status: str
+    course_ids: list[str]
+    fit_score: float
+    relevance: float
+    struggle: float
+    practicality: float
+    preference: float
+    reason: str
+    role_label: str | None = None
+    games_in_family: int
+    played_games: int
+    faced_games: int
+    score_pct: float
+    error_rate_pct: float | None = None
+
+
+class CatalogListResponse(BaseModel):
+    """Response payload for GET /api/openings/catalog."""
+
+    items: list[CatalogEntryOut]
+    total: int
+    rating_band: str
+    preferred_style: str
+    theory_tolerance: str
+
+
+class RepertoireSlotOut(BaseModel):
+    """Main + backup suggestion pair for one repertoire slot."""
+
+    slot: str
+    label: str
+    main: CatalogEntryOut | None = None
+    backup: CatalogEntryOut | None = None
+
+
+class SuggestedRepertoireOut(BaseModel):
+    """Response payload for GET /api/openings/suggestion."""
+
+    rating_band: str
+    preferred_style: str
+    theory_tolerance: str
+    slots: list[RepertoireSlotOut]
+
+
+class PrimerTrapOut(BaseModel):
+    """Verified trap line inside an AI-drafted catalog primer."""
+
+    name: str
+    moves: list[str]
+    explanation: str
+
+
+class CatalogPrimerOut(BaseModel):
+    """Primer payload stored on a catalog family."""
+
+    status: str
+    primer_status: str
+    reviewed: bool
+    cached: bool
+    message: str | None = None
+    provider: str | None = None
+    model: str | None = None
+    ideas: list[str] = Field(default_factory=list)
+    plans: list[str] = Field(default_factory=list)
+    structures: list[str] = Field(default_factory=list)
+    mistakes: list[str] = Field(default_factory=list)
+    traps: list[PrimerTrapOut] = Field(default_factory=list)
+
+
+class CatalogGameSummaryOut(BaseModel):
+    """Compact game row belonging to an opening catalog family."""
+
+    id: int
+    played_at: datetime | None = None
+    my_color: str | None = None
+    opponent_username: str | None = None
+    result: str | None = None
+    accuracy_me: float | None = None
+    opening_name: str | None = None
+    analysis_status: str
+
+
+class CatalogFamilyStatsOut(BaseModel):
+    """Aggregated game record split by played vs faced for one family."""
+
+    total_games: int
+    played_games: int
+    faced_games: int
+    wins: int
+    draws: int
+    losses: int
+    score_pct: float
+    analyzed_games: int
+    error_rate_pct: float | None = None
+
+
+class CatalogDetailOut(BaseModel):
+    """Full catalog entry payload for GET /api/openings/catalog/{family_id}."""
+
+    entry: CatalogEntryOut
+    stats: CatalogFamilyStatsOut
+    games: list[CatalogGameSummaryOut]
+    courses: list[OpeningCourseOut]
+    primer: CatalogPrimerOut
+
+
+class CatalogTreeNodeOut(BaseModel):
+    """Single node inside the variation trie."""
+
+    id: str
+    ply: int
+    san: str
+    uci: str
+    fen: str
+    moves: list[str]
+    eco_code: str | None = None
+    eco_name: str | None = None
+    line_count: int
+    children: list["CatalogTreeNodeOut"] = Field(default_factory=list)
+
+
+class CatalogTreeOut(BaseModel):
+    """Variation tree payload for GET /api/openings/catalog/{family_id}/tree."""
+
+    family_id: str
+    name: str
+    chooser: str
+    starting_fen: str
+    total_nodes: int
+    total_lines: int
+    roots: list[CatalogTreeNodeOut]
+
+
+class PracticeDifficultyOut(BaseModel):
+    """Configured engine difficulty profile."""
+
+    id: str
+    label: str
+    depth: int
+    skill_level: int
+    uci_elo: int | None = None
+
+
+class PracticeVariationNoteOut(BaseModel):
+    """Guided move note attached to an opening variation."""
+
+    ply: int
+    text: str
+
+
+class PracticeVariationOut(BaseModel):
+    """Validated legal variation extracted from the ECO catalog/courses."""
+
+    id: str
+    name: str
+    eco_code: str | None = None
+    moves: list[str]
+    pgn: str
+    ply_count: int
+    final_fen: str
+    line_count: int
+    source: str
+    notes: list[PracticeVariationNoteOut] = Field(default_factory=list)
+    leitner_box: int = 0
+
+
+class PracticeCreateRequest(BaseModel):
+    """Configuration payload to start a full-game opening practice session."""
+
+    family_id: str = Field(..., min_length=1)
+    variation_mode: str = "specific"
+    variation_id: str | None = None
+    user_side: str = "white"
+    difficulty: str = "club"
+    mode: str = "guided"
+
+
+class PracticeMoveRequest(BaseModel):
+    """Submit a user move (SAN or UCI) to an active practice session."""
+
+    move: str = Field(..., min_length=1)
+    expected_version: int | None = None
+
+
+class PracticeDeviationResolveRequest(BaseModel):
+    """Resolve an unexpected user move inside the opening sequence."""
+
+    action: str = Field(..., min_length=1)
+    expected_version: int | None = None
+
+
+class PracticeEngineMoveRequest(BaseModel):
+    """Request an engine move or submit a browser-computed engine move."""
+
+    expected_version: int | None = None
+    browser_move_uci: str | None = None
+
+
+class PracticeRestartRequest(BaseModel):
+    """Restart the practice session, optionally switching variation."""
+
+    variation_id: str | None = None
+
+
+class PracticeMoveRecordOut(BaseModel):
+    """Single ply played inside a practice session."""
+
+    ply: int
+    san: str
+    uci: str
+    fen_before: str
+    fen_after: str
+    color: str
+    source: str
+    expected_san: str | None = None
+    is_opening_move: bool
+
+
+class PracticePendingDeviationOut(BaseModel):
+    """Details of an active unresolved deviation."""
+
+    ply: int
+    played_san: str
+    expected_san: str | None = None
+    expected_revealed: bool
+
+
+class PracticeDeviationRecordOut(BaseModel):
+    """Recorded opening deviation inside a session."""
+
+    ply: int
+    fen_before: str
+    played_san: str
+    played_uci: str
+    expected_san: str
+    action: str
+
+
+class PracticeInaccurateMoveOut(BaseModel):
+    """Inaccurate opening move identified by engine analysis."""
+
+    ply: int
+    san: str
+    classification: str
+    win_pct_loss: float
+    best_san: str | None = None
+
+
+class PracticeKeyPositionOut(BaseModel):
+    """Notable position highlighted in a practice post-game report."""
+
+    ply: int
+    label: str
+    fen: str
+    note: str
+
+
+class PracticeReportOut(BaseModel):
+    """Honest post-game practice summary."""
+
+    session_id: int
+    opening_name: str
+    family_id: str
+    eco_range: str
+    variation_id: str
+    variation_name: str
+    user_side: str
+    difficulty: str
+    mode: str
+    opening_completed: bool
+    opening_total_plies: int
+    correct_opening_moves: int
+    deviation_count: int
+    deviations: list[PracticeDeviationRecordOut] = Field(default_factory=list)
+    inaccurate_opening_moves: list[PracticeInaccurateMoveOut] = Field(default_factory=list)
+    analysis_available: bool
+    result: str | None = None
+    termination: str | None = None
+    total_plies: int
+    key_positions: list[PracticeKeyPositionOut] = Field(default_factory=list)
+    areas_for_improvement: list[str] = Field(default_factory=list)
+
+
+class PracticeSessionOut(BaseModel):
+    """Full live or completed practice game session payload."""
+
+    id: int
+    family_id: str
+    opening_name: str
+    eco_range: str
+    variation_id: str
+    variation_name: str
+    opening_moves: list[str] = Field(default_factory=list)
+    opening_total_plies: int
+    opening_ply_index: int
+    opening_completed: bool
+    opening_completed_fen: str | None = None
+    opening_completed_at_ply: int | None = None
+    user_side: str
+    difficulty: str
+    difficulty_label: str
+    mode: str
+    status: str
+    phase: str
+    current_fen: str
+    side_to_move: str
+    is_user_turn: bool
+    engine_turn_pending: bool
+    can_claim_draw: bool
+    moves: list[PracticeMoveRecordOut] = Field(default_factory=list)
+    next_expected_san: str | None = None
+    pending_deviation: PracticePendingDeviationOut | None = None
+    correct_opening_moves: int
+    deviation_count: int
+    deviations: list[PracticeDeviationRecordOut] = Field(default_factory=list)
+    opening_notes: list[PracticeVariationNoteOut] = Field(default_factory=list)
+    result: str | None = None
+    termination: str | None = None
+    state_version: int
+    queue_total: int = 0
+    queue_position: int = 0
+    has_next_in_queue: bool = False
+    report: PracticeReportOut | None = None
+    created_at: datetime
+    updated_at: datetime
+    finished_at: datetime | None = None
+
+
+class PracticeSessionSummaryOut(BaseModel):
+    """Compact practice history row."""
+
+    id: int
+    family_id: str
+    opening_name: str
+    eco_range: str
+    variation_id: str
+    variation_name: str
+    user_side: str
+    difficulty: str
+    mode: str
+    status: str
+    opening_completed: bool
+    correct_opening_moves: int
+    deviation_count: int
+    result: str | None = None
+    termination: str | None = None
+    total_plies: int
+    created_at: datetime
+    finished_at: datetime | None = None
+
+
+class RecentlyPracticedOut(BaseModel):
+    """Recently practiced catalog opening summary."""
+
+    family_id: str
+    name: str
+    eco_range: str
+    last_practiced_at: datetime
+    last_variation_name: str
+    last_result: str | None = None
+
+
+class PracticeHistoryOut(BaseModel):
+    """Response payload for GET /api/practice/history."""
+
+    sessions: list[PracticeSessionSummaryOut]
+    recently_practiced: list[RecentlyPracticedOut]
+
+
+class PracticeRecommendationOut(BaseModel):
+    """Personalized opening recommendation backed by real game history."""
+
+    family_id: str
+    name: str
+    eco_range: str
+    chooser: str
+    level: str
+    style: str
+    theory: str
+    line_count: int
+    games_in_family: int
+    played_games: int
+    faced_games: int
+    score_pct: float
+    error_rate_pct: float | None = None
+    practice_sessions_count: int
+    reason: str
+
+
+class PracticeRecommendationsResponse(BaseModel):
+    """Response payload for GET /api/practice/recommendations."""
+
+    has_game_history: bool
+    recommendations: list[PracticeRecommendationOut]
 
 
 class OpeningProgressItemOut(BaseModel):

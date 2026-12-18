@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   getStoredAppToken,
   setStoredAppToken,
   subscribeAuthRequired,
 } from "../lib/api";
 import type { ThemeMode } from "../lib/theme";
+import { SkeletonRouteView } from "./MotionPrimitives";
 import styles from "./AppShell.module.css";
 
 interface AppShellProps {
@@ -18,10 +19,18 @@ const NAV_ITEMS = [
   { to: "/patterns", label: "Patterns" },
   { to: "/drills", label: "Drills" },
   { to: "/openings", label: "Openings" },
+  { to: "/practice", label: "Practice" },
   { to: "/settings", label: "Settings" },
 ];
 
+function routeTransitionKey(pathname: string): string {
+  if (/^\/games\/\d+/.test(pathname)) return "review";
+  const seg = pathname.split("/")[1];
+  return seg || "games";
+}
+
 export function AppShell({ theme, onToggleTheme }: AppShellProps) {
+  const location = useLocation();
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const [tokenInput, setTokenInput] = useState(getStoredAppToken);
 
@@ -32,6 +41,17 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
     });
   }, []);
 
+  useEffect(() => {
+    if (!authPromptOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setAuthPromptOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authPromptOpen]);
+
   function handleSaveToken(event: FormEvent) {
     event.preventDefault();
     setStoredAppToken(tokenInput);
@@ -39,14 +59,26 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
     window.location.reload();
   }
 
+  const pageKey = routeTransitionKey(location.pathname);
+
   return (
-    <div className={styles.layout}>
+    <div className={`${styles.layout} bp-fade-in`}>
       <aside className={styles.rail} aria-label="Primary navigation">
         <div className={styles.brand}>
           <NavLink to="/games" className={styles.wordmark}>
-            Blunderproof
+            <svg
+              className={styles.brandMark}
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="12" height="12" rx="1" fill="var(--line-strong)" />
+              <rect x="10" y="10" width="12" height="12" rx="1" fill="var(--accent)" />
+            </svg>
+            <span>Blunderproof</span>
           </NavLink>
-          <span className={styles.edition}>The Study</span>
         </div>
 
         <nav className={styles.nav}>
@@ -58,7 +90,7 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
                 isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
               }
             >
-              {item.label}
+              <span className={styles.navLabel}>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -70,20 +102,27 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
             onClick={onToggleTheme}
             aria-label={`Switch theme (current: ${theme})`}
           >
-            Theme: {theme === "walnut" ? "Walnut" : "Paper"}
+            Theme: {theme === "midnight" ? "Midnight steel" : "Frost"}
           </button>
         </div>
       </aside>
 
       <main className={styles.main}>
-        <div className={styles.content}>
-          <Outlet />
+        <div key={pageKey} className={`${styles.content} bp-page-enter`}>
+          <Suspense fallback={<SkeletonRouteView />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 
       {authPromptOpen && (
-        <div className={styles.authBackdrop} role="dialog" aria-modal="true" aria-label="Access token">
-          <form className={`panel ${styles.authModal}`} onSubmit={handleSaveToken}>
+        <div
+          className={`${styles.authBackdrop} bp-fade-in`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Access token"
+        >
+          <form className={`panel ${styles.authModal} bp-scale-in`} onSubmit={handleSaveToken}>
             <span className="section-label">Authentication</span>
             <h2>Enter access token</h2>
             <p className={styles.authText}>

@@ -74,6 +74,7 @@ class OpeningCourse(BaseModel):
     """Complete schema for files stored in data/openings/*.json."""
 
     id: str = Field(..., min_length=1)
+    family_id: str | None = None
     title: str = Field(..., min_length=1)
     side: Literal["white", "black"]
     eco: list[str] = Field(default_factory=list)

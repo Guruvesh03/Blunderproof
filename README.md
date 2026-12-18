@@ -17,7 +17,7 @@ Blunderproof is a personal, local-first chess coach built for blitz players who 
 
 ## Screenshots
 
-Place UI captures (for example `review-desktop.png`, `patterns-desktop.png`, `drills-desktop.png`) in [`docs/screenshots/`](docs/screenshots/) to showcase the Walnut & Paper themes.
+Place UI captures (for example `review-desktop.png`, `patterns-desktop.png`, `drills-desktop.png`) in [`docs/screenshots/`](docs/screenshots/) to showcase the Midnight steel & Frost themes.
 
 ## Windows Quick Start
 
@@ -101,7 +101,7 @@ Blunderproof splits import, engine evaluation, analysis, explanation, and UI int
 2. **Evaluation (`backend/app/engine/` or `frontend/src/engine/wasmEngine.ts`)**: Computes multi-PV Stockfish evaluations cached in `positions` by `(fen, depth)`.
 3. **Pure Analysis (`backend/app/analysis/`)**: Converts multi-PV evaluations into Win%, move classifications, game phase, blunder taxonomy, clock stats, cross-game patterns, and deterministic templated coaching lines.
 4. **LLM Gateway & Drills/Openings (`backend/app/llm/`, `app/explain/`, `app/drills/`, `app/openings/`)**: Adds cached, move-validated coaching notes, Leitner drill queues, and validated opening courses (`docs/CONTENT.md`).
-5. **Frontend (`frontend/src/`)**: React + Vite + TypeScript SPA styled strictly with CSS Modules and CSS custom properties ("The Study" Walnut/Paper design system), code-split per route with `React.lazy`.
+5. **Frontend (`frontend/src/`)**: React + Vite + TypeScript SPA styled strictly with CSS Modules and CSS custom properties ("Midnight steel" / "Frost" design system), code-split per route with `React.lazy`.
 
 See [`docs/DEPLOY.md`](docs/DEPLOY.md) for browser-engine deployment notes and pre-public secret checking (`scripts/check_secrets.py`).
 

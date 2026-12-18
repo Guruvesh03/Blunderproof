@@ -1,48 +1,84 @@
 :root,
-[data-theme="walnut"] {
-  --bg: #151210;
-  --surface: #1C1815;
-  --surface-2: #231E1A;
-  --line: #2F2924;
-  --line-strong: #40382F;
-  --ink: #EBE3D3;
-  --ink-muted: #A59C8C;
-  --ink-faint: #756D60;
-  --accent: #C9A55C;
-  --accent-ink: #1A1510;
-  --board-last-move: rgba(201, 165, 92, 0.3);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.36);
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #090C12;
+  --surface: #0F141C;
+  --surface-2: #151B26;
+  --line: #1D2531;
+  --line-strong: #2A3545;
+  --ink: #E9ECF2;
+  --ink-muted: #98A3B3;
+  --ink-faint: #788498;
+  --accent: #A9BCD6;
+  --accent-ink: #0A0E15;
+  --accent-25: rgba(169, 188, 214, 0.25);
+  --backdrop: rgba(9, 12, 18, 0.76);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.44);
+
+  /* Classification dots & lines */
+  --cls-best: #6FB09F;
+  --cls-excellent: #6FB09F;
+  --cls-good: #93B3AE;
+  --cls-book: #7B8798;
+  --cls-inaccuracy: #D0A64E;
+  --cls-mistake: #CF7C45;
+  --cls-blunder: #C0494A;
+  --cls-missed-win: #9F93C4;
+
+  /* Classification words set as text (4.5:1+ on --surface) */
+  --class-best-text: #6FB09F;
+  --class-excellent-text: #6FB09F;
+  --class-good-text: #93B3AE;
+  --class-book-text: #7B8798;
+  --class-inaccuracy-text: #D0A64E;
+  --class-mistake-text: #CF7C45;
+  --class-blunder-text: #D16263;
+  --class-missed-win-text: #9F93C4;
 }
 
-[data-theme="paper"] {
-  --bg: #F3EDE1;
-  --surface: #FAF6EC;
-  --surface-2: #EFE8DA;
-  --line: #DDD3C0;
-  --line-strong: #C9BDA5;
-  --ink: #221D17;
-  --ink-muted: #6A6254;
-  --ink-faint: #9A917F;
-  --accent: #8A6A24;
-  --accent-ink: #FAF6EC;
-  --board-last-move: rgba(138, 106, 36, 0.3);
-  --shadow-popover: 0 8px 24px rgba(34, 29, 23, 0.14);
+[data-theme="frost"] {
+  color-scheme: light;
+  --bg: #F0F2F5;
+  --surface: #F8F9FB;
+  --surface-2: #E8EBF0;
+  --line: #D5DAE2;
+  --line-strong: #BCC4D0;
+  --ink: #11151B;
+  --ink-muted: #4E5868;
+  --ink-faint: #5E6878;
+  --accent: #3F5A80;
+  --accent-ink: #F8F9FB;
+  --accent-25: rgba(63, 90, 128, 0.25);
+  --backdrop: rgba(17, 21, 27, 0.44);
+  --shadow-popover: 0 8px 24px rgba(17, 21, 27, 0.14);
+
+  /* Classification dots & lines (adjusted minimally where < 3.0:1 on Frost) */
+  --cls-best: #4C907F;
+  --cls-excellent: #4C907F;
+  --cls-good: #5E837E;
+  --cls-book: #7B8798;
+  --cls-inaccuracy: #A77F25;
+  --cls-mistake: #CF7C45;
+  --cls-blunder: #C0494A;
+  --cls-missed-win: #7E71AA;
+
+  /* Classification words set as text (darker stops, 4.5:1+ on --surface) */
+  --class-best-text: #276B59;
+  --class-excellent-text: #276B59;
+  --class-good-text: #3B635E;
+  --class-book-text: #4F5B6B;
+  --class-inaccuracy-text: #7F5E12;
+  --class-mistake-text: #8F4716;
+  --class-blunder-text: #9C2B2C;
+  --class-missed-win-text: #564882;
 }
 
 :root {
   /* Board */
-  --board-light: #DCCBA6;
-  --board-dark: #8B6A49;
-
-  /* Move classification (muted, shared across themes) */
-  --cls-best: #8AA68A;
-  --cls-excellent: #8AA68A;
-  --cls-good: #A8B59A;
-  --cls-book: #8C8272;
-  --cls-inaccuracy: #D2A24A;
-  --cls-mistake: #CC7A3E;
-  --cls-blunder: #B8433F;
-  --cls-missed-win: #5E8EA6;
+  --board-light: #DADDE3;
+  --board-dark: #5E7390;
+  --board-highlight: rgba(216, 194, 122, 0.38);
+  --board-legal-dot: rgba(9, 12, 18, 0.28);
 
   /* Typography */
   --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
@@ -72,8 +108,42 @@
 
   --max-width: 1360px;
 
-  /* Motion */
+  /* Motion base tokens (extended in motion.css) */
   --ease-study: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-ui: 160ms;
+  --duration-ui: 180ms;
   --duration-piece: 150ms;
+}
+
+@media print {
+  :root,
+  [data-theme="midnight"],
+  [data-theme="frost"] {
+    color-scheme: light;
+    --bg: #F0F2F5;
+    --surface: #F8F9FB;
+    --surface-2: #E8EBF0;
+    --line: #D5DAE2;
+    --line-strong: #BCC4D0;
+    --ink: #11151B;
+    --ink-muted: #4E5868;
+    --ink-faint: #5E6878;
+    --accent: #3F5A80;
+    --accent-ink: #F8F9FB;
+    --cls-best: #4C907F;
+    --cls-excellent: #4C907F;
+    --cls-good: #5E837E;
+    --cls-book: #7B8798;
+    --cls-inaccuracy: #A77F25;
+    --cls-mistake: #CF7C45;
+    --cls-blunder: #C0494A;
+    --cls-missed-win: #7E71AA;
+    --class-best-text: #276B59;
+    --class-excellent-text: #276B59;
+    --class-good-text: #3B635E;
+    --class-book-text: #4F5B6B;
+    --class-inaccuracy-text: #7F5E12;
+    --class-mistake-text: #8F4716;
+    --class-blunder-text: #9C2B2C;
+    --class-missed-win-text: #564882;
+  }
 }

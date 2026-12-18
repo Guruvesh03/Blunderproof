@@ -367,6 +367,9 @@
   font-family: var(--font-mono);
   font-size: var(--text-12);
   color: var(--ink);
+  transition: border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study);
 }
 
 .moveChip:hover {
@@ -420,16 +423,308 @@
 
 .errorText {
   font-size: var(--text-13);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 @media (max-width: 1100px) {
   .boardWorkspace,
-  .twoCol {
+  .twoCol,
+  .repertoireGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .boardColumn {
     max-width: 520px;
+  }
+}
+
+/* Catalog layout (Midnight steel / Frost tokens, hairline editorial rows) */
+
+.subTabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.filterPillBtn {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  transition: border-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
+}
+
+.filterPillBtn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.filterPillBtnActive {
+  color: var(--ink);
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.repertoireSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.repertoireGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.slotCell {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-right: 1px solid var(--line);
+  padding-left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.slotCell:first-child {
+  padding-left: 0;
+}
+
+.slotCell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.slotTitleBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-17);
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+}
+
+.slotTitleBtn:hover {
+  color: var(--accent);
+}
+
+.slotMeta {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.slotReason {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.slotBackup {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.controlsRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(5, minmax(110px, 1fr));
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.catalogList {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.catalogRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+  transition: background-color var(--duration-ui) var(--ease-study);
+}
+
+.catalogRow:hover {
+  background-color: var(--surface);
+}
+
+.catalogRowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.catalogTitleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.catalogMonoLine {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.tagLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.dotTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dotMarker {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--ink-faint);
+}
+
+.dotAccent {
+  background-color: var(--accent);
+}
+
+.dotBest {
+  background-color: var(--cls-best);
+}
+
+.dotWarn {
+  background-color: var(--cls-mistake);
+}
+
+.catalogReason {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+.catalogRowRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.fitNumber {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
+  font-size: var(--text-22);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.roleLabel {
+  font-size: 11px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.statusLabel {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.primerHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.primerPanel {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.statsStrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3) 0;
+  gap: var(--space-3);
+}
+
+.statCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statNum {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
+  font-size: var(--text-22);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .controlsRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalogRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogRowRight {
+    align-items: flex-start;
+    text-align: left;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .statsStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slotCell {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-3) 0;
+  }
+
+  .slotCell:last-child {
+    border-bottom: none;
   }
 }

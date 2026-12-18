@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.analysis.patterns import extract_opening_family
-from app.db.models import Eco, Game, Move
+from app.db.models import Eco, Game, Move, OpeningsCatalog
 from app.openings.courses import load_all_courses, match_course_for_opening
 from app.openings.eco import detect_opening_and_book
 
@@ -53,6 +53,10 @@ def compute_openings_report(
 
     eco_has_rows = db.scalar(select(Eco.epd).limit(1)) is not None
     courses = load_all_courses(courses_dir=courses_dir, include_drafts=False)
+    catalog_name_to_family = {
+        row.name.lower(): row.family_id
+        for row in db.scalars(select(OpeningsCatalog)).all()
+    }
 
     grouped: dict[tuple[str, str], dict[str, Any]] = {}
 
@@ -176,6 +180,11 @@ def compute_openings_report(
         course_id = match_course_for_opening(
             courses, side=b["side"], family=b["family"], eco=b["eco"]
         )
+        matched_family_id = catalog_name_to_family.get(b["family"].lower())
+        if matched_family_id is None and course_id:
+            matched_course = next((c for c in courses if c.id == course_id), None)
+            if matched_course and matched_course.family_id:
+                matched_family_id = matched_course.family_id
 
         rows.append(
             {
@@ -193,6 +202,7 @@ def compute_openings_report(
                 "common_leave_book": common_leave_book,
                 "opponent_replies": opp_replies,
                 "matching_course_id": course_id,
+                "matching_family_id": matched_family_id,
             }
         )
 

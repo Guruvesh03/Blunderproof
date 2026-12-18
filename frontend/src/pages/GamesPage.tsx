@@ -16,6 +16,13 @@ import {
   type GameSummary,
   type IngestResponse,
 } from "../lib/api";
+import {
+  AnimatedCollapse,
+  SkeletonTable,
+  SpinnerIcon,
+  StatusBanner,
+} from "../components/MotionPrimitives";
+import { staggerStyle } from "../lib/motion";
 import styles from "./GamesPage.module.css";
 
 const PAGE_SIZE = 25;
@@ -55,6 +62,7 @@ export function GamesPage() {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedGameId, setExpandedGameId] = useState<number | null>(null);
 
   // Filters
   const [timeClass, setTimeClass] = useState("");
@@ -240,8 +248,15 @@ export function GamesPage() {
     setError(null);
     if (ENGINE_MODE === "browser") {
       try {
-        const list = await api.listGames({ limit: Math.max(1, recentCount), offset: 0 });
-        const targets = list.items.filter((g) => g.analysis_status !== "done");
+        const wantTotal = Math.max(1, recentCount);
+        const collected: GameSummary[] = [];
+        for (let pageOffset = 0; collected.length < wantTotal; pageOffset += 100) {
+          const batchLimit = Math.min(100, wantTotal - collected.length);
+          const list = await api.listGames({ limit: batchLimit, offset: pageOffset });
+          collected.push(...list.items);
+          if (list.items.length < batchLimit) break;
+        }
+        const targets = collected.filter((g) => g.analysis_status !== "done");
         let completedGames = 0;
         for (const g of targets) {
           setBrowserProgress({ gameId: g.id, completed: 0, total: 1 });
@@ -300,7 +315,8 @@ export function GamesPage() {
             onClick={handleSync}
             disabled={syncing}
           >
-            {syncing ? "Syncing..." : "Sync from chess.com"}
+            {syncing && <SpinnerIcon />}
+            <span>{syncing ? "Syncing..." : "Sync from chess.com"}</span>
           </button>
 
           <button
@@ -331,54 +347,76 @@ export function GamesPage() {
               onClick={handleAnalyzeRecent}
               disabled={queuingRecent}
             >
-              {queuingRecent ? "Queuing..." : "Run"}
+              {queuingRecent && <SpinnerIcon />}
+              <span>{queuingRecent ? "Queuing..." : "Run"}</span>
             </button>
           </div>
         </div>
       </header>
 
       {summaryMessage && (
-        <div className={`panel ${styles.banner}`} role="status">
-          <span>{summaryMessage}</span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setSummaryMessage(null)}
-          >
-            Dismiss
-          </button>
-        </div>
+        <StatusBanner
+          tone="success"
+          onDismiss={() => setSummaryMessage(null)}
+        >
+          {summaryMessage}
+        </StatusBanner>
       )}
 
       {error && (
-        <div className={`panel ${styles.errorBanner}`} role="alert">
-          <span>{error}</span>
-        </div>
+        <StatusBanner tone="error" onDismiss={() => setError(null)}>
+          {error}
+        </StatusBanner>
       )}
 
       {(activeJobs.length > 0 || browserProgress !== null) && (
-        <div className={`panel ${styles.jobsBar}`} aria-live="polite">
-          <span className="section-label">
-            {browserProgress ? "Browser Stockfish" : "Analysis queue"}
-          </span>
+        <div className={`panel ${styles.jobsBar} bp-slide-down`} aria-live="polite">
+          <div className={styles.jobsHeader}>
+            <span className={`bp-pulse ${styles.liveDot}`} aria-hidden="true" />
+            <span className="section-label">
+              {browserProgress ? "Browser Stockfish" : "Analysis queue"}
+            </span>
+          </div>
           <div className={styles.jobsList}>
             {browserProgress && (
-              <span className={`mono ${styles.jobItem}`}>
-                Game #{browserProgress.gameId} ·{" "}
-                {Math.round((browserProgress.completed / Math.max(1, browserProgress.total)) * 100)}% (
-                {browserProgress.completed}/{browserProgress.total} positions)
-              </span>
+              <div className={styles.jobProgressItem}>
+                <span className={`mono ${styles.jobItem}`}>
+                  Game #{browserProgress.gameId} ·{" "}
+                  {Math.round((browserProgress.completed / Math.max(1, browserProgress.total)) * 100)}% (
+                  {browserProgress.completed}/{browserProgress.total} positions)
+                </span>
+                <div className={styles.jobProgressTrack} aria-hidden="true">
+                  <div
+                    className={styles.jobProgressFill}
+                    style={{
+                      width: `${Math.round(
+                        (browserProgress.completed / Math.max(1, browserProgress.total)) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
             )}
             {activeJobs.slice(0, 4).map((job) => (
-              <span key={job.id} className={`mono ${styles.jobItem}`}>
-                Game #{job.game_id} · {job.status} · {Math.round(job.progress * 100)}%
-              </span>
+              <div key={job.id} className={styles.jobProgressItem}>
+                <span className={`mono ${styles.jobItem}`}>
+                  Game #{job.game_id} · {job.status} · {Math.round(job.progress * 100)}%
+                </span>
+                {job.status === "running" && (
+                  <div className={styles.jobProgressTrack} aria-hidden="true">
+                    <div
+                      className={styles.jobProgressFill}
+                      style={{ width: `${Math.round(job.progress * 100)}%` }}
+                    />
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </div>
       )}
 
-      {showImport && (
+      <AnimatedCollapse open={showImport}>
         <form className={`panel ${styles.importPanel}`} onSubmit={handleImportSubmit}>
           <div className={styles.importHeader}>
             <div>
@@ -444,11 +482,12 @@ export function GamesPage() {
               className="btn btn-primary"
               disabled={importing || !pgnText.trim()}
             >
-              {importing ? "Importing..." : "Import games"}
+              {importing && <SpinnerIcon />}
+              <span>{importing ? "Importing..." : "Import games"}</span>
             </button>
           </div>
         </form>
-      )}
+      </AnimatedCollapse>
 
       <div className={styles.filters}>
         <select
@@ -521,9 +560,9 @@ export function GamesPage() {
       </div>
 
       {loading ? (
-        <p className={styles.muted}>Loading games.</p>
+        <SkeletonTable rows={8} />
       ) : games.length === 0 ? (
-        <div className={`panel ${styles.emptyState}`}>
+        <div className={`panel ${styles.emptyState} bp-slide-up`}>
           <h2>No games found</h2>
           <p className={styles.muted}>
             {hasFilters
@@ -532,7 +571,7 @@ export function GamesPage() {
           </p>
         </div>
       ) : (
-        <div className={`panel ${styles.tableWrap}`}>
+        <div key={`${offset}-${timeClass}-${color}-${result}-${statusFilter}`} className={`panel ${styles.tableWrap} bp-fade-in`}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -547,7 +586,7 @@ export function GamesPage() {
               </tr>
             </thead>
             <tbody>
-              {games.map((game) => {
+              {games.map((game, idx) => {
                 const activeJob = activeJobByGame.get(game.id);
                 const browserBusy = browserProgress?.gameId === game.id;
                 const isBusy =
@@ -555,11 +594,13 @@ export function GamesPage() {
                   game.analysis_status === "queued" ||
                   game.analysis_status === "running";
                 const opponentLabel = game.opponent_username || "Unknown";
+                const isExpanded = expandedGameId === game.id;
 
                 return (
                   <tr
                     key={game.id}
-                    className={styles.row}
+                    className={`${styles.row} bp-stagger`}
+                    style={staggerStyle(idx)}
                     onClick={() => navigate(`/games/${game.id}`)}
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -579,6 +620,27 @@ export function GamesPage() {
                           <span className={`mono ${styles.rating}`}>{game.opponent_rating}</span>
                         )}
                       </div>
+                      <AnimatedCollapse open={isExpanded}>
+                        <div
+                          className={styles.rowDetail}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="mono">
+                            {game.time_class || "chess"}
+                            {game.time_control ? ` (${game.time_control})` : ""}
+                          </span>
+                          <span className="mono">{game.num_plies} plies</span>
+                          {game.my_rating !== null && (
+                            <span className="mono">You: {game.my_rating}</span>
+                          )}
+                          {game.accuracy_opp !== null && (
+                            <span className="mono">
+                              Opp acc: {game.accuracy_opp.toFixed(1)}%
+                            </span>
+                          )}
+                          {game.termination && <span>{game.termination}</span>}
+                        </div>
+                      </AnimatedCollapse>
                     </td>
                     <td className={styles.colSide}>
                       {game.my_color ? (
@@ -609,7 +671,11 @@ export function GamesPage() {
                     </td>
                     <td>
                       <span className={styles.statusTag}>
-                        <span className={`${styles.statusDot} ${statusDotClass(game.analysis_status)}`} />
+                        <span
+                          className={`${styles.statusDot} ${statusDotClass(game.analysis_status)} ${
+                            game.analysis_status === "running" || browserBusy ? "bp-pulse" : ""
+                          }`}
+                        />
                         <span>
                           {statusLabel(game.analysis_status)}
                           {activeJob && activeJob.status === "running"
@@ -619,19 +685,33 @@ export function GamesPage() {
                       </span>
                     </td>
                     <td className={styles.colAction}>
-                      {game.analysis_status !== "done" && (
+                      <div className={styles.actionGroup}>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
-                          disabled={isBusy}
+                          className={styles.expandBtn}
+                          aria-expanded={isExpanded}
+                          aria-label={isExpanded ? "Hide game details" : "Show game details"}
                           onClick={(e) => {
                             e.stopPropagation();
-                            void handleAnalyzeOne(game.id);
+                            setExpandedGameId((prev) => (prev === game.id ? null : game.id));
                           }}
                         >
-                          {isBusy ? "Queued" : "Analyze"}
+                          {isExpanded ? "−" : "+"}
                         </button>
-                      )}
+                        {game.analysis_status !== "done" && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={isBusy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleAnalyzeOne(game.id);
+                            }}
+                          >
+                            {isBusy ? "Queued" : "Analyze"}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

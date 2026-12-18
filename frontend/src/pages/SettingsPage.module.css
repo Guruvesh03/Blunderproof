@@ -63,12 +63,12 @@
 
 .notice {
   font-size: var(--text-13);
-  color: var(--cls-best);
+  color: var(--class-best-text);
 }
 
 .error {
   font-size: var(--text-13);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 .muted {

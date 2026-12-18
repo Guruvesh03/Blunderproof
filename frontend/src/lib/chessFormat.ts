@@ -82,6 +82,27 @@ export function classificationColorVar(cls: MoveClassification | null): string {
   }
 }
 
+export function classificationTextColorVar(cls: MoveClassification | null): string {
+  switch (cls) {
+    case "best":
+      return "var(--class-best-text)";
+    case "excellent":
+      return "var(--class-excellent-text)";
+    case "good":
+      return "var(--class-good-text)";
+    case "book":
+      return "var(--class-book-text)";
+    case "inaccuracy":
+      return "var(--class-inaccuracy-text)";
+    case "mistake":
+      return "var(--class-mistake-text)";
+    case "blunder":
+      return "var(--class-blunder-text)";
+    default:
+      return "var(--ink-muted)";
+  }
+}
+
 export function classificationMarker(cls: MoveClassification | null): string {
   switch (cls) {
     case "inaccuracy":

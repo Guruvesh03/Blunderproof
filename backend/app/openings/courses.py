@@ -89,8 +89,14 @@ def match_course_for_opening(
     side: str,
     family: str,
     eco: str | None,
+    family_id: str | None = None,
 ) -> str | None:
     """Return a matching Academy course id for a (side, opening family, eco) pair if any."""
+    if family_id:
+        for course in courses:
+            if course.family_id == family_id:
+                return course.id
+
     fam_lower = family.lower()
     eco_upper = (eco or "").strip().upper()
     for course in courses:
@@ -104,6 +110,17 @@ def match_course_for_opening(
         if course.side == side and (family_match or eco_match):
             return course.id
     return None
+
+
+def map_courses_by_family_id(
+    courses: list[OpeningCourse],
+) -> dict[str, list[OpeningCourse]]:
+    """Group courses keyed by their explicit family_id."""
+    by_family: dict[str, list[OpeningCourse]] = {}
+    for course in courses:
+        if course.family_id:
+            by_family.setdefault(course.family_id, []).append(course)
+    return by_family
 
 
 def list_opening_progress(db: Session) -> list[dict[str, Any]]:

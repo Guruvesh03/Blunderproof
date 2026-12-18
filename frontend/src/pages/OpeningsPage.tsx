@@ -3,6 +3,12 @@ import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
+import { CatalogBrowseView } from "../components/CatalogBrowseView";
+import { CatalogFamilyDetail } from "../components/CatalogFamilyDetail";
+import {
+  SkeletonTable,
+  SkeletonWorkspace,
+} from "../components/MotionPrimitives";
 import {
   StepFirstIcon,
   StepLastIcon,
@@ -13,18 +19,17 @@ import {
   api,
   ApiError,
   type OpeningCourseDetail,
-  type OpeningCourseSummary,
   type OpeningLine,
   type OpeningProgressItem,
   type OpeningReportRow,
   type OpeningsReportResponse,
 } from "../lib/api";
-import type { ThemeMode } from "../lib/theme";
+import { resolveCssColor, type ThemeMode } from "../lib/theme";
 import styles from "./OpeningsPage.module.css";
 
 const STARTING_FEN = new Chess().fen();
 
-type TopTab = "report" | "academy";
+type TopTab = "catalog" | "report";
 type CourseSection = "overview" | "learn" | "variations" | "traps" | "drill";
 type TrapMode = "spring" | "avoid";
 
@@ -102,19 +107,17 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const courseParam = searchParams.get("course");
+  const familyParam = searchParams.get("family");
+  const secParam = searchParams.get("sec") as CourseSection | null;
   const activeTab: TopTab =
-    rawTab === "academy" || Boolean(courseParam) ? "academy" : "report";
+    rawTab === "report" && !courseParam && !familyParam ? "report" : "catalog";
 
   // Report state
   const [report, setReport] = useState<OpeningsReportResponse | null>(null);
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState<string | null>(null);
 
-  // Academy index + detail state
-  const [courses, setCourses] = useState<OpeningCourseSummary[]>([]);
-  const [coursesLoading, setCoursesLoading] = useState(true);
-  const [coursesError, setCoursesError] = useState<string | null>(null);
-
+  // Course detail & spaced-repetition progress state
   const [courseDetail, setCourseDetail] = useState<OpeningCourseDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -142,7 +145,10 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
   const [drillHadMistake, setDrillHadMistake] = useState(false);
   const [drillCompleted, setDrillCompleted] = useState(false);
 
-  const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
+  const bestArrowColor = useMemo(
+    () => resolveCssColor("--cls-best") || "var(--cls-best)",
+    [theme]
+  );
 
   const refreshProgress = useCallback(async () => {
     try {
@@ -173,24 +179,6 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         if (active) setReportLoading(false);
       });
 
-    setCoursesLoading(true);
-    api
-      .getOpeningCourses()
-      .then((data) => {
-        if (!active) return;
-        setCourses(data);
-        setCoursesError(null);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setCoursesError(
-          err instanceof ApiError ? err.message : "Failed to load opening courses."
-        );
-      })
-      .finally(() => {
-        if (active) setCoursesLoading(false);
-      });
-
     void refreshProgress();
     return () => {
       active = false;
@@ -212,7 +200,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         if (!active) return;
         setCourseDetail(detail);
         setDetailError(null);
-        setSection("overview");
+        setSection(secParam ?? "overview");
         const firstMain =
           detail.lines.find((l) => l.kind === "main") ?? detail.lines[0] ?? null;
         if (firstMain) {
@@ -252,23 +240,45 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
   function selectTopTab(tab: TopTab) {
     const next = new URLSearchParams(searchParams);
     next.set("tab", tab);
-    if (tab === "report") {
-      next.delete("course");
-    }
+    next.delete("course");
+    next.delete("family");
+    next.delete("sec");
     setSearchParams(next);
   }
 
-  function openCourse(courseId: string) {
+  function openFamily(familyId: string) {
     const next = new URLSearchParams(searchParams);
-    next.set("tab", "academy");
+    next.set("tab", "catalog");
+    next.set("family", familyId);
+    next.delete("course");
+    next.delete("sec");
+    setSearchParams(next);
+  }
+
+  function closeFamily() {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "catalog");
+    next.delete("family");
+    setSearchParams(next);
+  }
+
+  function openCourse(courseId: string, initialSection?: CourseSection) {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "catalog");
     next.set("course", courseId);
+    if (initialSection) {
+      next.set("sec", initialSection);
+    } else {
+      next.delete("sec");
+    }
     setSearchParams(next);
   }
 
   function closeCourse() {
     const next = new URLSearchParams(searchParams);
-    next.set("tab", "academy");
+    next.set("tab", "catalog");
     next.delete("course");
+    next.delete("sec");
     setSearchParams(next);
   }
 
@@ -646,16 +656,6 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
     return true;
   }
 
-  // Group courses by side for Academy index
-  const whiteCourses = useMemo(
-    () => courses.filter((c) => c.side === "white"),
-    [courses]
-  );
-  const blackCourses = useMemo(
-    () => courses.filter((c) => c.side === "black"),
-    [courses]
-  );
-
   function renderReportTable(rows: OpeningReportRow[], label: string) {
     return (
       <section className={styles.reportSection}>
@@ -718,80 +718,42 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                         : "—"}
                     </td>
                     <td>
-                      {row.matching_course_id ? (
-                        <button
-                          type="button"
-                          className={styles.linkBtn}
-                          onClick={() => openCourse(row.matching_course_id!)}
-                        >
-                          Open course
-                        </button>
-                      ) : (
-                        <span className={styles.muted}>—</span>
-                      )}
+                      <div className={styles.variationActions}>
+                        {row.matching_course_id && (
+                          <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => openCourse(row.matching_course_id!)}
+                          >
+                            Course
+                          </button>
+                        )}
+                        {row.matching_family_id && (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.linkBtn}
+                              onClick={() => openFamily(row.matching_family_id!)}
+                            >
+                              Catalog
+                            </button>
+                            <Link
+                              to={`/practice?family=${encodeURIComponent(row.matching_family_id)}`}
+                              className={styles.linkBtn}
+                            >
+                              Practice
+                            </Link>
+                          </>
+                        )}
+                        {!row.matching_course_id && !row.matching_family_id && (
+                          <span className={styles.muted}>—</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </section>
-    );
-  }
-
-  function renderCourseList(list: OpeningCourseSummary[], heading: string) {
-    return (
-      <section className={styles.courseGroup}>
-        <div className={styles.sectionHeader}>
-          <div>
-            <span className="section-label">Courses</span>
-            <h2>{heading}</h2>
-          </div>
-          <span className={`mono ${styles.muted}`}>{list.length} available</span>
-        </div>
-
-        {list.length === 0 ? (
-          <p className={styles.muted}>No courses published for this side yet.</p>
-        ) : (
-          <div className={styles.courseList}>
-            {list.map((c) => (
-              <div key={c.id} className={styles.courseRow}>
-                <div className={styles.courseRowTop}>
-                  <div className={styles.courseTitleLine}>
-                    <button
-                      type="button"
-                      className={styles.courseTitleBtn}
-                      onClick={() => openCourse(c.id)}
-                    >
-                      {c.title}
-                    </button>
-                    {!c.reviewed && (
-                      <span className={styles.unreviewedTag}>
-                        <span className={styles.unreviewedDot} />
-                        <span>unreviewed</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className={styles.courseMeta}>
-                    <span className="mono">{c.eco.join(", ")}</span>
-                    <span className="mono">
-                      {c.line_count} lines · {c.trap_count} traps
-                    </span>
-                  </div>
-                </div>
-                <p className={styles.courseSummary}>{c.summary}</p>
-                <div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => openCourse(c.id)}
-                  >
-                    Study course
-                  </button>
-                </div>
-              </div>
-            ))}
           </div>
         )}
       </section>
@@ -811,6 +773,17 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "catalog"}
+          className={
+            activeTab === "catalog" ? `${styles.tab} ${styles.tabActive}` : styles.tab
+          }
+          onClick={() => selectTopTab("catalog")}
+        >
+          Catalog
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "report"}
           className={
             activeTab === "report" ? `${styles.tab} ${styles.tabActive}` : styles.tab
@@ -819,26 +792,15 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         >
           Your openings
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "academy"}
-          className={
-            activeTab === "academy" ? `${styles.tab} ${styles.tabActive}` : styles.tab
-          }
-          onClick={() => selectTopTab("academy")}
-        >
-          Academy
-        </button>
       </div>
 
       {activeTab === "report" ? (
         reportLoading ? (
-          <p className={styles.muted}>Building your opening report.</p>
+          <SkeletonTable rows={5} />
         ) : reportError ? (
-          <p className={styles.errorText}>{reportError}</p>
+          <p className={`${styles.errorText} bp-slide-down`}>{reportError}</p>
         ) : !report || report.total_games === 0 ? (
-          <div className={`panel ${styles.emptyCard}`}>
+          <div className={`panel ${styles.emptyCard} bp-slide-up`}>
             <h2>No stored games yet</h2>
             <p className={styles.bodyText}>
               Sync recent games from Chess.com or import PGN files to compile your
@@ -851,7 +813,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             </div>
           </div>
         ) : (
-          <div className={styles.flow}>
+          <div className={`${styles.flow} bp-fade-in`}>
             {report.summary_lines.length > 0 && (
               <div className={styles.readingBlock}>
                 <span className="section-label">
@@ -873,9 +835,9 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         )
       ) : courseParam ? (
         detailLoading ? (
-          <p className={styles.muted}>Loading course.</p>
+          <SkeletonWorkspace />
         ) : detailError || !courseDetail ? (
-          <div className={`panel ${styles.emptyCard}`}>
+          <div className={`panel ${styles.emptyCard} bp-slide-up`}>
             <p className={styles.errorText}>{detailError || "Course not found."}</p>
             <div>
               <button
@@ -883,19 +845,19 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                 className="btn btn-secondary btn-sm"
                 onClick={closeCourse}
               >
-                Back to Academy
+                Back to Catalog
               </button>
             </div>
           </div>
         ) : (
-          <div className={styles.courseDetail}>
+          <div className={`${styles.courseDetail} bp-fade-in`}>
             <div className={styles.courseHeader}>
               <button
                 type="button"
                 className={styles.backLink}
                 onClick={closeCourse}
               >
-                ← Academy
+                ← {familyParam ? "Family overview" : "Catalog"}
               </button>
               <div className={styles.courseHeadlineRow}>
                 <h2>{courseDetail.title}</h2>
@@ -940,7 +902,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             </div>
 
             {section === "overview" && (
-              <div className={styles.overviewFlow}>
+              <div className={`${styles.overviewFlow} bp-fade-in`}>
                 <p className={styles.leadText}>{courseDetail.summary}</p>
 
                 <div className={styles.twoCol}>
@@ -991,7 +953,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "learn" && activeLearnLine && (
-              <div className={styles.boardWorkspace}>
+              <div className={`${styles.boardWorkspace} bp-fade-in`}>
                 <div className={styles.boardColumn}>
                   <div className={styles.boardFrame}>
                     <ChessBoardView
@@ -1000,7 +962,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                       orientation={activeLearnLine.side_to_benefit ?? courseDetail.side}
                       lastMoveUci={currentLearnFrame.uci}
                       bestMoveArrowUci={null}
-                      accentColor={accentHex}
+                      accentColor={bestArrowColor}
                     />
                   </div>
                   <div className={styles.transportBar}>
@@ -1114,7 +1076,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "variations" && (
-              <div className={styles.variationsList}>
+              <div className={`${styles.variationsList} bp-fade-in`}>
                 {courseDetail.lines.map((ln) => {
                   const prog = progressByLine[ln.id];
                   return (
@@ -1177,7 +1139,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
               trapLines.length === 0 || !activeTrapLine ? (
                 <p className={styles.muted}>No trap lines included in this course yet.</p>
               ) : (
-                <div className={styles.boardWorkspace}>
+                <div className={`${styles.boardWorkspace} bp-fade-in`}>
                   <div className={styles.boardColumn}>
                     <div className={styles.boardFrame}>
                       <ChessBoardView
@@ -1193,7 +1155,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                         }
                         lastMoveUci={trapFrames[trapPly]?.uci ?? null}
                         bestMoveArrowUci={null}
-                        accentColor={accentHex}
+                        accentColor={bestArrowColor}
                         allowDragging={trapStatus === "active"}
                         onPieceDrop={handleTrapDrop}
                       />
@@ -1278,7 +1240,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "drill" && activeDrillLine && (
-              <div className={styles.boardWorkspace}>
+              <div className={`${styles.boardWorkspace} bp-fade-in`}>
                 <div className={styles.boardColumn}>
                   <div className={styles.boardFrame}>
                     <ChessBoardView
@@ -1287,7 +1249,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                       orientation={activeDrillLine.side_to_benefit ?? courseDetail.side}
                       lastMoveUci={drillLastUci}
                       bestMoveArrowUci={null}
-                      accentColor={accentHex}
+                      accentColor={bestArrowColor}
                       allowDragging={!drillCompleted}
                       onPieceDrop={handleDrillDrop}
                     />
@@ -1350,15 +1312,20 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
           </div>
         )
-      ) : coursesLoading ? (
-        <p className={styles.muted}>Loading Academy courses.</p>
-      ) : coursesError ? (
-        <p className={styles.errorText}>{coursesError}</p>
+      ) : familyParam ? (
+        <CatalogFamilyDetail
+          familyId={familyParam}
+          theme={theme}
+          progressByLine={progressByLine}
+          onProgressUpdated={refreshProgress}
+          onBack={closeFamily}
+          onOpenCourse={openCourse}
+        />
       ) : (
-        <div className={styles.flow}>
-          {renderCourseList(whiteCourses, "White repertoire")}
-          {renderCourseList(blackCourses, "Black repertoire")}
-        </div>
+        <CatalogBrowseView
+          onSelectFamily={openFamily}
+          onSelectCourse={openCourse}
+        />
       )}
     </section>
   );

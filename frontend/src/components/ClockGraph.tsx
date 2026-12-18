@@ -1,6 +1,7 @@
+import { useMemo } from "react";
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -9,6 +10,7 @@ import {
 } from "recharts";
 import type { GameClockSummary } from "../lib/api";
 import { formatClockMs } from "../lib/chessFormat";
+import { useReducedMotion } from "../lib/motion";
 import styles from "./ClockGraph.module.css";
 
 interface ClockGraphProps {
@@ -72,42 +74,48 @@ export function ClockGraph({
   selectedPly,
   onSelectPly,
 }: ClockGraphProps) {
+  const reducedMotion = useReducedMotion();
+
+  const data: ClockPoint[] = useMemo(() => {
+    if (!clockSummary.has_clock_data) return [];
+    const byPly = new Map(clockSummary.series.map((p) => [p.ply, p]));
+    const rows: ClockPoint[] = [];
+
+    for (let ply = 0; ply <= totalPlies; ply += 1) {
+      const pt = byPly.get(ply);
+      const whiteMs = pt?.white_remaining_ms ?? null;
+      const blackMs = pt?.black_remaining_ms ?? null;
+      const moveNum = Math.ceil(ply / 2);
+      const moveLabel =
+        ply === 0
+          ? "Start"
+          : pt?.san
+            ? `${moveNum}${pt.color === "white" ? "." : "..."} ${pt.san}`
+            : `Ply ${ply}`;
+
+      rows.push({
+        ply,
+        whiteSec: whiteMs !== null ? Math.round(whiteMs / 1000) : null,
+        blackSec: blackMs !== null ? Math.round(blackMs / 1000) : null,
+        whiteLabel: formatClockMs(whiteMs),
+        blackLabel: formatClockMs(blackMs),
+        moveLabel,
+      });
+    }
+    return rows;
+  }, [clockSummary, totalPlies]);
+
   if (!clockSummary.has_clock_data) {
     return null;
-  }
-
-  const byPly = new Map(clockSummary.series.map((p) => [p.ply, p]));
-  const data: ClockPoint[] = [];
-
-  for (let ply = 0; ply <= totalPlies; ply += 1) {
-    const pt = byPly.get(ply);
-    const whiteMs = pt?.white_remaining_ms ?? null;
-    const blackMs = pt?.black_remaining_ms ?? null;
-    const moveNum = Math.ceil(ply / 2);
-    const moveLabel =
-      ply === 0
-        ? "Start"
-        : pt?.san
-          ? `${moveNum}${pt.color === "white" ? "." : "..."} ${pt.san}`
-          : `Ply ${ply}`;
-
-    data.push({
-      ply,
-      whiteSec: whiteMs !== null ? Math.round(whiteMs / 1000) : null,
-      blackSec: blackMs !== null ? Math.round(blackMs / 1000) : null,
-      whiteLabel: formatClockMs(whiteMs),
-      blackLabel: formatClockMs(blackMs),
-      moveLabel,
-    });
   }
 
   const caption = buildCaption(clockSummary);
 
   return (
-    <div className={`panel ${styles.container}`}>
+    <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Remaining Clock</span>
-        <div className={`mono ${styles.legend}`}>
+        <div className={`mono ${styles.legend} bp-fade-in`}>
           <span>Solid: White</span>
           <span>Dashed: Black</span>
         </div>
@@ -115,7 +123,7 @@ export function ClockGraph({
 
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={108}>
-          <LineChart
+          <AreaChart
             data={data}
             margin={{ top: 6, right: 12, bottom: 2, left: -12 }}
             onClick={(state) => {
@@ -139,28 +147,42 @@ export function ClockGraph({
               tickLine={false}
               width={44}
             />
+            {clockSummary.base_seconds && clockSummary.base_seconds > 0 && (
+              <ReferenceLine
+                y={Math.round(clockSummary.base_seconds / 2)}
+                stroke="var(--line-strong)"
+                strokeDasharray="3 3"
+              />
+            )}
             <ReferenceLine x={selectedPly} stroke="var(--accent)" strokeWidth={1.5} />
             <Tooltip content={<ClockTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-            <Line
+            <Area
               type="stepAfter"
               dataKey="whiteSec"
               stroke="var(--ink)"
               strokeWidth={1.5}
+              fill="var(--accent)"
+              fillOpacity={0.08}
               dot={false}
               connectNulls
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
-            <Line
+            <Area
               type="stepAfter"
               dataKey="blackSec"
               stroke="var(--ink-muted)"
               strokeWidth={1.5}
+              fill="none"
               strokeDasharray="4 2"
               dot={false}
               connectNulls
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
 

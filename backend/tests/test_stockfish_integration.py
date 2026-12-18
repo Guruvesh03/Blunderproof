@@ -41,5 +41,12 @@ def test_stockfish_evaluates_start_and_analyzes_opera_game(db_session: Session) 
         assert game.moves[-1].mate_after == 0
         assert game.moves[-1].win_pct_after == 100.0
         assert all(m.classification is not None for m in game.moves)
+
+        # Verify configurable-strength play_move works and restores full strength cleanly
+        play_res = evaluator.play_move(chess.STARTING_FEN, difficulty="casual")
+        mv = chess.Move.from_uci(play_res.move_uci)
+        assert mv in chess.Board().legal_moves
+        assert play_res.difficulty == "casual"
+        assert play_res.uci_elo == 1350
     finally:
         evaluator.close()

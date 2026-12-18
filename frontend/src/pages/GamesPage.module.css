@@ -65,17 +65,52 @@
 
 .errorBanner {
   border-color: var(--cls-blunder);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 .jobsBar {
   flex-wrap: wrap;
 }
 
+.jobsHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  flex-shrink: 0;
+}
+
 .jobsList {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.jobProgressItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jobProgressTrack {
+  width: 140px;
+  height: 3px;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.jobProgressFill {
+  height: 100%;
+  background-color: var(--accent);
+  transition: width var(--duration-component) var(--ease-study);
 }
 
 .jobItem {
@@ -111,11 +146,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  transition: border-color var(--duration-ui) var(--ease-study);
+  transition: border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
 }
 
 .dropZoneActive {
   border-color: var(--accent);
+  background-color: var(--surface-2);
 }
 
 .dropFooter {
@@ -179,8 +216,51 @@
   transition: background-color var(--duration-ui) var(--ease-study);
 }
 
-.row:hover {
+.row:hover,
+.row:focus-visible {
   background-color: var(--surface-2);
+}
+
+.rowDetail {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.actionGroup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.expandBtn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1;
+  transition: border-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
+}
+
+.expandBtn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  background-color: var(--surface);
 }
 
 .row:last-child td {
@@ -281,7 +361,7 @@
 
 .colAction {
   text-align: right;
-  width: 84px;
+  width: 112px;
 }
 
 .emptyState {

@@ -7,7 +7,7 @@ interface EvalBarProps {
 }
 
 export function EvalBar({ whiteWinPct, evalLabel, orientation }: EvalBarProps) {
-  const clamped = Math.max(2, Math.min(98, whiteWinPct));
+  const clamped = Math.round(Math.max(2, Math.min(98, whiteWinPct)) * 10) / 10;
   const whiteFromTop = orientation === "black";
 
   return (

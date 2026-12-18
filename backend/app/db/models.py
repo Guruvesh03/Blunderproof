@@ -237,3 +237,90 @@ class Eco(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     pgn: Mapped[str] = mapped_column(Text, nullable=False)
     epd: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
+class OpeningsCatalog(Base):
+    """Catalog family entry grouped from ECO lines with curated or derived metadata."""
+
+    __tablename__ = "openings_catalog"
+
+    family_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    eco_codes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    eco_range: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    entry_pgn: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    line_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    first_move_group: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    chooser: Mapped[str] = mapped_column(String(8), nullable=False, index=True)
+    theory: Mapped[str] = mapped_column(String(16), nullable=False, default="low")
+    style: Mapped[str] = mapped_column(String(16), nullable=False, default="balanced")
+    level: Mapped[str] = mapped_column(String(16), nullable=False, default="intermediate")
+    tags_source: Mapped[str] = mapped_column(String(16), nullable=False, default="derived")
+    rare: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    has_gambit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    primer_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
+    primer_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    primer_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    primer_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+class OpeningsCatalogEco(Base):
+    """Association mapping each ECO position EPD to its catalog family."""
+
+    __tablename__ = "openings_catalog_eco"
+
+    epd: Mapped[str] = mapped_column(
+        String(128), ForeignKey("eco.epd", ondelete="CASCADE"), primary_key=True
+    )
+    family_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("openings_catalog.family_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+
+class PracticeSession(Base):
+    """Persistent full-game opening practice session against configured engine difficulty."""
+
+    __tablename__ = "practice_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    family_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("openings_catalog.family_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    variation_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    variation_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    opening_moves_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    variation_queue_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_side: Mapped[str] = mapped_column(String(5), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="club")
+    mode: Mapped[str] = mapped_column(String(16), nullable=False, default="guided")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="in_opening", index=True)
+    phase: Mapped[str] = mapped_column(String(16), nullable=False, default="opening")
+    moves_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    current_fen: Mapped[str] = mapped_column(String(128), nullable=False)
+    opening_ply_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    opening_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    opening_completed_fen: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    opening_completed_at_ply: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    correct_opening_moves: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    deviation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    deviations_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    result: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    termination: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    state_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    report_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
