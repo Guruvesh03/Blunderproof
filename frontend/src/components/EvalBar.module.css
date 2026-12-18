@@ -12,6 +12,7 @@
   line-height: 1;
   color: var(--ink-muted);
   white-space: nowrap;
+  transition: color var(--duration-ui) var(--ease-study);
 }
 
 .track {
@@ -34,7 +35,7 @@
 .whiteFill {
   width: 100%;
   background-color: var(--ink);
-  transition: height var(--duration-ui) var(--ease-study);
+  transition: height var(--duration-component) var(--ease-study);
 }
 
 @media (max-width: 640px) {

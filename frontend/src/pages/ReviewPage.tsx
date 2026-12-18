@@ -6,6 +6,8 @@ import { ChessBoardView } from "../components/ChessBoardView";
 import { ClockGraph } from "../components/ClockGraph";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
+import { SkeletonWorkspace, SpinnerIcon } from "../components/MotionPrimitives";
+import { useReducedMotion } from "../lib/motion";
 import { analyzeGameInBrowser, ENGINE_MODE, evaluatePositionUnified } from "../engine";
 import {
   FlipIcon,
@@ -150,6 +152,7 @@ function clockAtPly(
 }
 
 export function ReviewPage({ theme }: ReviewPageProps) {
+  const reducedMotion = useReducedMotion();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const gameId = Number(id);
@@ -367,8 +370,11 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   }, [moves.length, exploreMode]);
 
   useEffect(() => {
-    selectedCellRef.current?.scrollIntoView({ block: "nearest" });
-  }, [selectedPly]);
+    selectedCellRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [selectedPly, reducedMotion]);
 
   function enterExploreMode() {
     setExploreFen(gameFen);
@@ -518,12 +524,12 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   );
 
   if (loading) {
-    return <p className={styles.muted}>Loading game.</p>;
+    return <SkeletonWorkspace />;
   }
 
   if (error || !game) {
     return (
-      <section className={styles.errorWrap}>
+      <section className={`${styles.errorWrap} bp-fade-in`}>
         <Link to="/games" className="btn btn-secondary btn-sm">
           Back to Games
         </Link>
@@ -749,6 +755,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 bestMoveArrowUci={bestMoveArrowUci}
                 accentColor={bestArrowColor}
                 allowDragging={exploreMode || hiddenForFindMove}
+                isCapture={Boolean(!exploreMode && !hiddenForFindMove && selectedMove?.san.includes("x"))}
                 onPieceDrop={exploreMode ? handleExploreDrop : handleFindMoveDrop}
               />
             </div>
@@ -836,7 +843,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
 
         <aside className={styles.sideColumn}>
           {game.game_summary ? (
-            <div className={`panel ${styles.summaryPanel}`}>
+            <div className={`panel ${styles.summaryPanel} bp-slide-up`}>
               <div className={styles.panelHeader}>
                 <span className="section-label">Game summary</span>
                 <span className={styles.coachBadge}>
@@ -975,21 +982,24 @@ export function ReviewPage({ theme }: ReviewPageProps) {
             </div>
 
             {exploreMode ? (
-              <div className={styles.explainDetails}>
+              <div className={`${styles.explainDetails} bp-fade-in`}>
                 <p className={styles.explainBody}>
                   Drag pieces on the board to test legal variations from this position.
                 </p>
                 {exploreMovesSan.length > 0 && (
-                  <p className={`mono ${styles.pvLine}`}>
+                  <p className={`mono ${styles.pvLine} bp-fade-in`}>
                     Line: {exploreMovesSan.join(" ")}
                   </p>
                 )}
                 {exploreLoading ? (
-                  <p className={styles.muted}>Evaluating position with Stockfish...</p>
+                  <p className={`${styles.muted} ${styles.inlineStatus}`}>
+                    <SpinnerIcon size={12} />
+                    <span>Evaluating position with Stockfish...</span>
+                  </p>
                 ) : exploreError ? (
                   <p className={styles.errorText}>{exploreError}</p>
                 ) : exploreTopLine ? (
-                  <div className={styles.enginePref}>
+                  <div className={`${styles.enginePref} bp-fade-in`}>
                     <div className={styles.evalDiffRow}>
                       <span className="section-label">Eval (depth {exploreEval?.depth})</span>
                       <span className="mono">
@@ -1039,7 +1049,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 evaluations and engine alternatives.
               </p>
             ) : hiddenForFindMove ? (
-              <div className={styles.findMoveBox}>
+              <div className={`${styles.findMoveBox} bp-fade-in`}>
                 <span className="section-label">Find a better move</span>
                 <p className={styles.explainBody}>
                   The best move and explanation for {selectedMove.color} on move{" "}
@@ -1047,7 +1057,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                   before your move or reveal the engine note.
                 </p>
                 {findAttemptNote[selectedMove.ply] && (
-                  <p className={`mono ${styles.findFeedback}`}>
+                  <p className={`mono ${styles.findFeedback} bp-slide-down`}>
                     {findAttemptNote[selectedMove.ply]}
                   </p>
                 )}
@@ -1119,7 +1129,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                   return (
                     <>
                       {coach && (
-                        <div className={styles.coachNoteBox}>
+                        <div key={`coach-${selectedMove.ply}-${coach.explanation.slice(0, 16)}`} className={`${styles.coachNoteBox} bp-fade-in`}>
                           <div className={styles.coachNoteHeader}>
                             <span className={styles.coachBadge}>
                               <span className={styles.coachDot} />
@@ -1186,9 +1196,9 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                   {asking ? "..." : "Ask"}
                 </button>
               </div>
-              {askError && <p className={styles.errorText}>{askError}</p>}
+              {askError && <p className={`${styles.errorText} bp-slide-down`}>{askError}</p>}
               {askAnswer && (
-                <div className={styles.askAnswer}>
+                <div className={`${styles.askAnswer} bp-slide-down`}>
                   <span className={styles.coachBadge}>
                     <span className={styles.coachDot} />
                     <span>{askAnswer.source === "coach" ? "Coach note" : "Engine note"}</span>

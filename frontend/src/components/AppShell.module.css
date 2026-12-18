@@ -37,6 +37,11 @@
 
 .brandMark {
   flex-shrink: 0;
+  transition: transform var(--duration-ui) var(--ease-study);
+}
+
+.wordmark:hover .brandMark {
+  transform: translate(1px, -1px);
 }
 
 .nav {
@@ -46,6 +51,7 @@
 }
 
 .navLink {
+  position: relative;
   display: block;
   padding: 7px 10px;
   font-size: var(--text-12);
@@ -59,15 +65,28 @@
     background-color var(--duration-ui) var(--ease-study);
 }
 
+.navLabel {
+  display: inline-block;
+  transition: transform var(--duration-micro) var(--ease-study);
+}
+
 .navLink:hover {
   color: var(--ink);
   background-color: var(--surface-2);
+}
+
+.navLink:hover .navLabel {
+  transform: translateX(2px);
 }
 
 .navLinkActive {
   color: var(--ink);
   border-left-color: var(--accent);
   background-color: var(--surface-2);
+}
+
+.navLinkActive:hover .navLabel {
+  transform: none;
 }
 
 .railFooter {
@@ -118,6 +137,10 @@
     border-left: none;
     border-bottom: 2px solid transparent;
     padding: 5px 8px;
+  }
+
+  .navLink:hover .navLabel {
+    transform: none;
   }
 
   .navLinkActive {

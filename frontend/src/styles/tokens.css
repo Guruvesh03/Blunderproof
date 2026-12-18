@@ -108,9 +108,9 @@
 
   --max-width: 1360px;
 
-  /* Motion */
+  /* Motion base tokens (extended in motion.css) */
   --ease-study: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-ui: 160ms;
+  --duration-ui: 180ms;
   --duration-piece: 150ms;
 }
 

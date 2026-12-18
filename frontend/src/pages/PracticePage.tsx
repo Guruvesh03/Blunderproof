@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PracticeGameView } from "../components/PracticeGameView";
 import {
+  SkeletonTable,
+  SkeletonWorkspace,
+  SpinnerIcon,
+} from "../components/MotionPrimitives";
+import { staggerStyle } from "../lib/motion";
+import {
   api,
   ApiError,
   type CatalogEntry,
@@ -261,9 +267,9 @@ export function PracticePage({ theme }: PracticePageProps) {
 
       {sessionParam ? (
         sessionLoading ? (
-          <p className={styles.muted}>Loading practice session.</p>
+          <SkeletonWorkspace />
         ) : sessionError || !activeSession ? (
-          <div className={styles.errorBanner}>
+          <div className={`${styles.errorBanner} bp-slide-down`}>
             <span>{sessionError || "Session not found."}</span>
             <div>
               <button
@@ -308,8 +314,12 @@ export function PracticePage({ theme }: PracticePageProps) {
                   </p>
                 ) : (
                   <div className={styles.catalogList}>
-                    {recommendations.recommendations.map((rec) => (
-                      <div key={rec.family_id} className={styles.catalogRow}>
+                    {recommendations.recommendations.map((rec, idx) => (
+                      <div
+                        key={rec.family_id}
+                        className={`${styles.catalogRow} bp-stagger`}
+                        style={staggerStyle(idx)}
+                      >
                         <div className={styles.catalogMain}>
                           <button
                             type="button"
@@ -406,19 +416,20 @@ export function PracticePage({ theme }: PracticePageProps) {
               </div>
 
               {catalogLoading ? (
-                <p className={styles.muted}>Loading openings catalog.</p>
+                <SkeletonTable rows={5} />
               ) : (
                 <div className={styles.catalogList}>
-                  {catalog.slice(0, 80).map((entry) => {
+                  {catalog.slice(0, 80).map((entry, idx) => {
                     const isSelected = entry.family_id === selectedFamilyId;
                     return (
                       <div
                         key={entry.family_id}
-                        className={
+                        className={`${
                           isSelected
                             ? `${styles.catalogRow} ${styles.catalogRowActive}`
                             : styles.catalogRow
-                        }
+                        } bp-stagger`}
+                        style={staggerStyle(idx)}
                       >
                         <div className={styles.catalogMain}>
                           <button
@@ -538,7 +549,7 @@ export function PracticePage({ theme }: PracticePageProps) {
           </div>
 
           <aside className={styles.rightConfigCol}>
-            <div className={`panel ${styles.configPanel}`}>
+            <div className={`panel ${styles.configPanel} bp-fade-in`}>
               <span className="section-label">Practice setup</span>
               <h2>{selectedCatalogEntry?.name || selectedFamilyId}</h2>
               {selectedCatalogEntry && (
@@ -679,7 +690,7 @@ export function PracticePage({ theme }: PracticePageProps) {
                 </span>
               </div>
 
-              {configError && <div className={styles.errorBanner}>{configError}</div>}
+              {configError && <div className={`${styles.errorBanner} bp-slide-down`}>{configError}</div>}
 
               <button
                 type="button"
@@ -687,7 +698,8 @@ export function PracticePage({ theme }: PracticePageProps) {
                 disabled={startingGame || !selectedFamilyId}
                 onClick={handleStartSession}
               >
-                {startingGame ? "Starting game..." : "Start practice game"}
+                {startingGame && <SpinnerIcon />}
+                <span>{startingGame ? "Starting game..." : "Start practice game"}</span>
               </button>
             </div>
           </aside>

@@ -10,12 +10,17 @@ import {
   YAxis,
 } from "recharts";
 import {
+  CountUpValue,
+  SkeletonAnalytics,
+} from "../components/MotionPrimitives";
+import {
   api,
   ApiError,
   type AccuracyTrendPoint,
   type FocusResponse,
   type PatternsStatsResponse,
 } from "../lib/api";
+import { staggerStyle, useReducedMotion } from "../lib/motion";
 import styles from "./PatternsPage.module.css";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -77,6 +82,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
 }
 
 export function PatternsPage() {
+  const reducedMotion = useReducedMotion();
   const [lastN, setLastN] = useState(20);
   const [patterns, setPatterns] = useState<PatternsStatsResponse | null>(null);
   const [focus, setFocus] = useState<FocusResponse | null>(null);
@@ -183,13 +189,13 @@ export function PatternsPage() {
       </header>
 
       {loading ? (
-        <p className={styles.muted}>Analyzing recent patterns.</p>
+        <SkeletonAnalytics />
       ) : error ? (
-        <div className={styles.notice}>
+        <div className={`${styles.notice} bp-slide-down`} role="alert">
           <p className={styles.errorText}>{error}</p>
         </div>
       ) : !patterns || !focus || !coverage ? null : noAnalyzedGames ? (
-        <div className={styles.emptyBlock}>
+        <div className={`${styles.emptyBlock} bp-slide-up`}>
           <h2>No analyzed games in this window</h2>
           <p className={styles.bodyText}>
             {coverage.recent_games_found > 0
@@ -218,7 +224,7 @@ export function PatternsPage() {
           )}
 
           {/* Editorial Focus Statement */}
-          <section className={styles.focusSection}>
+          <section className={`${styles.focusSection} bp-stagger`} style={staggerStyle(0)}>
             <div className={styles.focusHeaderRow}>
               <span className="section-label">Primary focus</span>
               {focus.primary_category && (
@@ -241,21 +247,23 @@ export function PatternsPage() {
             <div className={styles.summaryStrip}>
               <div className={styles.summaryMetric}>
                 <span className={styles.metricValue}>
-                  {patterns.average_accuracy !== null
-                    ? `${patterns.average_accuracy.toFixed(1)}%`
-                    : "—"}
+                  {patterns.average_accuracy !== null ? (
+                    <CountUpValue value={patterns.average_accuracy} decimals={1} suffix="%" />
+                  ) : (
+                    "—"
+                  )}
                 </span>
                 <span className="section-label">Mean accuracy</span>
               </div>
               <div className={styles.summaryMetric}>
                 <span className={styles.metricValue}>
-                  {patterns.errors_per_game.toFixed(1)}
+                  <CountUpValue value={patterns.errors_per_game} decimals={1} />
                 </span>
                 <span className="section-label">Mistakes + blunders / game</span>
               </div>
               <div className={styles.summaryMetric}>
                 <span className={styles.metricValue}>
-                  {focus.total_win_pct_lost.toFixed(1)}
+                  <CountUpValue value={focus.total_win_pct_lost} decimals={1} />
                 </span>
                 <span className="section-label">Win % lost to focus</span>
               </div>
@@ -310,7 +318,7 @@ export function PatternsPage() {
           </section>
 
           {/* Blunder Types (horizontal bars, direct labels) */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(1)}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Taxonomy</span>
@@ -347,7 +355,7 @@ export function PatternsPage() {
 
                       <div className={styles.barTrack} aria-hidden="true">
                         <div
-                          className={styles.barFill}
+                          className={`${styles.barFill} bp-bar-grow`}
                           style={{ width: `${widthPct}%` }}
                         />
                       </div>
@@ -371,7 +379,7 @@ export function PatternsPage() {
           </section>
 
           {/* By Phase & By Color */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(2)}>
             <div className={styles.twoCol}>
               <div>
                 <div className={styles.sectionHeader}>
@@ -450,7 +458,7 @@ export function PatternsPage() {
           </section>
 
           {/* Accuracy Trend */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(3)}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Trajectory</span>
@@ -518,7 +526,9 @@ export function PatternsPage() {
                       fillOpacity={0.08}
                       dot={{ r: 3, fill: "var(--accent)", stroke: "var(--bg)", strokeWidth: 1 }}
                       activeDot={{ r: 4, fill: "var(--ink)", stroke: "var(--bg)" }}
-                      isAnimationActive={false}
+                      isAnimationActive={!reducedMotion}
+                      animationDuration={380}
+                      animationEasing="ease-out"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -527,7 +537,7 @@ export function PatternsPage() {
           </section>
 
           {/* Clock section (reusing Phase 5 clock stats) */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(4)}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Time management</span>
@@ -612,7 +622,7 @@ export function PatternsPage() {
           </section>
 
           {/* Openings Table */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(5)}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Repertoire</span>
@@ -667,7 +677,7 @@ export function PatternsPage() {
           </section>
 
           {/* Recurring Motifs */}
-          <section className={styles.section}>
+          <section className={`${styles.section} bp-stagger`} style={staggerStyle(6)}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Cross-game motifs</span>
