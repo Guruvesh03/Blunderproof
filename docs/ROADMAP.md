@@ -8,7 +8,7 @@
 - [x] Phase 4: Fact layer, blunder taxonomy, template explanations, what-if mode, PGN export
 - [x] Phase 5: Clock and time-trouble analytics
 - [x] Phase 6: LLM gateway and detailed explanations
-- [ ] Phase 7: Patterns dashboard and focus
+- [x] Phase 7: Patterns dashboard and focus
 - [ ] Phase 8: Drills (find the move, timed, spaced repetition)
 - [ ] Phase 9: Openings report and Academy
 - [ ] Phase 10: Opening content pipeline (generate + validate courses)

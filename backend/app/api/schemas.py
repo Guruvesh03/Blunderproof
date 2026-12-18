@@ -368,3 +368,151 @@ class ClockStatsOut(BaseModel):
     slow_opening_games: int
     time_usage_vs_opponent: ClockPaceComparisonOut
     findings: list[str]
+
+
+class PatternsCoverageOut(BaseModel):
+    """Coverage counts for patterns and focus endpoints."""
+
+    requested_last: int
+    recent_games_found: int
+    analyzed_games: int
+    included_games: int
+    min_games_recommended: int
+    label: str
+
+
+class BlunderCategoryStatsOut(BaseModel):
+    """Weighted blunder category breakdown."""
+
+    category: str
+    count: int
+    inaccuracies: int
+    mistakes: int
+    blunders: int
+    total_win_pct_lost: float
+    avg_win_pct_lost: float
+
+
+class PhaseErrorStatsOut(BaseModel):
+    """Error rate by game phase."""
+
+    phase: str
+    moves: int
+    inaccuracies: int
+    mistakes: int
+    blunders: int
+    errors: int
+    error_rate_pct: float
+    total_win_pct_lost: float
+
+
+class ColorErrorStatsOut(BaseModel):
+    """Error rate and score by side color."""
+
+    color: str
+    games: int
+    wins: int
+    losses: int
+    draws: int
+    moves: int
+    errors: int
+    error_rate_pct: float
+    avg_accuracy: float | None
+
+
+class OpeningFamilyStatsOut(BaseModel):
+    """Error rate and score by opening family."""
+
+    family: str
+    eco: str | None
+    games: int
+    wins: int
+    losses: int
+    draws: int
+    score_pct: float
+    moves: int
+    errors: int
+    inaccuracies: int
+    error_rate_pct: float
+    total_win_pct_lost: float
+
+
+class AccuracyTrendPointOut(BaseModel):
+    """Single game accuracy point for trend charts."""
+
+    game_id: int
+    played_at: str | None
+    my_color: str
+    result: str | None
+    opening_name: str
+    accuracy_me: float | None
+    errors: int
+
+
+class RecurringMotifOut(BaseModel):
+    """Detected cross-game motif sentence."""
+
+    kind: str
+    key: str
+    count: int
+    games_count: int
+    category: str | None
+    sentence: str
+
+
+class PatternsStatsOut(BaseModel):
+    """Response payload for GET /api/stats/patterns."""
+
+    coverage: PatternsCoverageOut
+    errors_per_game: float
+    all_errors_per_game: float
+    total_errors: int
+    total_inaccuracies: int
+    blunder_categories: list[BlunderCategoryStatsOut]
+    by_phase: list[PhaseErrorStatsOut]
+    by_color: list[ColorErrorStatsOut]
+    by_opening: list[OpeningFamilyStatsOut]
+    by_clock_bucket: list[ClockBucketOut]
+    clock_summary: ClockStatsOut
+    accuracy_trend: list[AccuracyTrendPointOut]
+    average_accuracy: float | None
+    recurring_motifs: list[RecurringMotifOut]
+
+
+class FocusEvidenceOut(BaseModel):
+    """Example move linking to Review."""
+
+    game_id: int
+    ply: int
+    move_number: int
+    color: str
+    san: str
+    best_san: str | None
+    classification: str | None
+    blunder_category: str | None
+    win_pct_lost: float
+    opening_name: str | None
+    played_at: str | None
+    template_text: str | None
+
+
+class FocusSecondaryOut(BaseModel):
+    """Secondary focus area (time trouble or opening leak)."""
+
+    kind: str
+    title: str
+    detail: str
+
+
+class FocusOut(BaseModel):
+    """Response payload for GET /api/stats/focus."""
+
+    coverage: PatternsCoverageOut
+    primary_category: str | None
+    headline: str
+    reason: str
+    total_win_pct_lost: float
+    error_count: int
+    secondary: FocusSecondaryOut | None
+    evidence: list[FocusEvidenceOut]
+    coach_paragraph: str | None

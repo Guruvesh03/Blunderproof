@@ -161,3 +161,17 @@ button {
     animation-duration: 0.001ms !important;
   }
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+    color: #1a1815;
+    font-size: 12px;
+  }
+
+  .panel {
+    background: #ffffff;
+    border-color: #d6cfc2;
+  }
+}

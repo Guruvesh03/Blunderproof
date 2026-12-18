@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
 import { ClockGraph } from "../components/ClockGraph";
 import { EvalBar } from "../components/EvalBar";
@@ -149,7 +149,9 @@ function clockAtPly(
 
 export function ReviewPage({ theme }: ReviewPageProps) {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const gameId = Number(id);
+  const requestedPlyRaw = searchParams.get("ply");
 
   const [game, setGame] = useState<GameDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -179,6 +181,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [askError, setAskError] = useState<string | null>(null);
 
   const selectedCellRef = useRef<HTMLButtonElement | null>(null);
+  const plyInitKeyRef = useRef<string | null>(null);
 
   const loadGame = useCallback(async () => {
     if (!Number.isFinite(gameId) || gameId <= 0) {
@@ -198,7 +201,24 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   }, [gameId]);
 
   useEffect(() => {
+    if (!game || game.id !== gameId) return;
+    const key = `${gameId}:${requestedPlyRaw ?? ""}`;
+    if (plyInitKeyRef.current === key) return;
+    plyInitKeyRef.current = key;
+    if (requestedPlyRaw !== null && requestedPlyRaw !== "") {
+      const parsed = Number(requestedPlyRaw);
+      if (Number.isInteger(parsed)) {
+        const clamped = Math.max(0, Math.min(game.moves.length, parsed));
+        setSelectedPly(clamped);
+        return;
+      }
+    }
+    setSelectedPly(0);
+  }, [game, gameId, requestedPlyRaw]);
+
+  useEffect(() => {
     setOrientationInit(false);
+    plyInitKeyRef.current = null;
     setSelectedPly(0);
     setExploreMode(false);
     setCoachOverrides({});

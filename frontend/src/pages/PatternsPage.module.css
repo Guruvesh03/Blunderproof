@@ -1,7 +1,11 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
+}
+
+.printBanner {
+  display: none;
 }
 
 .header {
@@ -20,128 +24,299 @@
   gap: var(--space-1);
 }
 
+.coverageLine {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
 .controls {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .windowSelect {
   width: auto;
-  min-width: 150px;
+  min-width: 148px;
 }
 
-.tabs {
-  display: flex;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.tab {
-  padding: 8px 2px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  font-size: var(--text-13);
-  font-weight: 500;
-  color: var(--ink-muted);
-  transition: color var(--duration-ui) var(--ease-study),
-    border-color var(--duration-ui) var(--ease-study);
-}
-
-.tab:hover {
-  color: var(--ink);
-}
-
-.tabActive {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
-}
-
-.emptyCard {
-  padding: var(--space-6);
+.emptyBlock {
+  padding: var(--space-6) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: 680px;
+  max-width: 640px;
+}
+
+.emptyActions {
+  margin-top: var(--space-1);
+}
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--accent);
+  background-color: var(--surface);
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .bodyText {
+  font-size: var(--text-15);
   color: var(--ink-muted);
   line-height: 1.6;
 }
 
-.content {
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Primary Focus statement (editorial Fraunces lead) */
+.focusSection {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.coverageRow {
-  font-size: var(--text-12);
-  color: var(--ink-muted);
+.focusHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.statGrid {
+.focusHeadline {
+  font-family: var(--font-display);
+  font-size: var(--text-30);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: 780px;
+}
+
+.focusReason {
+  font-size: var(--text-15);
+  color: var(--ink-muted);
+  max-width: 740px;
+  line-height: 1.6;
+}
+
+.coachParagraph {
+  font-size: var(--text-15);
+  color: var(--ink);
+  max-width: 740px;
+  line-height: 1.65;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--line-strong);
+}
+
+.summaryStrip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3) 0;
   gap: var(--space-4);
 }
 
-.statCard {
-  padding: var(--space-4);
+.summaryMetric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metricValue {
+  font-family: var(--font-display);
+  font-size: var(--text-22);
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.secondaryNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.secondaryTitle {
+  display: block;
+  font-size: var(--text-15);
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.evidenceBlock {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.statValue {
-  font-family: var(--font-display);
-  font-size: var(--text-30);
+.evidenceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.evidenceItem {
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.evidenceLink {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.evidenceLink:hover .evidenceAction {
+  color: var(--accent);
+}
+
+.evidenceMove {
+  font-size: var(--text-15);
   font-weight: 500;
-  line-height: 1.1;
   color: var(--ink);
 }
 
-.statMeta {
-  font-size: var(--text-12);
+.evidenceMeta {
+  font-size: var(--text-13);
   color: var(--ink-muted);
 }
 
-.findingsCard {
-  padding: var(--space-4);
+.evidenceAction {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.evidenceTemplate {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+  padding-left: 124px;
+}
+
+/* Hairline-divided sections */
+.section {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionHeader h3 {
+  margin-top: 2px;
+}
+
+.trainLink {
+  font-size: var(--text-12);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.trainLink:hover {
+  color: var(--ink);
+}
+
+/* Horizontal bars */
+.barsList {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.findingsList {
-  margin: 0;
-  padding-left: 18px;
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.barRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.barLabelCol {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
 }
 
-.findingItem {
+.barName {
   font-size: var(--text-15);
   color: var(--ink);
-  line-height: 1.5;
+  font-weight: 500;
 }
 
-.tableGrid {
+.barSub {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.barTrack {
+  height: 6px;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background-color: var(--cls-mistake);
+}
+
+.barRightCol {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.barMetric {
+  font-size: var(--text-13);
+  color: var(--ink);
+  min-width: 72px;
+  text-align: right;
+}
+
+/* Tables */
+.twoCol {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
-.tableCard {
-  overflow-x: hidden;
-}
-
-.tableHeader {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
+.tableScroll {
+  overflow-x: auto;
 }
 
 .table {
@@ -157,12 +332,12 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
-  padding: 8px 14px;
+  padding: 8px 10px 8px 0;
   border-bottom: 1px solid var(--line-strong);
 }
 
 .table td {
-  padding: 9px 14px;
+  padding: 9px 10px 9px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -172,10 +347,82 @@
 
 .numCol {
   text-align: right;
+  padding-right: 0 !important;
+  padding-left: 10px;
 }
 
-.phaseCell {
+.capCell {
   text-transform: capitalize;
+}
+
+.ecoTag {
+  color: var(--ink-muted);
+  font-size: var(--text-12);
+  margin-right: var(--space-2);
+}
+
+/* Chart */
+.chartWrap {
+  width: 100%;
+  height: 196px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.tooltip {
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-12);
+}
+
+.tooltipMuted {
+  color: var(--ink-muted);
+}
+
+/* Clock + motifs */
+.clockBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sentenceList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-15);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.motifList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.motifItem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.motifSentence {
+  font-size: var(--text-15);
+  color: var(--ink);
+  line-height: 1.5;
 }
 
 .muted {
@@ -189,8 +436,95 @@
 }
 
 @media (max-width: 900px) {
-  .statGrid,
-  .tableGrid {
+  .summaryStrip,
+  .twoCol {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .barRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .barRightCol {
+    justify-content: space-between;
+  }
+
+  .barMetric {
+    text-align: left;
+  }
+
+  .evidenceLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .evidenceMeta {
+    grid-column: 1 / -1;
+  }
+
+  .evidenceTemplate {
+    padding-left: 0;
+  }
+}
+
+@media print {
+  .controls,
+  .trainLink,
+  .evidenceAction {
+    display: none;
+  }
+
+  .printBanner {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid #999;
+    font-size: 11px;
+    color: #444;
+  }
+
+  .flow {
+    gap: 20px;
+  }
+
+  .section,
+  .focusSection {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border-top-color: #ccc;
+    padding-top: 14px;
+  }
+
+  .header {
+    border-bottom-color: #999;
+    padding-bottom: 10px;
+  }
+
+  .focusHeadline {
+    font-size: 20px;
+    color: #111;
+  }
+
+  .focusReason,
+  .evidenceMeta,
+  .evidenceTemplate,
+  .coverageLine,
+  .barSub,
+  .muted {
+    color: #444;
+  }
+
+  .barFill {
+    background-color: #444;
+  }
+
+  .table th {
+    color: #333;
+    border-bottom-color: #888;
+  }
+
+  .table td {
+    border-bottom-color: #ddd;
   }
 }

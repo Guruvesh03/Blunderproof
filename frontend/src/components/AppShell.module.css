@@ -135,3 +135,22 @@
     padding: var(--space-4);
   }
 }
+
+@media print {
+  .layout {
+    display: block;
+    min-height: 0;
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .main {
+    padding: 0;
+  }
+
+  .content {
+    max-width: none;
+  }
+}

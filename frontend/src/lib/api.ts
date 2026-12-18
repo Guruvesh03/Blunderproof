@@ -232,6 +232,132 @@ export interface ClockStatsResponse {
   findings: string[];
 }
 
+export interface PatternsCoverage {
+  requested_last: number;
+  recent_games_found: number;
+  analyzed_games: number;
+  included_games: number;
+  min_games_recommended: number;
+  label: string;
+}
+
+export interface BlunderCategoryStatsRow {
+  category: string;
+  count: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+  total_win_pct_lost: number;
+  avg_win_pct_lost: number;
+}
+
+export interface PhaseErrorStatsRow {
+  phase: string;
+  moves: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+  errors: number;
+  error_rate_pct: number;
+  total_win_pct_lost: number;
+}
+
+export interface ColorErrorStatsRow {
+  color: string;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  moves: number;
+  errors: number;
+  error_rate_pct: number;
+  avg_accuracy: number | null;
+}
+
+export interface OpeningFamilyStatsRow {
+  family: string;
+  eco: string | null;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  score_pct: number;
+  moves: number;
+  errors: number;
+  inaccuracies: number;
+  error_rate_pct: number;
+  total_win_pct_lost: number;
+}
+
+export interface AccuracyTrendPoint {
+  game_id: number;
+  played_at: string | null;
+  my_color: string;
+  result: string | null;
+  opening_name: string;
+  accuracy_me: number | null;
+  errors: number;
+}
+
+export interface RecurringMotif {
+  kind: string;
+  key: string;
+  count: number;
+  games_count: number;
+  category: string | null;
+  sentence: string;
+}
+
+export interface PatternsStatsResponse {
+  coverage: PatternsCoverage;
+  errors_per_game: number;
+  all_errors_per_game: number;
+  total_errors: number;
+  total_inaccuracies: number;
+  blunder_categories: BlunderCategoryStatsRow[];
+  by_phase: PhaseErrorStatsRow[];
+  by_color: ColorErrorStatsRow[];
+  by_opening: OpeningFamilyStatsRow[];
+  by_clock_bucket: ClockBucketRow[];
+  clock_summary: ClockStatsResponse;
+  accuracy_trend: AccuracyTrendPoint[];
+  average_accuracy: number | null;
+  recurring_motifs: RecurringMotif[];
+}
+
+export interface FocusEvidence {
+  game_id: number;
+  ply: number;
+  move_number: number;
+  color: string;
+  san: string;
+  best_san: string | null;
+  classification: string | null;
+  blunder_category: string | null;
+  win_pct_lost: number;
+  opening_name: string | null;
+  played_at: string | null;
+  template_text: string | null;
+}
+
+export interface FocusSecondary {
+  kind: string;
+  title: string;
+  detail: string;
+}
+
+export interface FocusResponse {
+  coverage: PatternsCoverage;
+  primary_category: string | null;
+  headline: string;
+  reason: string;
+  total_win_pct_lost: number;
+  error_count: number;
+  secondary: FocusSecondary | null;
+  evidence: FocusEvidence[];
+  coach_paragraph: string | null;
+}
+
 export interface AnalysisJob {
   id: number;
   game_id: number;
@@ -384,6 +510,16 @@ export const api = {
 
   getClockStats(last = 25): Promise<ClockStatsResponse> {
     return request<ClockStatsResponse>(`/stats/clock?last=${last}`);
+  },
+
+  getPatternsStats(last?: number): Promise<PatternsStatsResponse> {
+    const qs = last !== undefined ? `?last=${last}` : "";
+    return request<PatternsStatsResponse>(`/stats/patterns${qs}`);
+  },
+
+  getFocus(last?: number): Promise<FocusResponse> {
+    const qs = last !== undefined ? `?last=${last}` : "";
+    return request<FocusResponse>(`/stats/focus${qs}`);
   },
 
   explainMove(gameId: number, ply: number, deep = false): Promise<ExplainMoveResponse> {
