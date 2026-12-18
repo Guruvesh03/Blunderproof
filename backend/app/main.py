@@ -7,15 +7,17 @@ from typing import AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.analysis.queue import get_analysis_worker
 from app.api import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import InMemoryRateLimiter, verify_bearer_token
-from app.db.session import get_engine
+from app.db.session import get_engine, get_session_factory
 from app.engine.stockfish import shutdown_stockfish_evaluator
 from app.explain.queue import get_explanation_worker
+from app.openings.eco import ensure_eco_loaded
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,13 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         get_engine()
+        try:
+            with get_session_factory()() as db:
+                loaded_eco = ensure_eco_loaded(db)
+                if loaded_eco > 0:
+                    logger.info("Auto-loaded ECO positions", extra={"count": loaded_eco})
+        except SQLAlchemyError:
+            logger.debug("Skipping ECO auto-load (database not migrated yet)")
         worker = get_analysis_worker() if engine_mode == "native" else None
         explain_worker = get_explanation_worker()
         if worker is not None:

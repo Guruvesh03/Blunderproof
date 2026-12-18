@@ -25,6 +25,7 @@ from app.openings.schema import OpeningCourse, ValidationReport
 logger = logging.getLogger(__name__)
 
 TRAP_MIN_SUCKER_LOSS_WIN_PCT = 15.0
+TRAP_PRACTICAL_MIN_LOSS_WIN_PCT = 8.0
 TRAP_MIN_REFUTATION_WIN_PCT = 60.0
 MAIN_LINE_MIN_WIN_PCT = 40.0
 MAIN_LINE_MAX_WIN_PCT = 60.0
@@ -434,10 +435,15 @@ def validate_course_file_with_engine(
                 db, evaluator, after_sucker_board.fen(), side=victim, depth=depth
             )
             sucker_loss = victim_best_win - victim_sucker_win
-            if sucker_loss < TRAP_MIN_SUCKER_LOSS_WIN_PCT:
+            if sucker_loss >= TRAP_MIN_SUCKER_LOSS_WIN_PCT:
+                line.trap.strength = "forced"
+            elif sucker_loss >= TRAP_PRACTICAL_MIN_LOSS_WIN_PCT:
+                line.trap.strength = "practical"
+            else:
+                line.trap.strength = None
                 errors.append(
                     f"Trap '{line.id}': sucker move lost only {sucker_loss:.1f} win% "
-                    f"(required >= {TRAP_MIN_SUCKER_LOSS_WIN_PCT:.0f}%)."
+                    f"(required >= {TRAP_PRACTICAL_MIN_LOSS_WIN_PCT:.0f}%)."
                 )
 
             # Check trap refutation legality & advantage
@@ -457,6 +463,7 @@ def validate_course_file_with_engine(
                     db, evaluator, ref_board.fen(), side=benefit, depth=depth
                 )
                 if trapper_after_ref < TRAP_MIN_REFUTATION_WIN_PCT:
+                    line.trap.strength = None
                     errors.append(
                         f"Trap '{line.id}': after refutation {benefit} has {trapper_after_ref:.1f} win% "
                         f"(expected >= {TRAP_MIN_REFUTATION_WIN_PCT:.0f}%)."

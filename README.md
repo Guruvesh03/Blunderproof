@@ -1,99 +1,113 @@
 # Blunderproof
 
-> Turn your chess.com blunders into your training plan.
+**Turn your chess.com blunders into your training plan.**
 
-**Status: Phase 11 — Complete (Local & Free-tier deploy mode prepared)**
+Blunderproof is a personal, local-first chess coach built for blitz players who want concrete answers instead of generic advice. It pulls your recent games from the Chess.com public API or pasted PGNs, evaluates every position locally with Stockfish, classifies each move using win-probability loss, tags the exact tactical or positional cause behind your mistakes, tracks time trouble, drills your own blunders back to you under spaced repetition, and pairs your actual opening results with engine-verified opening courses and trap trainers.
 
-Blunderproof is a personal, fully free chess coach web app that runs locally. It analyzes your recent chess.com games or pasted PGNs with Stockfish and turns your mistakes into actionable training.
+## Features
 
-## Install Stockfish (Windows)
+- **Games & Sync**: Fetch the last *N* qualifying games from Chess.com or import multi-game PGNs with full clock (`[%clk]`) parsing and URL deduplication.
+- **Board-Synced Review**: Step move-by-move through any game with a Win% evaluation bar, eval graph, clock chart, deterministic fact-backed explanations, interactive **Explore** (what-if) analysis, and annotated PGN export.
+- **Blunder Taxonomy & Patterns**: Classify every inaccuracy, mistake, or blunder (`missed_mate`, `hung_piece`, `ignored_threat`, `missed_capture`, `walked_into_tactic`, `back_rank`, `king_safety`, `other`), aggregate recurring leaks across games, and surface a data-backed training focus.
+- **Clock & Time-Trouble Analytics**: Track time spent per move by game phase and measure mistake rates across remaining clock buckets (`>40%`, `20–40%`, `10–20%`, `<10%`).
+- **Validated Coach Notes (Optional LLM)**: Batched game explanations, deeper per-move breakdowns, and free-form position Q&A over an OpenAI-compatible provider chain (`providers.toml`), with strict `python-chess` move-legality validation before display. Works offline on deterministic templates if no keys are configured.
+- **Blunder Drills**: Timed or untimed Leitner spaced-repetition drills generated from your own mistakes, scored by resulting Win% loss against Stockfish's best move.
+- **Openings Report & Academy**: Personal win/score/book-exit report by opening family alongside structured courses with Learn, Trap ("Spring it" / "Avoid it"), and Drill modes.
+- **Optional Browser WASM Mode**: Run Stockfish in a Web Worker (`ENGINE_MODE=browser`) with Postgres and optional `APP_TOKEN` auth when preparing a free-tier hosted deployment.
 
-Stockfish is **GPLv3** and is **not bundled** in this repository.
+## Screenshots
 
-1. Download the Windows build (e.g. `stockfish-windows-x86-64-avx2.zip` or `universal`) from [stockfishchess.org/download](https://stockfishchess.org/download/).
-2. Unzip it to a folder on your machine (for example `D:\Coding Projects\stockfish`).
-3. Copy `.env.example` to `.env` in the repository root and set `STOCKFISH_PATH` to the extracted `.exe` (or the folder containing it):
+Place UI captures (for example `review-desktop.png`, `patterns-desktop.png`, `drills-desktop.png`) in [`docs/screenshots/`](docs/screenshots/) to showcase the Walnut & Paper themes.
 
-```env
-STOCKFISH_PATH=D:\Coding Projects\stockfish\stockfish-windows-x86-64-universal.exe
-```
+## Windows Quick Start
 
-4. Verify your setup from `backend/`:
+### Prerequisites
+
+- Python 3.11+ (`python --version`)
+- Node.js 20+ and npm (`node --version`, `npm --version`)
+- Local [Stockfish](https://stockfishchess.org/download/) binary (Windows x64 AVX2/SSE build, unpacked outside the repo)
+
+### 1. Configure environment
 
 ```powershell
-.\.venv\Scripts\python.exe -m app.cli doctor
+Copy-Item .env.example .env
 ```
 
-## Run the backend
+Set `CHESSCOM_USERNAME` and point `STOCKFISH_PATH` in `.env` to your local binary, for example:
 
-From the repository root, copy `.env.example` to `.env` and fill in `CHESSCOM_USERNAME`, `CHESSCOM_USER_AGENT`, and `STOCKFISH_PATH`.
+```env
+STOCKFISH_PATH=D:\Coding Projects\stockfish\stockfish-windows-x86-64-avx2.exe
+```
+
+*(Optional)* For Coach Notes, copy `backend/config/providers.example.toml` to `backend/config/providers.toml`, set your chosen provider's model ID (discover available models with `.\backend\.venv\Scripts\python.exe scripts/list_models.py`), and add its API key to `.env`.
+
+### 2. Backend setup & database migration
 
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m app.cli migrate
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Useful CLI & test commands:
+Verify Stockfish is reachable:
 
 ```powershell
-# From repository root: download Lichess ECO TSVs (CC0) into data/eco/
-.\backend\.venv\Scripts\python.exe scripts/fetch_eco.py
-
-# List available LLM model IDs for providers with API keys in .env
-.\backend\.venv\Scripts\python.exe scripts/list_models.py
-
-# From backend/: load ECO data, inspect Stockfish, import & analyze games
-.\.venv\Scripts\python.exe -m app.cli load-eco
 .\.venv\Scripts\python.exe -m app.cli doctor
-.\.venv\Scripts\python.exe -m app.cli import-pgn tests/fixtures/opera_game.pgn --username "Paul Morphy"
-.\.venv\Scripts\python.exe -m app.cli analyze --game 1
-.\.venv\Scripts\python.exe -m app.cli reclassify --game 1
-.\.venv\Scripts\python.exe -m app.cli sync --limit 25 --time-class blitz
-.\.venv\Scripts\python.exe -m pytest -v
 ```
 
-API docs are available at `http://127.0.0.1:8000/docs` once `uvicorn` is running.
+*(Optional)* Recompute ECO opening labels and `is_book` flags on previously imported games without re-running Stockfish (CC0 Lichess ECO TSVs in `data/eco/` also auto-load on app startup when the `eco` table is empty):
 
-## Run the frontend
+```powershell
+.\.venv\Scripts\python.exe -m app.cli rebook --all
+```
 
-From `frontend/` (with the backend running on port `8000` so Vite's `/api` proxy works):
+### 3. Frontend install
+
+```powershell
+cd ..\frontend
+npm.cmd ci
+cd ..
+```
+
+### 4. Start backend + frontend together
+
+From the repository root:
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts/dev.py
+```
+
+- **Frontend UI**: `http://127.0.0.1:5173`
+- **Backend API & Swagger docs**: `http://127.0.0.1:8000/docs`
+
+### Running tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q
+```
 
 ```powershell
 cd frontend
-npm.cmd install
-npm.cmd run dev
-```
-
-Open `http://127.0.0.1:5173`. To verify production compilation:
-
-```powershell
 npm.cmd run build
 ```
 
-*(Note: on Windows PowerShell where `npm.ps1` is restricted by execution policy, use `npm.cmd`.)*
+## Architecture Summary
 
-### Piece Set Attribution
+Blunderproof splits import, engine evaluation, analysis, explanation, and UI into distinct stages (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/DESIGN.md`](docs/DESIGN.md)):
 
-- **Standard Vector Piece Set**: `defaultPieces` from [`react-chessboard`](https://github.com/Clariity/react-chessboard) (MIT License, by Ryan Gregory), wrapped in `frontend/src/components/PieceSet.tsx` so it can be swapped independently.
+1. **Ingestion (`backend/app/fetcher/`)**: Pulls Chess.com monthly archives newest-first or parses pasted PGNs via `python-chess`, persisting games and per-ply clocks in SQLite (`data/chess.db`) or Postgres.
+2. **Evaluation (`backend/app/engine/` or `frontend/src/engine/wasmEngine.ts`)**: Computes multi-PV Stockfish evaluations cached in `positions` by `(fen, depth)`.
+3. **Pure Analysis (`backend/app/analysis/`)**: Converts multi-PV evaluations into Win%, move classifications, game phase, blunder taxonomy, clock stats, cross-game patterns, and deterministic templated coaching lines.
+4. **LLM Gateway & Drills/Openings (`backend/app/llm/`, `app/explain/`, `app/drills/`, `app/openings/`)**: Adds cached, move-validated coaching notes, Leitner drill queues, and validated opening courses (`docs/CONTENT.md`).
+5. **Frontend (`frontend/src/`)**: React + Vite + TypeScript SPA styled strictly with CSS Modules and CSS custom properties ("The Study" Walnut/Paper design system), code-split per route with `React.lazy`.
 
-## What it does
+See [`docs/DEPLOY.md`](docs/DEPLOY.md) for browser-engine deployment notes and pre-public secret checking (`scripts/check_secrets.py`).
 
-- **Game review**: Board-synced move-by-move review with Stockfish evaluations and clear move explanations.
-- **Blunder pattern analysis**: Cross-game detection of recurring blunder patterns across your recent games.
-- **Timed drills**: Interactive, timed training drills built directly from your own past blunders.
-- **Openings academy**: Opening courses and common traps tailored to your games.
+## Licenses & Attribution
 
-## Tech stack
-
-- **Backend**: Python 3.11+, FastAPI, python-chess, SQLAlchemy, SQLite, Stockfish (via UCI subprocess)
-- **Frontend**: React, Vite, chess.js, react-chessboard, Recharts
-- **LLM**: OpenAI-compatible provider chain with fail-fast fallback and database caching (server-side only)
-
-## License & Engine Notice
-
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
-**Note on Stockfish**: Stockfish is licensed under **GPLv3** and is **NOT bundled** with this repository. You will need to download or install Stockfish separately on your machine and point `STOCKFISH_PATH` in `.env` to your local binary.
+- **Application Code**: MIT License (`LICENSE`).
+- **Stockfish (Native & Browser WASM)**: Licensed under **GPLv3**. Stockfish binaries are **not** bundled or tracked in git; download native binaries from [stockfishchess.org](https://stockfishchess.org/). When serving the `stockfish` npm package in `browser` mode, ensure GPLv3 source disclosure requirements are honored (details in [`docs/DEPLOY.md`](docs/DEPLOY.md)).
+- **ECO Openings Data (`data/eco/*.tsv`)**: Derived from `lichess-org/chess-openings` under the **CC0 1.0 Public Domain** dedication.
+- **Chess Piece Set (`standard`)**: `react-chessboard` Standard Vector Set by Ryan Gregory, MIT License (isolated in [`frontend/src/components/PieceSet.tsx`](frontend/src/components/PieceSet.tsx)).

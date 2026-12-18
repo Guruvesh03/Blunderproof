@@ -18,7 +18,7 @@ from app.engine.stockfish import StockfishError, StockfishEvaluator
 from app.fetcher.chesscom import ChessComError, ChessComFetcher
 from app.fetcher.ingest import ingest_pgn
 from app.fetcher.service import sync_chesscom_account
-from app.openings.eco import load_eco_directory
+from app.openings.eco import load_eco_directory, rebook_games
 from app.openings.pipeline import mark_course_reviewed
 
 _MIDDLEGAME_BENCH_FEN = "r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N2/PP1P1PPP/RNBQR1K1 w - - 2 9"
@@ -85,6 +85,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "generate-drills",
         help="Generate deduplicated drills from analyzed mistakes, blunders, and missed wins",
     )
+
+    rebook_cmd = sub.add_parser(
+        "rebook",
+        help="Recompute is_book and opening names for stored games without running Stockfish",
+    )
+    rebook_group = rebook_cmd.add_mutually_exclusive_group(required=True)
+    rebook_group.add_argument("--all", action="store_true", help="Rebook all stored games")
+    rebook_group.add_argument("--game", type=int, help="Database ID of a single game")
 
     review_cmd = sub.add_parser(
         "review-course",
@@ -283,6 +291,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "generate-drills":
         with get_session_factory()() as db:
             summary = generate_drills(db)
+        print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "rebook":
+        try:
+            with get_session_factory()() as db:
+                summary = rebook_games(db, game_id=None if args.all else args.game)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         print(json.dumps(summary, indent=2))
         return 0
 

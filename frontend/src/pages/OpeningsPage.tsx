@@ -1250,6 +1250,17 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                         </button>
                       </div>
 
+                      {activeTrapLine.trap?.strength && (
+                        <div className={styles.unreviewedTag}>
+                          <span className={styles.unreviewedDot} />
+                          <span>
+                            {activeTrapLine.trap.strength === "practical"
+                              ? "practical trap: works against inaccurate play, not forced"
+                              : "forced trap"}
+                          </span>
+                        </div>
+                      )}
+
                       <p className={styles.bodyText}>
                         {trapFeedback || "Play on the board."}
                       </p>

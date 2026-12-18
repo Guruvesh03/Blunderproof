@@ -15,7 +15,12 @@ from app.db.session import create_db_engine
 from app.engine.base import EvalLine, Evaluator
 from app.engine.cache import evaluate_with_cache
 from app.fetcher.ingest import ingest_pgn
-from app.openings.eco import detect_opening_and_book, load_eco_directory
+from app.openings.eco import (
+    detect_opening_and_book,
+    ensure_eco_loaded,
+    load_eco_directory,
+    rebook_games,
+)
 from tests.conftest import FIXTURES_DIR
 
 
@@ -104,6 +109,35 @@ def test_eco_loader_longest_match_and_book_detection(
     assert name2 == "Philidor Defense: Exchange Variation"
     assert book_flags2[:5] == [True, True, True, True, True]
     assert all(flag is False for flag in book_flags2[5:])
+
+    # ensure_eco_loaded skips when already populated, and rebook_games updates moves without engine
+    assert ensure_eco_loaded(db_session, eco_dir=eco_dir) == 0
+    rebook_summary = rebook_games(db_session)
+    assert rebook_summary["games_updated"] == 1
+    assert rebook_summary["book_moves"] == 5
+
+    db_session.expire_all()
+    updated_moves = list(
+        db_session.scalars(select(Move).where(Move.game_id == game_id).order_by(Move.ply)).all()
+    )
+    assert [m.is_book for m in updated_moves[:6]] == [True, True, True, True, True, False]
+    assert updated_moves[0].classification is None
+
+    # For already-evaluated moves, rebook_games updates classification to "book" without the engine
+    updated_moves[0].eval_before_cp = 15
+    updated_moves[0].eval_after_cp = 20
+    updated_moves[0].classification = "good"
+    updated_moves[0].accuracy = 95.0
+    db_session.commit()
+
+    rebook_games(db_session, game_id=game_id)
+    db_session.expire_all()
+    refreshed_ply1 = db_session.scalar(
+        select(Move).where(Move.game_id == game_id, Move.ply == 1)
+    )
+    assert refreshed_ply1 is not None
+    assert refreshed_ply1.classification == "book"
+    assert refreshed_ply1.accuracy is None
 
 
 def test_worker_recovery_and_analysis_endpoints(

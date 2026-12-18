@@ -1,13 +1,34 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
-import { DrillsPage } from "./pages/DrillsPage";
-import { GamesPage } from "./pages/GamesPage";
-import { OpeningsPage } from "./pages/OpeningsPage";
-import { PatternsPage } from "./pages/PatternsPage";
-import { ReviewPage } from "./pages/ReviewPage";
-import { SettingsPage } from "./pages/SettingsPage";
+
+const GamesPage = lazy(() =>
+  import("./pages/GamesPage").then((m) => ({ default: m.GamesPage }))
+);
+const ReviewPage = lazy(() =>
+  import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage }))
+);
+const PatternsPage = lazy(() =>
+  import("./pages/PatternsPage").then((m) => ({ default: m.PatternsPage }))
+);
+const DrillsPage = lazy(() =>
+  import("./pages/DrillsPage").then((m) => ({ default: m.DrillsPage }))
+);
+const OpeningsPage = lazy(() =>
+  import("./pages/OpeningsPage").then((m) => ({ default: m.OpeningsPage }))
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <p style={{ fontSize: "var(--text-13)", color: "var(--ink-muted)" }}>
+      Loading view.
+    </p>
+  );
+}
 
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
@@ -22,23 +43,25 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route
-          element={<AppShell theme={theme} onToggleTheme={handleToggleTheme} />}
-        >
-          <Route index element={<Navigate to="/games" replace />} />
-          <Route path="/games" element={<GamesPage />} />
-          <Route path="/games/:id" element={<ReviewPage theme={theme} />} />
-          <Route path="/patterns" element={<PatternsPage />} />
-          <Route path="/drills" element={<DrillsPage theme={theme} />} />
-          <Route path="/openings" element={<OpeningsPage theme={theme} />} />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
           <Route
-            path="/settings"
-            element={<SettingsPage theme={theme} onChangeTheme={setTheme} />}
-          />
-          <Route path="*" element={<Navigate to="/games" replace />} />
-        </Route>
-      </Routes>
+            element={<AppShell theme={theme} onToggleTheme={handleToggleTheme} />}
+          >
+            <Route index element={<Navigate to="/games" replace />} />
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/games/:id" element={<ReviewPage theme={theme} />} />
+            <Route path="/patterns" element={<PatternsPage />} />
+            <Route path="/drills" element={<DrillsPage theme={theme} />} />
+            <Route path="/openings" element={<OpeningsPage theme={theme} />} />
+            <Route
+              path="/settings"
+              element={<SettingsPage theme={theme} onChangeTheme={setTheme} />}
+            />
+            <Route path="*" element={<Navigate to="/games" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

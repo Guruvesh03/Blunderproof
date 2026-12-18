@@ -1,7 +1,7 @@
 # Blunderproof Roadmap
 
 - [x] Phase 0: Scaffold
-- [ ] Phase A: Docs and design system
+- [x] Phase A: Docs and design system
 - [x] Phase 1: Backend skeleton, database, chess.com recent-games sync, PGN import
 - [x] Phase 2: Stockfish engine, FEN cache, move classification, analysis queue, ECO data
 - [x] Phase 3: Design system in code, Games page, Review screen
@@ -13,3 +13,4 @@
 - [x] Phase 9: Openings report and Academy
 - [x] Phase 10: Opening content pipeline (generate + validate courses)
 - [x] Phase 11: Free-tier deployment mode
+- [x] Phase 12: Stabilization and cleanup

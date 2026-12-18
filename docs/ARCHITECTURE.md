@@ -41,7 +41,7 @@ eco(code, name, pgn, epd)
 ## API (all under /api)
 GET /health; GET,PUT /settings; POST /sync {limit?, time_class?}; POST /games/import-pgn {pgn};
 GET /games (filters: time_class,color,result,status,limit,offset); GET /games/{id};
-POST /games/{id}/analyze {quick?}; POST /analyze/recent {n}; GET /jobs;
+POST /games/{id}/analyze {quick?}; POST /games/{id}/analysis-upload {depth, positions}; POST /analyze/recent {n}; GET /jobs;
 POST /eval {fen, depth?} (what-if); GET /games/{id}/export.pgn;
 POST /moves/{game_id}/{ply}/explain {deep?}; POST /ask {fen, question}; GET /llm/usage;
 GET /stats/patterns?last=N; GET /stats/clock?last=N; GET /stats/openings; GET /stats/focus?last=N;

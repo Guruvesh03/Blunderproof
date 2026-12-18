@@ -1,6 +1,7 @@
 """Optional Stockfish integration tests (skipped unless STOCKFISH_PATH is set)."""
 
 import os
+from pathlib import Path
 
 import chess
 import pytest
@@ -12,10 +13,11 @@ from app.fetcher.ingest import ingest_pgn
 from tests.conftest import FIXTURES_DIR
 
 STOCKFISH_PATH = os.environ.get("STOCKFISH_PATH", "").strip()
+_STOCKFISH_EXISTS = bool(STOCKFISH_PATH and Path(STOCKFISH_PATH).exists())
 
 pytestmark = pytest.mark.skipif(
-    not STOCKFISH_PATH,
-    reason="STOCKFISH_PATH not set; skipping native Stockfish integration tests.",
+    not _STOCKFISH_EXISTS,
+    reason="STOCKFISH_PATH not set or missing on disk; skipping native Stockfish integration tests.",
 )
 
 

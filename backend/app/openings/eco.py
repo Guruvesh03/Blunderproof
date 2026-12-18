@@ -9,10 +9,10 @@ from typing import Sequence
 import chess
 import chess.pgn
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import PROJECT_ROOT
-from app.db.models import Eco, Move
+from app.db.models import Eco, Game, Move
 
 logger = logging.getLogger(__name__)
 
@@ -118,3 +118,49 @@ def detect_opening_and_book(
             book_flags.append(False)
 
     return detected_eco, detected_name, book_flags
+
+
+def ensure_eco_loaded(db: Session, eco_dir: Path | None = None) -> int:
+    """Populate the eco table automatically at startup if empty and TSV files exist."""
+    if db.scalar(select(Eco.epd).limit(1)) is not None:
+        return 0
+    target_dir = eco_dir or (PROJECT_ROOT / "data" / "eco")
+    tsv_files = list(target_dir.glob("*.tsv")) if target_dir.exists() else []
+    if not tsv_files:
+        return 0
+    return load_eco_directory(db, eco_dir=target_dir)
+
+
+def rebook_games(
+    db: Session,
+    *,
+    game_id: int | None = None,
+) -> dict[str, int]:
+    """Recompute is_book and ECO opening names on stored games without running the engine."""
+    from app.analysis.service import _apply_stage2_classification, apply_facts_and_templates
+
+    stmt = select(Game).options(selectinload(Game.moves)).order_by(Game.id.asc())
+    if game_id is not None:
+        stmt = stmt.where(Game.id == game_id)
+    games = list(db.scalars(stmt).all())
+    if game_id is not None and not games:
+        raise ValueError(f"Game {game_id} not found.")
+
+    games_updated = 0
+    book_moves_total = 0
+
+    for game in games:
+        sorted_moves = sorted(game.moves, key=lambda m: m.ply)
+        if not sorted_moves:
+            continue
+        _apply_stage2_classification(db, game, sorted_moves)
+        if game.analysis_status == "done":
+            apply_facts_and_templates(db, game)
+        games_updated += 1
+        book_moves_total += sum(1 for m in sorted_moves if m.is_book)
+
+    db.commit()
+    return {
+        "games_updated": games_updated,
+        "book_moves": book_moves_total,
+    }

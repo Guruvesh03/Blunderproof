@@ -1,5 +1,4 @@
 import { api, type AnalysisUploadResponse, type EvalLine, type EvalResponse } from "../lib/api";
-import { wasmEngine } from "./wasmEngine";
 
 export type EngineMode = "native" | "browser";
 
@@ -18,6 +17,7 @@ export async function evaluatePositionUnified(
   signal?: AbortSignal
 ): Promise<EvalResponse> {
   if (ENGINE_MODE === "browser") {
+    const { wasmEngine } = await import("./wasmEngine");
     return wasmEngine.evaluate(fen, depth ?? BROWSER_SINGLE_DEPTH, multipv, signal);
   }
   return api.evaluatePosition(fen, depth, multipv, signal);
@@ -35,6 +35,7 @@ export async function analyzeGameInBrowser(
     return api.uploadGameAnalysis(gameId, depth, []);
   }
 
+  const { wasmEngine } = await import("./wasmEngine");
   const orderedFens = [moves[0].fen_before, ...moves.map((m) => m.fen_after)];
   const uniqueFens = Array.from(new Set(orderedFens));
   const collected: Array<{ fen: string; lines: EvalLine[] }> = [];

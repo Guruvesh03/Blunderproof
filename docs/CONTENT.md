@@ -16,7 +16,7 @@ Blunderproof treats opening courses as structured, machine-verified JSON files i
    - **(a) Schema**: Validates structure with `OpeningCourse`.
    - **(b) Legality**: Replays every line in `python-chess` from the starting position.
    - **(c) Notes**: Verifies every note `ply` points to an existing move in that line.
-   - **(d) Traps (Stockfish)**: After the bait move, confirms the sucker reply loses at least `15` win% relative to the engine's top defense and that the trapping side retains advantage (`>= 60` win%) after `refutation_moves`.
+   - **(d) Traps (Stockfish)**: After the bait move, assigns `strength` from the sucker reply's win% loss relative to the engine's top defense (while verifying the trapping side retains advantage `>= 60` win% after `refutation_moves`): `"forced"` when loss `>= 15` win%, `"practical"` when `8 <= loss < 15` win%, otherwise validation fails. Never alters Stockfish numbers.
    - **(e) Main lines (Stockfish)**: Verifies `kind == "main"` lines end within a balanced `40–60` win% evaluation window.
    - **(f) Report**: Writes `validation_report` with any failures and sets `validated: true` only when zero errors occur; invalid courses remain hidden in `GET /api/openings/courses` unless `?drafts=1` is passed.
 4. **Human Review (`python -m app.cli review-course <id>`)**

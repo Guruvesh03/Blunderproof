@@ -260,6 +260,63 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
     report_ok = validate_course_file_with_engine(db_session, valid_course, evaluator, depth=12)
     assert report_ok.valid is True
     assert report_ok.errors == []
+    saved_good = json.loads(valid_course.read_text(encoding="utf-8"))
+    assert saved_good["lines"][1]["trap"]["strength"] == "forced"
+
+    # Practical trap: victim loses >= 8 and < 15 win%, refutation holds -> valid with strength='practical'
+    b_prac = chess.Board()
+    for m in ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5"]:
+        b_prac.push_san(m)
+    prac_before = b_prac.fen()
+    b_prac.push_san("Nxd5")
+    prac_after = b_prac.fen()
+    for m in ["Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3"]:
+        b_prac.push_san(m)
+    prac_ref_end = b_prac.fen()
+
+    prac_eval = RuleMappedEvaluator(
+        {
+            prac_before: (20, None),       # ~47% Black win%
+            prac_after: (110, None),       # ~36% Black win% -> 11% loss (in 8..15 practical band)
+            prac_ref_end: (180, None),     # ~66% White win% (>= 60%)
+        }
+    )
+    prac_course = tmp_path / "prac-course.json"
+    prac_course.write_text(
+        json.dumps(
+            {
+                "id": "prac-course",
+                "title": "Practical Trap Demo",
+                "side": "black",
+                "eco": ["C57"],
+                "summary": "Practical trap band test.",
+                "lines": [
+                    {
+                        "id": "fl-trap",
+                        "name": "Fried Liver",
+                        "kind": "trap",
+                        "moves": [
+                            "e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5",
+                            "exd5", "Nxd5", "Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3",
+                        ],
+                        "notes": [],
+                        "side_to_benefit": "white",
+                        "trap": {
+                            "bait_ply": 9,
+                            "sucker_ply": 10,
+                            "refutation_moves": ["Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3"],
+                        },
+                    }
+                ],
+                "reviewed": False,
+                "validated": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    prac_report = validate_course_file_with_engine(db_session, prac_course, prac_eval, depth=12)
+    assert prac_report.valid is True
+    assert json.loads(prac_course.read_text(encoding="utf-8"))["lines"][0]["trap"]["strength"] == "practical"
 
     # Course with out-of-range main eval (White +500 -> ~86% outside 40-60%) on a distinct FEN
     b_skew = chess.Board()
@@ -304,9 +361,9 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
     # Never silently deleted the failing line:
     assert len(saved_bad["lines"]) == 1
 
-    # Academy default loader hides bad_course and keeps good_course
+    # Academy default loader hides bad_course and keeps validated courses
     loaded = load_all_courses(courses_dir=tmp_path, include_drafts=False)
-    assert [c.id for c in loaded] == ["good-course"]
+    assert sorted(c.id for c in loaded) == ["good-course", "prac-course"]
 
 
 def test_review_course_helper_and_cli_missing_error(tmp_path: Path):

@@ -26,6 +26,7 @@ class TrapSpec(BaseModel):
     bait_ply: int = Field(..., ge=1)
     sucker_ply: int = Field(..., ge=2)
     refutation_moves: list[str] = Field(..., min_length=1)
+    strength: Literal["forced", "practical"] | None = None
 
     @model_validator(mode="after")
     def _check_ply_order(self) -> "TrapSpec":

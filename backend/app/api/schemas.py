@@ -698,11 +698,12 @@ class OpeningLineNoteOut(BaseModel):
 
 
 class OpeningTrapSpecOut(BaseModel):
-    """Bait, sucker move, and refutation sequence for a trap line."""
+    """Bait, sucker move, refutation sequence, and tactical strength for a trap line."""
 
     bait_ply: int
     sucker_ply: int
     refutation_moves: list[str]
+    strength: str | None = None
 
 
 class OpeningLineOut(BaseModel):

@@ -1,6 +1,7 @@
 """Shared pytest fixtures with isolated SQLite databases and no network access."""
 
 from collections.abc import Generator
+import os
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -9,11 +10,31 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.analysis.queue import AnalysisWorker
 from app.api.deps import get_app_settings, get_db, get_worker
-from app.core.config import Settings
+from app.core.config import PROJECT_ROOT, Settings
 from app.db.session import create_db_engine, reset_engine_cache, run_migrations
 from app.main import create_app
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+
+
+def _load_dotenv_stockfish_path() -> None:
+    """Populate STOCKFISH_PATH from repo .env if not already set in environment."""
+    if "STOCKFISH_PATH" in os.environ:
+        return
+    env_file = PROJECT_ROOT / ".env"
+    if not env_file.is_file():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        if key.strip() == "STOCKFISH_PATH" and val.strip():
+            os.environ.setdefault("STOCKFISH_PATH", val.strip().strip("\"'"))
+            break
+
+
+_load_dotenv_stockfish_path()
 
 
 @pytest.fixture()

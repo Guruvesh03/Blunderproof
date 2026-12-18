@@ -731,6 +731,7 @@ export interface OpeningTrapSpec {
   bait_ply: number;
   sucker_ply: number;
   refutation_moves: string[];
+  strength?: "forced" | "practical" | null;
 }
 
 export interface OpeningLine {
