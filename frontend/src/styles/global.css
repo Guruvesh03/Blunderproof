@@ -10,35 +10,50 @@ body {
   padding: 0;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--text-15);
-  line-height: 1.5;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 h1,
-h2,
-h3,
-h4 {
+h2 {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.18;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-tight);
   margin: 0;
   color: var(--ink);
 }
 
 h1 {
-  font-size: var(--text-30);
+  font-size: var(--text-heading-xl);
 }
 
 h2 {
-  font-size: var(--text-22);
+  font-size: var(--text-heading-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+h3,
+h4 {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.005em;
+  line-height: var(--leading-snug);
+  margin: 0;
+  color: var(--ink);
 }
 
 h3 {
-  font-size: var(--text-17);
+  font-size: var(--text-heading-sm);
+}
+
+h4 {
+  font-size: var(--text-body-sm);
 }
 
 p {
@@ -54,7 +69,9 @@ button,
 input,
 select,
 textarea {
-  font: inherit;
+  font-family: var(--font-ui);
+  font-size: inherit;
+  line-height: inherit;
   color: inherit;
 }
 
@@ -100,10 +117,11 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
-  font-weight: 500;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   color: var(--ink-muted);
 }
 
@@ -124,8 +142,9 @@ button {
   height: 34px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
   border: 1px solid transparent;
   background: transparent;
   transition: background-color var(--duration-ui) var(--ease-study),
@@ -168,7 +187,7 @@ button {
 .btn-sm {
   height: 28px;
   padding: 0 var(--space-2);
-  font-size: var(--text-12);
+  font-size: var(--text-label);
 }
 
 .input,
@@ -179,7 +198,8 @@ button {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   color: var(--ink);
-  font-size: var(--text-13);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
   padding: 7px 10px;
   transition: border-color var(--duration-ui) var(--ease-study),
     background-color var(--duration-ui) var(--ease-study);
@@ -199,7 +219,7 @@ button {
 
 .textarea {
   font-family: var(--font-mono);
-  font-size: var(--text-12);
+  font-size: var(--text-mono-sm);
   line-height: 1.45;
   resize: vertical;
 }

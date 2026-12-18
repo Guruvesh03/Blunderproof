@@ -105,7 +105,7 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
     <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Evaluation (White win %)</span>
-        <span className={`mono ${styles.legend} bp-fade-in`}>Mistakes & blunders marked</span>
+        <span className={`${styles.legend} bp-fade-in`}>Mistakes & blunders marked</span>
       </div>
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={132}>

@@ -542,9 +542,10 @@ export function PracticeGameView({
           <div className={styles.sectionHeader}>
             <div>
               <span className="section-label">
-                {session.opening_name} · {session.eco_range}
+                Opening · <span className="mono">{session.eco_range}</span>
               </span>
-              <h3>{session.variation_name}</h3>
+              <h2 className={styles.openingHeading}>{session.opening_name}</h2>
+              <h3 className={styles.variationHeading}>{session.variation_name}</h3>
             </div>
             {session.queue_total > 1 && (
               <span className={`mono ${styles.muted}`}>
@@ -765,10 +766,10 @@ export function PracticeGameView({
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Post-game report</span>
-                <h3>
+                <h2 className={styles.reportHeading}>
                   Result: {(session.report.result || "done").toUpperCase()} (
                   {session.report.termination || "complete"})
-                </h3>
+                </h2>
               </div>
               {session.has_next_in_queue && (
                 <button

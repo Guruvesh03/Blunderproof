@@ -69,15 +69,15 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
             <svg
               className={styles.brandMark}
               viewBox="0 0 24 24"
-              width="16"
-              height="16"
+              width="17"
+              height="17"
               fill="none"
               aria-hidden="true"
             >
               <rect x="2" y="2" width="12" height="12" rx="1" fill="var(--line-strong)" />
               <rect x="10" y="10" width="12" height="12" rx="1" fill="var(--accent)" />
             </svg>
-            <span>Blunderproof</span>
+            <span className={styles.wordmarkText}>Blunderproof</span>
           </NavLink>
         </div>
 

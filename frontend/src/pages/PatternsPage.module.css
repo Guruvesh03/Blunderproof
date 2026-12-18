@@ -67,9 +67,11 @@
 }
 
 .bodyText {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink-muted);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .flow {
@@ -78,7 +80,7 @@
   gap: var(--space-8);
 }
 
-/* Primary Focus statement (editorial Fraunces lead) */
+/* Primary Focus statement (modern Plus Jakarta Sans lead) */
 .focusSection {
   display: flex;
   flex-direction: column;
@@ -94,26 +96,27 @@
 
 .focusHeadline {
   font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-30);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  max-width: 780px;
+  font-size: var(--text-display-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  max-width: 30ch;
 }
 
 .focusReason {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink-muted);
-  max-width: 740px;
-  line-height: 1.6;
+  max-width: 66ch;
+  line-height: var(--leading-relaxed);
 }
 
 .coachParagraph {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink);
-  max-width: 740px;
-  line-height: 1.65;
+  max-width: 66ch;
+  line-height: var(--leading-relaxed);
   padding-left: var(--space-4);
   border-left: 1px solid var(--line-strong);
 }
@@ -134,12 +137,13 @@
 }
 
 .metricValue {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-22);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-mono-lg);
+  font-weight: var(--weight-medium);
   color: var(--ink);
-  line-height: 1.1;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-mono);
 }
 
 .secondaryNote {
@@ -330,15 +334,17 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-13);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
 }
 
 .table th {
   text-align: left;
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   color: var(--ink-muted);
   padding: 8px 10px 8px 0;
   border-bottom: 1px solid var(--line-strong);
@@ -391,6 +397,7 @@
 }
 
 .tooltipMuted {
+  font-family: var(--font-ui);
   color: var(--ink-muted);
 }
 
@@ -407,9 +414,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink);
-  line-height: 1.55;
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .motifList {
@@ -429,9 +438,11 @@
 }
 
 .motifSentence {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink);
-  line-height: 1.5;
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .muted {

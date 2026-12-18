@@ -13,7 +13,8 @@
 }
 
 .legend {
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
@@ -29,7 +30,8 @@
   padding: 6px 8px;
   display: flex;
   gap: var(--space-3);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
   color: var(--ink);
   animation: bp-fade-in var(--duration-micro) var(--ease-study) both;
 }

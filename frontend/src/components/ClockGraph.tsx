@@ -115,7 +115,7 @@ export function ClockGraph({
     <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Remaining Clock</span>
-        <div className={`mono ${styles.legend} bp-fade-in`}>
+        <div className={`${styles.legend} bp-fade-in`}>
           <span>Solid: White</span>
           <span>Dashed: Black</span>
         </div>
