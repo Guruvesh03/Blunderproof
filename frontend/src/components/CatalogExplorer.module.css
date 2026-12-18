@@ -1,0 +1,188 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.boardCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 560px;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.transportBtns {
+  display: flex;
+  gap: 4px;
+}
+
+.lineMeta {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lineMoves {
+  font-size: var(--text-13);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.lineActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ecoBadge {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.treePanel {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.treeHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.treeScroll {
+  max-height: 480px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 4px 6px;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.treeRow:hover {
+  background-color: var(--surface-2);
+}
+
+.treeRowSelected {
+  background-color: var(--surface-2);
+  border-left-color: var(--accent);
+}
+
+.nodeSelectBtn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.nodeSan {
+  font-size: var(--text-13);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.nodeEcoName {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nodeRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nodeCount {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.nodeDrillBtn {
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.nodeDrillBtn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.drillBanner {
+  padding: var(--space-3);
+  border-left: 2px solid var(--accent);
+  background-color: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.drillTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.drillMsg {
+  font-size: var(--text-13);
+  color: var(--ink);
+}
+
+.drillBtns {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.muted {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1080px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .boardCol {
+    max-width: 520px;
+  }
+}

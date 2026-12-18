@@ -237,3 +237,47 @@ class Eco(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     pgn: Mapped[str] = mapped_column(Text, nullable=False)
     epd: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
+class OpeningsCatalog(Base):
+    """Catalog family entry grouped from ECO lines with curated or derived metadata."""
+
+    __tablename__ = "openings_catalog"
+
+    family_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    eco_codes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    eco_range: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    entry_pgn: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    line_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    first_move_group: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    chooser: Mapped[str] = mapped_column(String(8), nullable=False, index=True)
+    theory: Mapped[str] = mapped_column(String(16), nullable=False, default="low")
+    style: Mapped[str] = mapped_column(String(16), nullable=False, default="balanced")
+    level: Mapped[str] = mapped_column(String(16), nullable=False, default="intermediate")
+    tags_source: Mapped[str] = mapped_column(String(16), nullable=False, default="derived")
+    rare: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    has_gambit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    primer_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
+    primer_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    primer_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    primer_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+class OpeningsCatalogEco(Base):
+    """Association mapping each ECO position EPD to its catalog family."""
+
+    __tablename__ = "openings_catalog_eco"
+
+    epd: Mapped[str] = mapped_column(
+        String(128), ForeignKey("eco.epd", ondelete="CASCADE"), primary_key=True
+    )
+    family_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("openings_catalog.family_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )

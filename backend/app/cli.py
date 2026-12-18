@@ -18,6 +18,7 @@ from app.engine.stockfish import StockfishError, StockfishEvaluator
 from app.fetcher.chesscom import ChessComError, ChessComFetcher
 from app.fetcher.ingest import ingest_pgn
 from app.fetcher.service import sync_chesscom_account
+from app.openings.catalog import build_catalog
 from app.openings.eco import load_eco_directory, rebook_games
 from app.openings.pipeline import mark_course_reviewed
 
@@ -99,6 +100,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Mark an Opening Academy course JSON as reviewed=true",
     )
     review_cmd.add_argument("course_id", type=str, help="Course ID to mark reviewed")
+
+    sub.add_parser(
+        "build-catalog",
+        help="Group ECO rows into openings_catalog and openings_catalog_eco cleanly",
+    )
 
     return parser
 
@@ -311,6 +317,26 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc), file=sys.stderr)
             return 1
         print(f"Marked '{args.course_id}' reviewed=true in {updated_path}.")
+        return 0
+
+    if args.command == "build-catalog":
+        try:
+            with get_session_factory()() as db:
+                result = build_catalog(db)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(
+            f"Built catalog: {result.families_count} families "
+            f"({result.curated_count} curated, {result.derived_count} derived), "
+            f"{result.links_count} ECO links."
+        )
+        if result.unmatched_seeds:
+            print("Unmatched seed rows:")
+            for name in result.unmatched_seeds:
+                print(f"  - {name}")
+        else:
+            print("All seed rows matched.")
         return 0
 
     return 1

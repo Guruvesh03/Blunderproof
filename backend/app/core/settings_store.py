@@ -1,12 +1,16 @@
 """Persistent runtime settings backed by the SQLite settings table and env defaults."""
 
 from dataclasses import dataclass
+import re
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.db.models import Setting
+
+VALID_PREFERRED_STYLES = ("none", "solid", "balanced", "sharp")
+VALID_THEORY_TOLERANCES = ("low", "medium", "high")
 
 
 @dataclass(slots=True)
@@ -18,6 +22,45 @@ class RuntimeSettings:
     time_class: str
     my_rating_label: str
     drill_time_seconds: int
+    preferred_style: str = "none"
+    theory_tolerance: str = "medium"
+
+
+def rating_band_from_label(label: str | None) -> str:
+    """Map user's rating label (e.g. 'Blitz 1450') to beginner|intermediate|advanced."""
+    text = (label or "").strip()
+    if not text:
+        return "intermediate"
+    match = re.search(r"\b(\d{3,4})\b", text)
+    if not match:
+        lower = text.lower()
+        if "beginner" in lower or "novice" in lower:
+            return "beginner"
+        if "advanced" in lower or "expert" in lower or "master" in lower:
+            return "advanced"
+        return "intermediate"
+    rating = int(match.group(1))
+    if rating < 1000:
+        return "beginner"
+    if rating <= 1600:
+        return "intermediate"
+    return "advanced"
+
+
+def _normalize_style(raw: str | None) -> str:
+    cleaned = (raw or "").strip().lower()
+    if cleaned in ("", "no preference", "no_preference", "any"):
+        return "none"
+    if cleaned in VALID_PREFERRED_STYLES:
+        return cleaned
+    return "none"
+
+
+def _normalize_theory(raw: str | None) -> str:
+    cleaned = (raw or "").strip().lower()
+    if cleaned in VALID_THEORY_TOLERANCES:
+        return cleaned
+    return "medium"
 
 
 def _get_kv_map(db: Session) -> dict[str, str]:
@@ -46,12 +89,17 @@ def read_runtime_settings(db: Session, env_settings: Settings) -> RuntimeSetting
     else:
         drill_time_seconds = 10
 
+    preferred_style = _normalize_style(kv.get("preferred_style"))
+    theory_tolerance = _normalize_theory(kv.get("theory_tolerance"))
+
     return RuntimeSettings(
         username=username,
         recent_games_limit=limit,
         time_class=time_class,
         my_rating_label=my_rating_label,
         drill_time_seconds=drill_time_seconds,
+        preferred_style=preferred_style,
+        theory_tolerance=theory_tolerance,
     )
 
 
@@ -73,6 +121,8 @@ def update_runtime_settings(
     time_class: str | None = None,
     my_rating_label: str | None = None,
     drill_time_seconds: int | None = None,
+    preferred_style: str | None = None,
+    theory_tolerance: str | None = None,
 ) -> RuntimeSettings:
     """Persist provided settings fields to the database and return the full view."""
     if username is not None:
@@ -85,6 +135,10 @@ def update_runtime_settings(
         upsert_setting(db, "my_rating_label", my_rating_label.strip())
     if drill_time_seconds is not None:
         upsert_setting(db, "drill_time_seconds", str(max(0, int(drill_time_seconds))))
+    if preferred_style is not None:
+        upsert_setting(db, "preferred_style", _normalize_style(preferred_style))
+    if theory_tolerance is not None:
+        upsert_setting(db, "theory_tolerance", _normalize_theory(theory_tolerance))
 
     db.commit()
     return read_runtime_settings(db, env_settings)

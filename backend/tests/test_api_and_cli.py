@@ -54,6 +54,9 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "time_class": "blitz",
         "my_rating_label": "",
         "drill_time_seconds": 10,
+        "preferred_style": "none",
+        "theory_tolerance": "medium",
+        "rating_band": "intermediate",
     }
 
     updated = client.put(
@@ -62,8 +65,10 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
             "username": "NewPlayer",
             "recent_games_limit": 15,
             "time_class": "rapid",
-            "my_rating_label": "Rapid 1600",
+            "my_rating_label": "Rapid 1750",
             "drill_time_seconds": 15,
+            "preferred_style": "sharp",
+            "theory_tolerance": "high",
         },
     )
     assert updated.status_code == 200
@@ -71,8 +76,11 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "username": "NewPlayer",
         "recent_games_limit": 15,
         "time_class": "rapid",
-        "my_rating_label": "Rapid 1600",
+        "my_rating_label": "Rapid 1750",
         "drill_time_seconds": 15,
+        "preferred_style": "sharp",
+        "theory_tolerance": "high",
+        "rating_band": "advanced",
     }
 
     fetched_again = client.get("/api/settings")

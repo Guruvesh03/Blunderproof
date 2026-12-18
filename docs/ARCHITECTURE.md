@@ -37,6 +37,10 @@ drills(id, game_id, ply, fen, side_to_move, solution_json, category, created_at)
 drill_reviews(id, drill_id, due_at, box, last_result, last_time_ms, attempts, successes)
 opening_progress(line_id, due_at, box, attempts, successes)
 eco(code, name, pgn, epd)
+openings_catalog(family_id, name, eco_codes_json, eco_range, entry_pgn, line_count,
+  first_move_group, chooser, theory, style, level, tags_source, rare, has_gambit,
+  primer_status, primer_json, primer_provider, primer_model, updated_at)
+openings_catalog_eco(epd, family_id)
 
 ## API (all under /api)
 GET /health; GET,PUT /settings; POST /sync {limit?, time_class?}; POST /games/import-pgn {pgn};
@@ -46,7 +50,10 @@ POST /eval {fen, depth?} (what-if); GET /games/{id}/export.pgn;
 POST /moves/{game_id}/{ply}/explain {deep?}; POST /ask {fen, question}; GET /llm/usage;
 GET /stats/patterns?last=N; GET /stats/clock?last=N; GET /stats/openings; GET /stats/focus?last=N;
 GET /drills/next?category=; POST /drills/generate; POST /drills/{id}/answer {move_uci,time_ms};
-GET /openings/courses; GET /openings/courses/{id}; GET,POST /openings/progress.
+GET /openings/courses; GET /openings/courses/{id}; GET,POST /openings/progress;
+GET,PUT /openings/preferences; GET /openings/suggestion; GET /openings/catalog;
+GET /openings/catalog/{family_id}; GET /openings/catalog/{family_id}/tree;
+POST /openings/catalog/{family_id}/primer.
 
 ## Analysis rules
 win% (mover's view) = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1). Mate scores map to 100 / 0.
@@ -89,8 +96,11 @@ Positions before my mistakes. Answer accepted if the resulting position's win% l
 is < 5. Timed (default 10 s) or untimed. Leitner boxes with intervals 0, 1, 3, 7, 14, 30 days.
 
 ## Openings
-Report from all stored games (no engine needed) + Academy courses as JSON in data/openings,
-validated by scripts (legality, engine checks for traps). Unvalidated courses are hidden by default.
+Report from all stored games (no engine needed), deterministic ECO family catalog (`openings_catalog`
+with `data/openings/tags.yml`, `overrides.yml`, and `backend/config/openings_scoring.toml` fit scoring),
+playable ECO variation trees, hashed per-line spaced repetition, lazy cached AI primers (Stockfish-verified traps),
+and Academy courses as JSON in `data/openings/` (`family_id` linked, validated by scripts).
+Unvalidated courses are hidden by default.
 
 ## Non-goals for v1
 Multi-user accounts, browser extension, native mobile app, gamification (no streaks/badges/XP).

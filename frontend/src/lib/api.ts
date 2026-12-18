@@ -9,6 +9,9 @@ export interface UserSettings {
   time_class: string;
   my_rating_label: string;
   drill_time_seconds: number;
+  preferred_style: "none" | "solid" | "balanced" | "sharp";
+  theory_tolerance: "low" | "medium" | "high";
+  rating_band: "beginner" | "intermediate" | "advanced";
 }
 
 export interface SettingsUpdate {
@@ -17,6 +20,14 @@ export interface SettingsUpdate {
   time_class?: string;
   my_rating_label?: string;
   drill_time_seconds?: number;
+  preferred_style?: "none" | "solid" | "balanced" | "sharp";
+  theory_tolerance?: "low" | "medium" | "high";
+}
+
+export interface OpeningPreferencesResponse {
+  preferred_style: "none" | "solid" | "balanced" | "sharp";
+  theory_tolerance: "low" | "medium" | "high";
+  rating_band: "beginner" | "intermediate" | "advanced";
 }
 
 export interface IngestResponse {
@@ -675,6 +686,73 @@ export const api = {
       body: JSON.stringify({ line_id: lineId, correct }),
     });
   },
+
+  getOpeningsCatalog(params: {
+    tab?: string;
+    q?: string;
+    theory?: string;
+    style?: string;
+    level?: string;
+    in_games?: boolean;
+    has_course?: boolean;
+    sort?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<CatalogListResponse> {
+    const qs = new URLSearchParams();
+    if (params.tab) qs.set("tab", params.tab);
+    if (params.q) qs.set("q", params.q);
+    if (params.theory) qs.set("theory", params.theory);
+    if (params.style) qs.set("style", params.style);
+    if (params.level) qs.set("level", params.level);
+    if (params.in_games !== undefined) qs.set("in_games", String(params.in_games));
+    if (params.has_course !== undefined) qs.set("has_course", String(params.has_course));
+    if (params.sort) qs.set("sort", params.sort);
+    if (params.limit !== undefined) qs.set("limit", String(params.limit));
+    if (params.offset !== undefined) qs.set("offset", String(params.offset));
+    const query = qs.toString();
+    return request<CatalogListResponse>(`/openings/catalog${query ? `?${query}` : ""}`);
+  },
+
+  getOpeningsSuggestion(): Promise<SuggestedRepertoireResponse> {
+    return request<SuggestedRepertoireResponse>("/openings/suggestion");
+  },
+
+  getCatalogFamilyDetail(familyId: string): Promise<CatalogDetailResponse> {
+    return request<CatalogDetailResponse>(
+      `/openings/catalog/${encodeURIComponent(familyId)}`
+    );
+  },
+
+  getCatalogFamilyTree(familyId: string): Promise<CatalogTreeResponse> {
+    return request<CatalogTreeResponse>(
+      `/openings/catalog/${encodeURIComponent(familyId)}/tree`
+    );
+  },
+
+  generateCatalogPrimer(
+    familyId: string,
+    force = false
+  ): Promise<CatalogPrimerResponse> {
+    return request<CatalogPrimerResponse>(
+      `/openings/catalog/${encodeURIComponent(familyId)}/primer${force ? "?force=1" : ""}`,
+      { method: "POST" }
+    );
+  },
+
+  getOpeningPreferences(): Promise<OpeningPreferencesResponse> {
+    return request<OpeningPreferencesResponse>("/openings/preferences");
+  },
+
+  updateOpeningPreferences(payload: {
+    preferred_style?: string;
+    theory_tolerance?: string;
+  }): Promise<OpeningPreferencesResponse> {
+    return request<OpeningPreferencesResponse>("/openings/preferences", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export interface OpeningBookDeparture {
@@ -753,6 +831,7 @@ export interface OpeningValidationReport {
 
 export interface OpeningCourseSummary {
   id: string;
+  family_id?: string | null;
   title: string;
   side: "white" | "black";
   eco: string[];
@@ -765,6 +844,7 @@ export interface OpeningCourseSummary {
 
 export interface OpeningCourseDetail {
   id: string;
+  family_id?: string | null;
   title: string;
   side: "white" | "black";
   eco: string[];
@@ -777,6 +857,136 @@ export interface OpeningCourseDetail {
   reviewed: boolean;
   validated: boolean;
   validation_report: OpeningValidationReport | null;
+}
+
+export interface CatalogEntry {
+  family_id: string;
+  name: string;
+  eco_codes: string[];
+  eco_range: string;
+  entry_pgn: string;
+  line_count: number;
+  first_move_group: "1.e4" | "1.d4" | "1.c4" | "1.Nf3" | "other";
+  chooser: "white" | "black";
+  theory: "low" | "medium" | "high";
+  style: "solid" | "balanced" | "sharp";
+  level: "beginner" | "intermediate" | "advanced";
+  tags_source: "curated" | "derived";
+  rare: boolean;
+  has_gambit: boolean;
+  has_traps: boolean;
+  primer_status: "none" | "draft" | "reviewed";
+  course_status: "full_course" | "primer" | "line_only";
+  course_ids: string[];
+  fit_score: number;
+  relevance: number;
+  struggle: number;
+  practicality: number;
+  preference: number;
+  reason: string;
+  role_label: string | null;
+  games_in_family: number;
+  played_games: number;
+  faced_games: number;
+  score_pct: number;
+  error_rate_pct: number | null;
+}
+
+export interface CatalogListResponse {
+  items: CatalogEntry[];
+  total: number;
+  rating_band: string;
+  preferred_style: string;
+  theory_tolerance: string;
+}
+
+export interface RepertoireSlot {
+  slot: "white" | "vs_e4" | "vs_d4" | "vs_other";
+  label: string;
+  main: CatalogEntry | null;
+  backup: CatalogEntry | null;
+}
+
+export interface SuggestedRepertoireResponse {
+  rating_band: string;
+  preferred_style: string;
+  theory_tolerance: string;
+  slots: RepertoireSlot[];
+}
+
+export interface CatalogPrimerTrap {
+  name: string;
+  moves: string[];
+  explanation: string;
+}
+
+export interface CatalogPrimerResponse {
+  status: string;
+  primer_status: string;
+  reviewed: boolean;
+  cached: boolean;
+  message: string | null;
+  provider: string | null;
+  model: string | null;
+  ideas: string[];
+  plans: string[];
+  structures: string[];
+  mistakes: string[];
+  traps: CatalogPrimerTrap[];
+}
+
+export interface CatalogGameSummary {
+  id: number;
+  played_at: string | null;
+  my_color: "white" | "black" | null;
+  opponent_username: string | null;
+  result: string | null;
+  accuracy_me: number | null;
+  opening_name: string | null;
+  analysis_status: string;
+}
+
+export interface CatalogFamilyStats {
+  total_games: number;
+  played_games: number;
+  faced_games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_pct: number;
+  analyzed_games: number;
+  error_rate_pct: number | null;
+}
+
+export interface CatalogDetailResponse {
+  entry: CatalogEntry;
+  stats: CatalogFamilyStats;
+  games: CatalogGameSummary[];
+  courses: OpeningCourseDetail[];
+  primer: CatalogPrimerResponse;
+}
+
+export interface CatalogTreeNode {
+  id: string;
+  ply: number;
+  san: string;
+  uci: string;
+  fen: string;
+  moves: string[];
+  eco_code: string | null;
+  eco_name: string | null;
+  line_count: number;
+  children: CatalogTreeNode[];
+}
+
+export interface CatalogTreeResponse {
+  family_id: string;
+  name: string;
+  chooser: "white" | "black";
+  starting_fen: string;
+  total_nodes: number;
+  total_lines: number;
+  roots: CatalogTreeNode[];
 }
 
 export interface OpeningProgressItem {

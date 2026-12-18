@@ -14,6 +14,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [timeClass, setTimeClass] = useState("blitz");
   const [ratingLabel, setRatingLabel] = useState("");
   const [drillTimeSeconds, setDrillTimeSeconds] = useState(10);
+  const [preferredStyle, setPreferredStyle] = useState<"none" | "solid" | "balanced" | "sharp">("none");
+  const [theoryTolerance, setTheoryTolerance] = useState<"low" | "medium" | "high">("medium");
+  const [ratingBand, setRatingBand] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
   const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,6 +33,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         setTimeClass(data.time_class);
         setRatingLabel(data.my_rating_label);
         setDrillTimeSeconds(data.drill_time_seconds ?? 10);
+        setPreferredStyle(data.preferred_style ?? "none");
+        setTheoryTolerance(data.theory_tolerance ?? "medium");
+        setRatingBand(data.rating_band ?? "intermediate");
         if (llmData) setUsage(llmData);
       })
       .catch((err) => {
@@ -56,12 +62,17 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         time_class: timeClass,
         my_rating_label: ratingLabel.trim(),
         drill_time_seconds: Math.max(0, Number(drillTimeSeconds) || 0),
+        preferred_style: preferredStyle,
+        theory_tolerance: theoryTolerance,
       });
       setUsername(updated.username);
       setRecentLimit(updated.recent_games_limit);
       setTimeClass(updated.time_class);
       setRatingLabel(updated.my_rating_label);
       setDrillTimeSeconds(updated.drill_time_seconds);
+      setPreferredStyle(updated.preferred_style);
+      setTheoryTolerance(updated.theory_tolerance);
+      setRatingBand(updated.rating_band);
       setNotice("Settings saved.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to save settings.");
@@ -166,6 +177,53 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
                 onChange={(e) => setDrillTimeSeconds(Math.max(0, Number(e.target.value) || 0))}
               />
               <span className={styles.hint}>Default 10s. Set to 0 for untimed drills.</span>
+            </div>
+          </div>
+
+          <div className={styles.row}>
+            <div className={styles.field}>
+              <label htmlFor="preferred-style" className={styles.label}>
+                Preferred opening style
+              </label>
+              <select
+                id="preferred-style"
+                className="select"
+                value={preferredStyle}
+                onChange={(e) =>
+                  setPreferredStyle(
+                    e.target.value as "none" | "solid" | "balanced" | "sharp"
+                  )
+                }
+              >
+                <option value="none">No preference</option>
+                <option value="solid">Solid</option>
+                <option value="balanced">Balanced</option>
+                <option value="sharp">Sharp</option>
+              </select>
+              <span className={styles.hint}>
+                Used to rank openings in the catalog fit score.
+              </span>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="theory-tolerance" className={styles.label}>
+                Theory tolerance
+              </label>
+              <select
+                id="theory-tolerance"
+                className="select"
+                value={theoryTolerance}
+                onChange={(e) =>
+                  setTheoryTolerance(e.target.value as "low" | "medium" | "high")
+                }
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              <span className={styles.hint}>
+                Derived rating band from label: {ratingBand}.
+              </span>
             </div>
           </div>
 

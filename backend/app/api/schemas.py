@@ -20,6 +20,9 @@ class SettingsOut(BaseModel):
     time_class: str
     my_rating_label: str
     drill_time_seconds: int = 10
+    preferred_style: str = "none"
+    theory_tolerance: str = "medium"
+    rating_band: str = "intermediate"
 
 
 class SettingsUpdate(BaseModel):
@@ -30,6 +33,23 @@ class SettingsUpdate(BaseModel):
     time_class: str | None = None
     my_rating_label: str | None = None
     drill_time_seconds: int | None = Field(default=None, ge=0, le=300)
+    preferred_style: str | None = None
+    theory_tolerance: str | None = None
+
+
+class OpeningPreferencesOut(BaseModel):
+    """Opening repertoire preferences and derived rating band."""
+
+    preferred_style: str
+    theory_tolerance: str
+    rating_band: str
+
+
+class OpeningPreferencesUpdate(BaseModel):
+    """Update payload for opening preferences."""
+
+    preferred_style: str | None = None
+    theory_tolerance: str | None = None
 
 
 class SyncRequest(BaseModel):
@@ -731,6 +751,7 @@ class OpeningCourseSummaryOut(BaseModel):
     """Summary card entry for GET /api/openings/courses."""
 
     id: str
+    family_id: str | None = None
     title: str
     side: str
     eco: list[str]
@@ -745,6 +766,7 @@ class OpeningCourseOut(BaseModel):
     """Full Academy course payload for GET /api/openings/courses/{id}."""
 
     id: str
+    family_id: str | None = None
     title: str
     side: str
     eco: list[str]
@@ -757,6 +779,158 @@ class OpeningCourseOut(BaseModel):
     reviewed: bool
     validated: bool
     validation_report: OpeningValidationReportOut | None = None
+
+
+class CatalogEntryOut(BaseModel):
+    """Ranked ECO family entry inside GET /api/openings/catalog."""
+
+    family_id: str
+    name: str
+    eco_codes: list[str]
+    eco_range: str
+    entry_pgn: str
+    line_count: int
+    first_move_group: str
+    chooser: str
+    theory: str
+    style: str
+    level: str
+    tags_source: str
+    rare: bool
+    has_gambit: bool
+    has_traps: bool = False
+    primer_status: str
+    course_status: str
+    course_ids: list[str]
+    fit_score: float
+    relevance: float
+    struggle: float
+    practicality: float
+    preference: float
+    reason: str
+    role_label: str | None = None
+    games_in_family: int
+    played_games: int
+    faced_games: int
+    score_pct: float
+    error_rate_pct: float | None = None
+
+
+class CatalogListResponse(BaseModel):
+    """Response payload for GET /api/openings/catalog."""
+
+    items: list[CatalogEntryOut]
+    total: int
+    rating_band: str
+    preferred_style: str
+    theory_tolerance: str
+
+
+class RepertoireSlotOut(BaseModel):
+    """Main + backup suggestion pair for one repertoire slot."""
+
+    slot: str
+    label: str
+    main: CatalogEntryOut | None = None
+    backup: CatalogEntryOut | None = None
+
+
+class SuggestedRepertoireOut(BaseModel):
+    """Response payload for GET /api/openings/suggestion."""
+
+    rating_band: str
+    preferred_style: str
+    theory_tolerance: str
+    slots: list[RepertoireSlotOut]
+
+
+class PrimerTrapOut(BaseModel):
+    """Verified trap line inside an AI-drafted catalog primer."""
+
+    name: str
+    moves: list[str]
+    explanation: str
+
+
+class CatalogPrimerOut(BaseModel):
+    """Primer payload stored on a catalog family."""
+
+    status: str
+    primer_status: str
+    reviewed: bool
+    cached: bool
+    message: str | None = None
+    provider: str | None = None
+    model: str | None = None
+    ideas: list[str] = Field(default_factory=list)
+    plans: list[str] = Field(default_factory=list)
+    structures: list[str] = Field(default_factory=list)
+    mistakes: list[str] = Field(default_factory=list)
+    traps: list[PrimerTrapOut] = Field(default_factory=list)
+
+
+class CatalogGameSummaryOut(BaseModel):
+    """Compact game row belonging to an opening catalog family."""
+
+    id: int
+    played_at: datetime | None = None
+    my_color: str | None = None
+    opponent_username: str | None = None
+    result: str | None = None
+    accuracy_me: float | None = None
+    opening_name: str | None = None
+    analysis_status: str
+
+
+class CatalogFamilyStatsOut(BaseModel):
+    """Aggregated game record split by played vs faced for one family."""
+
+    total_games: int
+    played_games: int
+    faced_games: int
+    wins: int
+    draws: int
+    losses: int
+    score_pct: float
+    analyzed_games: int
+    error_rate_pct: float | None = None
+
+
+class CatalogDetailOut(BaseModel):
+    """Full catalog entry payload for GET /api/openings/catalog/{family_id}."""
+
+    entry: CatalogEntryOut
+    stats: CatalogFamilyStatsOut
+    games: list[CatalogGameSummaryOut]
+    courses: list[OpeningCourseOut]
+    primer: CatalogPrimerOut
+
+
+class CatalogTreeNodeOut(BaseModel):
+    """Single node inside the variation trie."""
+
+    id: str
+    ply: int
+    san: str
+    uci: str
+    fen: str
+    moves: list[str]
+    eco_code: str | None = None
+    eco_name: str | None = None
+    line_count: int
+    children: list["CatalogTreeNodeOut"] = Field(default_factory=list)
+
+
+class CatalogTreeOut(BaseModel):
+    """Variation tree payload for GET /api/openings/catalog/{family_id}/tree."""
+
+    family_id: str
+    name: str
+    chooser: str
+    starting_fen: str
+    total_nodes: int
+    total_lines: int
+    roots: list[CatalogTreeNodeOut]
 
 
 class OpeningProgressItemOut(BaseModel):

@@ -17,6 +17,7 @@ from app.core.security import InMemoryRateLimiter, verify_bearer_token
 from app.db.session import get_engine, get_session_factory
 from app.engine.stockfish import shutdown_stockfish_evaluator
 from app.explain.queue import get_explanation_worker
+from app.openings.catalog import ensure_catalog_built
 from app.openings.eco import ensure_eco_loaded
 
 logger = logging.getLogger(__name__)
@@ -41,8 +42,11 @@ def create_app() -> FastAPI:
                 loaded_eco = ensure_eco_loaded(db)
                 if loaded_eco > 0:
                     logger.info("Auto-loaded ECO positions", extra={"count": loaded_eco})
+                built_catalog = ensure_catalog_built(db)
+                if built_catalog > 0:
+                    logger.info("Auto-built openings catalog", extra={"families": built_catalog})
         except SQLAlchemyError:
-            logger.debug("Skipping ECO auto-load (database not migrated yet)")
+            logger.debug("Skipping ECO/catalog auto-load (database not migrated yet)")
         worker = get_analysis_worker() if engine_mode == "native" else None
         explain_worker = get_explanation_worker()
         if worker is not None:
