@@ -2,6 +2,7 @@ import { Chessboard, type Arrow, type PieceDropHandlerArgs } from "react-chessbo
 import { ACTIVE_PIECE_SET } from "./PieceSet";
 
 interface ChessBoardViewProps {
+  id?: string;
   fen: string;
   orientation: "white" | "black";
   lastMoveUci: string | null;
@@ -12,6 +13,7 @@ interface ChessBoardViewProps {
 }
 
 export function ChessBoardView({
+  id = "review-board",
   fen,
   orientation,
   lastMoveUci,
@@ -40,7 +42,7 @@ export function ChessBoardView({
   return (
     <Chessboard
       options={{
-        id: "review-board",
+        id,
         pieces: ACTIVE_PIECE_SET.pieces,
         position: fen,
         boardOrientation: orientation,

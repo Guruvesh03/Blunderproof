@@ -444,7 +444,31 @@
 
 .coachActions {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: flex-start;
+}
+
+.findMoveBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.findFeedback {
+  font-size: var(--text-12);
+  color: var(--ink);
+  border-left: 2px solid var(--accent);
+  padding-left: var(--space-2);
+}
+
+.findSolvedNote {
+  font-size: var(--text-12);
+  color: var(--cls-best);
 }
 
 .askForm {

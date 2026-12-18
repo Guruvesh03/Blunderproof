@@ -53,6 +53,7 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "recent_games_limit": 25,
         "time_class": "blitz",
         "my_rating_label": "",
+        "drill_time_seconds": 10,
     }
 
     updated = client.put(
@@ -62,6 +63,7 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
             "recent_games_limit": 15,
             "time_class": "rapid",
             "my_rating_label": "Rapid 1600",
+            "drill_time_seconds": 15,
         },
     )
     assert updated.status_code == 200
@@ -70,6 +72,7 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "recent_games_limit": 15,
         "time_class": "rapid",
         "my_rating_label": "Rapid 1600",
+        "drill_time_seconds": 15,
     }
 
     fetched_again = client.get("/api/settings")

@@ -23,6 +23,7 @@ def get_user_settings(
         recent_games_limit=current.recent_games_limit,
         time_class=current.time_class,
         my_rating_label=current.my_rating_label,
+        drill_time_seconds=current.drill_time_seconds,
     )
 
 
@@ -40,10 +41,12 @@ def put_user_settings(
         recent_games_limit=payload.recent_games_limit,
         time_class=payload.time_class,
         my_rating_label=payload.my_rating_label,
+        drill_time_seconds=payload.drill_time_seconds,
     )
     return SettingsOut(
         username=updated.username,
         recent_games_limit=updated.recent_games_limit,
         time_class=updated.time_class,
         my_rating_label=updated.my_rating_label,
+        drill_time_seconds=updated.drill_time_seconds,
     )

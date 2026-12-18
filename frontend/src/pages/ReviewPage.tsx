@@ -171,6 +171,11 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [exploreLoading, setExploreLoading] = useState(false);
   const [exploreError, setExploreError] = useState<string | null>(null);
 
+  // Find the move ("hidden answer") state on mistakes
+  const [findMoveMode, setFindMoveMode] = useState(false);
+  const [revealedPlies, setRevealedPlies] = useState<Record<number, boolean>>({});
+  const [findAttemptNote, setFindAttemptNote] = useState<Record<number, string>>({});
+
   // LLM coach notes & Ask state
   const [llmUsage, setLlmUsage] = useState<LlmUsageResponse | null>(null);
   const [coachOverrides, setCoachOverrides] = useState<Record<number, ExplainMoveResponse>>({});
@@ -221,6 +226,9 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     plyInitKeyRef.current = null;
     setSelectedPly(0);
     setExploreMode(false);
+    setFindMoveMode(false);
+    setRevealedPlies({});
+    setFindAttemptNote({});
     setCoachOverrides({});
     setAskAnswer(null);
     setAskError(null);
@@ -376,6 +384,52 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     setExploreError(null);
   }
 
+  function handleFindMoveDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean {
+    if (!selectedMove || !targetSquare || sourceSquare === targetSquare) {
+      return false;
+    }
+    try {
+      const board = new Chess(selectedMove.fen_before);
+      const moved = board.move({
+        from: sourceSquare,
+        to: targetSquare,
+        promotion: "q",
+      });
+      if (!moved) return false;
+      const uci = `${moved.from}${moved.to}${moved.promotion ?? ""}`;
+      if (selectedMove.best_uci && uci === selectedMove.best_uci) {
+        setFindAttemptNote((prev) => ({
+          ...prev,
+          [selectedMove.ply]: `Matched Stockfish top choice (${moved.san}).`,
+        }));
+        setRevealedPlies((prev) => ({ ...prev, [selectedMove.ply]: true }));
+      } else if (uci === selectedMove.uci) {
+        setFindAttemptNote((prev) => ({
+          ...prev,
+          [selectedMove.ply]: `${moved.san} was played in the game. Try another move or reveal.`,
+        }));
+      } else {
+        setFindAttemptNote((prev) => ({
+          ...prev,
+          [selectedMove.ply]: `Tried ${moved.san}. Keep looking or reveal Stockfish's preference.`,
+        }));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function activateFindMoveForPly(ply: number) {
+    if (exploreMode) exitExploreMode();
+    setFindMoveMode(true);
+    setRevealedPlies((prev) => {
+      const next = { ...prev };
+      delete next[ply];
+      return next;
+    });
+  }
+
   function handleExploreDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean {
     if (!exploreMode || !targetSquare || sourceSquare === targetSquare) {
       return false;
@@ -455,15 +509,42 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     );
   }
 
+  const isAnalyzed = game.analysis_status === "done";
+  const isBusy = game.analysis_status === "queued" || game.analysis_status === "running";
+
+  const isMyMistake = Boolean(
+    isAnalyzed &&
+      selectedMove &&
+      (!game.my_color || selectedMove.color === game.my_color) &&
+      (selectedMove.classification === "mistake" ||
+        selectedMove.classification === "blunder" ||
+        selectedMove.missed_win)
+  );
+  const hiddenForFindMove = Boolean(
+    !exploreMode && findMoveMode && isMyMistake && selectedMove && !revealedPlies[selectedMove.ply]
+  );
+
   const orientation: "white" | "black" = flipped ? "black" : "white";
-  const displayFen = exploreMode ? exploreFen : gameFen;
-  const lastMoveUci = exploreMode ? exploreLastMoveUci : selectedMove ? selectedMove.uci : null;
+  const prevMove = selectedPly >= 2 ? (moves[selectedPly - 2] ?? null) : null;
+  const displayFen = exploreMode
+    ? exploreFen
+    : hiddenForFindMove && selectedMove
+      ? selectedMove.fen_before
+      : gameFen;
+  const lastMoveUci = exploreMode
+    ? exploreLastMoveUci
+    : hiddenForFindMove
+      ? prevMove?.uci ?? null
+      : selectedMove
+        ? selectedMove.uci
+        : null;
 
   const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
   const exploreTopLine = exploreEval?.lines?.[0] ?? null;
 
   const showBestArrow =
     !exploreMode &&
+    !hiddenForFindMove &&
     Boolean(
       selectedMove &&
         isInaccuracyOrWorse(selectedMove.classification) &&
@@ -487,17 +568,21 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     ? exploreTopLine
       ? cpToWhiteWinPct(exploreTopLine.cp, exploreTopLine.mate, exploreFen)
       : 50
-    : selectedMove
-      ? whiteWinPctAfterMove(selectedMove)
-      : 50;
+    : hiddenForFindMove && selectedMove
+      ? cpToWhiteWinPct(selectedMove.eval_before_cp, selectedMove.mate_before, selectedMove.fen_before)
+      : selectedMove
+        ? whiteWinPctAfterMove(selectedMove)
+        : 50;
 
   const evalLabel = exploreMode
     ? exploreTopLine
       ? formatEvalWhite(exploreTopLine.cp, exploreTopLine.mate)
       : "..."
-    : selectedMove
-      ? formatEvalWhite(selectedMove.eval_after_cp, selectedMove.mate_after)
-      : "0.00";
+    : hiddenForFindMove && selectedMove
+      ? formatEvalWhite(selectedMove.eval_before_cp, selectedMove.mate_before)
+      : selectedMove
+        ? formatEvalWhite(selectedMove.eval_after_cp, selectedMove.mate_after)
+        : "0.00";
 
   const moveRows: Array<{ moveNum: number; white?: MoveRecord; black?: MoveRecord }> = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -507,9 +592,6 @@ export function ReviewPage({ theme }: ReviewPageProps) {
       black: moves[i + 1],
     });
   }
-
-  const isAnalyzed = game.analysis_status === "done";
-  const isBusy = game.analysis_status === "queued" || game.analysis_status === "running";
 
   const topLines = selectedMove ? parseTopEvalLines(selectedMove.best_line_json) : [];
   const pvSan =
@@ -575,6 +657,17 @@ export function ReviewPage({ theme }: ReviewPageProps) {
           )}
           <button
             type="button"
+            className={findMoveMode ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+            disabled={!isAnalyzed}
+            onClick={() => {
+              if (exploreMode) exitExploreMode();
+              setFindMoveMode((v) => !v);
+            }}
+          >
+            Find the move
+          </button>
+          <button
+            type="button"
             className={exploreMode ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
             onClick={exploreMode ? exitExploreMode : enterExploreMode}
           >
@@ -629,8 +722,8 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 lastMoveUci={lastMoveUci}
                 bestMoveArrowUci={bestMoveArrowUci}
                 accentColor={accentHex}
-                allowDragging={exploreMode}
-                onPieceDrop={handleExploreDrop}
+                allowDragging={exploreMode || hiddenForFindMove}
+                onPieceDrop={exploreMode ? handleExploreDrop : handleFindMoveDrop}
               />
             </div>
           </div>
@@ -814,8 +907,12 @@ export function ReviewPage({ theme }: ReviewPageProps) {
 
           <div className={`panel ${styles.explainPanel}`}>
             <div className={styles.explainTop}>
-              <h2 className={styles.moveHeading}>{moveTitle}</h2>
-              {!exploreMode && (
+              <h2 className={styles.moveHeading}>
+                {hiddenForFindMove && selectedMove
+                  ? `Before ${moveTitle}`
+                  : moveTitle}
+              </h2>
+              {!exploreMode && !hiddenForFindMove && (
                 <div className={styles.tagRow}>
                   {selectedMove?.classification && (
                     <span className={styles.clsTag}>
@@ -905,8 +1002,38 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 Select a move from the table or step forward with the arrow keys to inspect
                 evaluations and engine alternatives.
               </p>
+            ) : hiddenForFindMove ? (
+              <div className={styles.findMoveBox}>
+                <span className="section-label">Find a better move</span>
+                <p className={styles.explainBody}>
+                  The best move and explanation for {selectedMove.color} on move{" "}
+                  {Math.ceil(selectedMove.ply / 2)} are hidden. Drag a piece from the position
+                  before your move or reveal the engine note.
+                </p>
+                {findAttemptNote[selectedMove.ply] && (
+                  <p className={`mono ${styles.findFeedback}`}>
+                    {findAttemptNote[selectedMove.ply]}
+                  </p>
+                )}
+                <div className={styles.coachActions}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      setRevealedPlies((prev) => ({ ...prev, [selectedMove.ply]: true }))
+                    }
+                  >
+                    Reveal solution
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className={styles.explainDetails}>
+                {findAttemptNote[selectedMove.ply] && (
+                  <p className={`mono ${styles.findSolvedNote}`}>
+                    {findAttemptNote[selectedMove.ply]}
+                  </p>
+                )}
                 {(blunderLabel || selectedFacts.time_pressure) && (
                   <div className={styles.taxonomyRow}>
                     {blunderLabel && (
@@ -973,16 +1100,27 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                         </div>
                       )}
 
-                      {llmUsage?.configured && (
+                      {(llmUsage?.configured || isMyMistake) && (
                         <div className={styles.coachActions}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={explainingDeep}
-                            onClick={handleGoDeeper}
-                          >
-                            {explainingDeep ? "Thinking..." : "Go deeper"}
-                          </button>
+                          {llmUsage?.configured && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={explainingDeep}
+                              onClick={handleGoDeeper}
+                            >
+                              {explainingDeep ? "Thinking..." : "Go deeper"}
+                            </button>
+                          )}
+                          {isMyMistake && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => activateFindMoveForPly(selectedMove.ply)}
+                            >
+                              Find a better move
+                            </button>
+                          )}
                         </div>
                       )}
                     </>

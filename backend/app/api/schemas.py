@@ -19,6 +19,7 @@ class SettingsOut(BaseModel):
     recent_games_limit: int
     time_class: str
     my_rating_label: str
+    drill_time_seconds: int = 10
 
 
 class SettingsUpdate(BaseModel):
@@ -28,6 +29,7 @@ class SettingsUpdate(BaseModel):
     recent_games_limit: int | None = Field(default=None, ge=1, le=200)
     time_class: str | None = None
     my_rating_label: str | None = None
+    drill_time_seconds: int | None = Field(default=None, ge=0, le=300)
 
 
 class SyncRequest(BaseModel):
@@ -516,3 +518,91 @@ class FocusOut(BaseModel):
     secondary: FocusSecondaryOut | None
     evidence: list[FocusEvidenceOut]
     coach_paragraph: str | None
+
+
+class DrillGenerateOut(BaseModel):
+    """Summary returned by POST /api/drills/generate."""
+
+    created: int
+    skipped_duplicates: int
+    total_drills: int
+
+
+class DrillCategoryCountOut(BaseModel):
+    """Available drill category counts for filter chips."""
+
+    category: str
+    total: int
+    due: int
+
+
+class DrillOut(BaseModel):
+    """Serialized drill prompt without leaking the solution."""
+
+    id: int
+    game_id: int
+    ply: int
+    move_number: int
+    fen: str
+    side_to_move: str
+    category: str
+    box: int
+    due_at: str
+    attempts: int
+    successes: int
+    last_result: str | None
+    last_time_ms: int | None
+    opening_name: str | None
+    opponent_username: str | None
+    played_at: str | None
+    played_san: str | None
+    previous_move_uci: str | None
+    previous_move_san: str | None
+
+
+class DrillNextOut(BaseModel):
+    """Response payload for GET /api/drills/next."""
+
+    drill: DrillOut | None
+    due_count: int
+    new_count: int
+    total_count: int
+    total_all_count: int
+    next_due_at: str | None
+    categories: list[DrillCategoryCountOut]
+
+
+class DrillAnswerRequest(BaseModel):
+    """Submitted candidate move and elapsed time for a drill."""
+
+    move_uci: str = Field(..., min_length=4, max_length=5)
+    time_ms: int = Field(..., ge=0)
+    time_limit_ms: int | None = Field(default=None, ge=0)
+
+
+class DrillAnswerOut(BaseModel):
+    """Grading verdict, best line, Leitner update, and original explanation."""
+
+    drill_id: int
+    game_id: int
+    ply: int
+    move_number: int
+    accepted: bool
+    within_time: bool
+    verdict: str
+    played_uci: str
+    played_san: str
+    played_in_game_san: str | None
+    best_uci: str | None
+    best_san: str | None
+    best_line: list[str]
+    win_pct_loss: float
+    played_win_pct: float
+    best_win_pct: float
+    new_box: int
+    interval_days: int
+    next_due_at: str
+    time_ms: int
+    category: str
+    template_text: str | None
+    coach_explanation: MoveCoachOut | None

@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.settings_store import read_runtime_settings
 from app.db.session import get_session_factory, run_migrations
+from app.drills.service import generate_drills
 from app.engine.stockfish import StockfishError, StockfishEvaluator
 from app.fetcher.chesscom import ChessComError, ChessComFetcher
 from app.fetcher.ingest import ingest_pgn
@@ -77,6 +78,11 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         required=True,
         help="Database ID of game to reclassify",
+    )
+
+    sub.add_parser(
+        "generate-drills",
+        help="Generate deduplicated drills from analyzed mistakes, blunders, and missed wins",
     )
 
     return parser
@@ -265,6 +271,12 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 1
+        return 0
+
+    if args.command == "generate-drills":
+        with get_session_factory()() as db:
+            summary = generate_drills(db)
+        print(json.dumps(summary, indent=2))
         return 0
 
     return 1

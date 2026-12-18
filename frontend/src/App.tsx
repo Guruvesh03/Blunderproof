@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
+import { DrillsPage } from "./pages/DrillsPage";
 import { GamesPage } from "./pages/GamesPage";
 import { PatternsPage } from "./pages/PatternsPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
@@ -29,16 +30,7 @@ export function App() {
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<ReviewPage theme={theme} />} />
           <Route path="/patterns" element={<PatternsPage />} />
-          <Route
-            path="/drills"
-            element={
-              <PlaceholderPage
-                title="Drills"
-                phaseNote="Scheduled for Phase 8"
-                description="Timed tactical drills built from your own mistakes and blunders will be added in Phase 8. Review analyzed games in the meantime."
-              />
-            }
-          />
+          <Route path="/drills" element={<DrillsPage theme={theme} />} />
           <Route
             path="/openings"
             element={

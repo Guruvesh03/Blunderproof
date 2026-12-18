@@ -17,6 +17,7 @@ class RuntimeSettings:
     recent_games_limit: int
     time_class: str
     my_rating_label: str
+    drill_time_seconds: int
 
 
 def _get_kv_map(db: Session) -> dict[str, str]:
@@ -39,11 +40,18 @@ def read_runtime_settings(db: Session, env_settings: Settings) -> RuntimeSetting
     time_class = kv.get("time_class", "blitz").strip() or "blitz"
     my_rating_label = kv.get("my_rating_label", "").strip()
 
+    raw_drill_time = kv.get("drill_time_seconds")
+    if raw_drill_time is not None and raw_drill_time.isdigit() and int(raw_drill_time) >= 0:
+        drill_time_seconds = int(raw_drill_time)
+    else:
+        drill_time_seconds = 10
+
     return RuntimeSettings(
         username=username,
         recent_games_limit=limit,
         time_class=time_class,
         my_rating_label=my_rating_label,
+        drill_time_seconds=drill_time_seconds,
     )
 
 
@@ -64,6 +72,7 @@ def update_runtime_settings(
     recent_games_limit: int | None = None,
     time_class: str | None = None,
     my_rating_label: str | None = None,
+    drill_time_seconds: int | None = None,
 ) -> RuntimeSettings:
     """Persist provided settings fields to the database and return the full view."""
     if username is not None:
@@ -74,6 +83,8 @@ def update_runtime_settings(
         upsert_setting(db, "time_class", time_class.strip().lower() or "blitz")
     if my_rating_label is not None:
         upsert_setting(db, "my_rating_label", my_rating_label.strip())
+    if drill_time_seconds is not None:
+        upsert_setting(db, "drill_time_seconds", str(max(0, int(drill_time_seconds))))
 
     db.commit()
     return read_runtime_settings(db, env_settings)

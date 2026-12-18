@@ -13,6 +13,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [recentLimit, setRecentLimit] = useState(25);
   const [timeClass, setTimeClass] = useState("blitz");
   const [ratingLabel, setRatingLabel] = useState("");
+  const [drillTimeSeconds, setDrillTimeSeconds] = useState(10);
   const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,6 +29,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         setRecentLimit(data.recent_games_limit);
         setTimeClass(data.time_class);
         setRatingLabel(data.my_rating_label);
+        setDrillTimeSeconds(data.drill_time_seconds ?? 10);
         if (llmData) setUsage(llmData);
       })
       .catch((err) => {
@@ -53,11 +55,13 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         recent_games_limit: Number(recentLimit),
         time_class: timeClass,
         my_rating_label: ratingLabel.trim(),
+        drill_time_seconds: Math.max(0, Number(drillTimeSeconds) || 0),
       });
       setUsername(updated.username);
       setRecentLimit(updated.recent_games_limit);
       setTimeClass(updated.time_class);
       setRatingLabel(updated.my_rating_label);
+      setDrillTimeSeconds(updated.drill_time_seconds);
       setNotice("Settings saved.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to save settings.");
@@ -133,18 +137,36 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             </div>
           </div>
 
-          <div className={styles.field}>
-            <label htmlFor="rating-label" className={styles.label}>
-              My rating label
-            </label>
-            <input
-              id="rating-label"
-              type="text"
-              className="input"
-              value={ratingLabel}
-              onChange={(e) => setRatingLabel(e.target.value)}
-              placeholder="e.g. Blitz 1450"
-            />
+          <div className={styles.row}>
+            <div className={styles.field}>
+              <label htmlFor="rating-label" className={styles.label}>
+                My rating label
+              </label>
+              <input
+                id="rating-label"
+                type="text"
+                className="input"
+                value={ratingLabel}
+                onChange={(e) => setRatingLabel(e.target.value)}
+                placeholder="e.g. Blitz 1450"
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="drill-time-seconds" className={styles.label}>
+                Drill time limit (seconds)
+              </label>
+              <input
+                id="drill-time-seconds"
+                type="number"
+                min={0}
+                max={300}
+                className="input mono"
+                value={drillTimeSeconds}
+                onChange={(e) => setDrillTimeSeconds(Math.max(0, Number(e.target.value) || 0))}
+              />
+              <span className={styles.hint}>Default 10s. Set to 0 for untimed drills.</span>
+            </div>
           </div>
 
           <div className={styles.field}>

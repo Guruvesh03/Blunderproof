@@ -1,0 +1,425 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.queueLine {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.noticeLine {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+  border-left: 2px solid var(--accent);
+  padding-left: var(--space-3);
+}
+
+.errorText {
+  font-size: var(--text-13);
+  color: var(--cls-blunder);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.filterToggle {
+  padding: 5px 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  transition: color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
+}
+
+.filterToggle:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.filterToggleActive {
+  color: var(--ink);
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+}
+
+.emptyCard,
+.summaryCard {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 680px;
+}
+
+.summaryHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.summaryMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.metricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metricNumber {
+  font-family: var(--font-display);
+  font-size: var(--text-30);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.missedSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.missedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.missedRow {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-13);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.boardColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 600px;
+}
+
+.promptStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+}
+
+.turnInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.colorSquareWhite,
+.colorSquareBlack {
+  width: 11px;
+  height: 11px;
+  border-radius: 1px;
+  border: 1px solid var(--line-strong);
+  display: inline-block;
+}
+
+.colorSquareWhite {
+  background-color: #ebe3d3;
+}
+
+.colorSquareBlack {
+  background-color: #2c251f;
+}
+
+.turnLabel {
+  font-size: var(--text-13);
+  font-weight: 500;
+}
+
+.catLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.timerWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.timerTrack {
+  flex: 1;
+  height: 3px;
+  background-color: var(--line);
+  overflow: hidden;
+}
+
+.timerFill {
+  height: 100%;
+  background-color: var(--accent);
+  transition: width 60ms linear;
+}
+
+.timerFillOver {
+  background-color: var(--cls-mistake);
+}
+
+.timerText {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  min-width: 96px;
+  text-align: right;
+}
+
+.timerTextOver {
+  font-size: var(--text-12);
+  color: var(--cls-mistake);
+  min-width: 132px;
+  text-align: right;
+}
+
+.boardFrame {
+  width: 100%;
+}
+
+.gameMetaFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.checklistCard,
+.solveCard,
+.resultCard {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.checklist {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.bodyText {
+  font-size: var(--text-15);
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.verdictRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.verdictTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verdictDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.verdictHeading {
+  font-family: var(--font-display);
+  font-size: var(--text-17);
+  font-weight: 500;
+}
+
+.answerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.answerMove {
+  font-size: var(--text-15);
+  margin-top: 2px;
+}
+
+.replayBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.replayHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.replayControls {
+  display: flex;
+  gap: 4px;
+}
+
+.lineMoves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lineMoveBtn {
+  padding: 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+  color: var(--ink);
+}
+
+.lineMoveBtn:hover {
+  background-color: var(--surface);
+}
+
+.lineMoveBtnActive {
+  border-color: var(--accent);
+  background-color: var(--surface);
+  color: var(--accent);
+}
+
+.originBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coachBox {
+  padding: var(--space-3);
+  border-left: 2px solid var(--accent);
+  background-color: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.coachText {
+  font-size: var(--text-13);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.coachLesson {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.resultActions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.muted {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .boardColumn {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .summaryMetrics,
+  .answerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

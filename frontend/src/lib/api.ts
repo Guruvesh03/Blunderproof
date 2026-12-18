@@ -8,6 +8,7 @@ export interface UserSettings {
   recent_games_limit: number;
   time_class: string;
   my_rating_label: string;
+  drill_time_seconds: number;
 }
 
 export interface SettingsUpdate {
@@ -15,6 +16,7 @@ export interface SettingsUpdate {
   recent_games_limit?: number;
   time_class?: string;
   my_rating_label?: string;
+  drill_time_seconds?: number;
 }
 
 export interface IngestResponse {
@@ -539,4 +541,101 @@ export const api = {
   getLlmUsage(): Promise<LlmUsageResponse> {
     return request<LlmUsageResponse>("/llm/usage");
   },
+
+  generateDrills(): Promise<DrillGenerateResponse> {
+    return request<DrillGenerateResponse>("/drills/generate", {
+      method: "POST",
+    });
+  },
+
+  getNextDrill(category?: string | null, excludeIds: number[] = []): Promise<DrillNextResponse> {
+    const params = new URLSearchParams();
+    if (category) params.set("category", category);
+    if (excludeIds.length > 0) params.set("exclude", excludeIds.join(","));
+    const qs = params.toString();
+    return request<DrillNextResponse>(`/drills/next${qs ? `?${qs}` : ""}`);
+  },
+
+  answerDrill(drillId: number, payload: DrillAnswerRequest): Promise<DrillAnswerResponse> {
+    return request<DrillAnswerResponse>(`/drills/${drillId}/answer`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
 };
+
+export interface DrillGenerateResponse {
+  created: number;
+  skipped_duplicates: number;
+  total_drills: number;
+}
+
+export interface DrillCategoryCount {
+  category: string;
+  total: number;
+  due: number;
+}
+
+export interface DrillRecord {
+  id: number;
+  game_id: number;
+  ply: number;
+  move_number: number;
+  fen: string;
+  side_to_move: "white" | "black";
+  category: string;
+  box: number;
+  due_at: string;
+  attempts: number;
+  successes: number;
+  last_result: string | null;
+  last_time_ms: number | null;
+  opening_name: string | null;
+  opponent_username: string | null;
+  played_at: string | null;
+  played_san: string | null;
+  previous_move_uci: string | null;
+  previous_move_san: string | null;
+}
+
+export interface DrillNextResponse {
+  drill: DrillRecord | null;
+  due_count: number;
+  new_count: number;
+  total_count: number;
+  total_all_count: number;
+  next_due_at: string | null;
+  categories: DrillCategoryCount[];
+}
+
+export interface DrillAnswerRequest {
+  move_uci: string;
+  time_ms: number;
+  time_limit_ms?: number;
+}
+
+export interface DrillAnswerResponse {
+  drill_id: number;
+  game_id: number;
+  ply: number;
+  move_number: number;
+  accepted: boolean;
+  within_time: boolean;
+  verdict: "correct" | "slow" | "wrong";
+  played_uci: string;
+  played_san: string;
+  played_in_game_san: string | null;
+  best_uci: string | null;
+  best_san: string | null;
+  best_line: string[];
+  win_pct_loss: number;
+  played_win_pct: number;
+  best_win_pct: number;
+  new_box: number;
+  interval_days: number;
+  next_due_at: string;
+  time_ms: number;
+  category: string;
+  template_text: string | null;
+  coach_explanation: MoveCoachNote | null;
+}
