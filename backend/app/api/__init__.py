@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api import analysis, drills, explain, games, health, settings, stats, sync
+from app.api import analysis, drills, explain, games, health, openings, settings, stats, sync
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
@@ -13,3 +13,4 @@ api_router.include_router(analysis.router)
 api_router.include_router(stats.router)
 api_router.include_router(explain.router)
 api_router.include_router(drills.router)
+api_router.include_router(openings.router)

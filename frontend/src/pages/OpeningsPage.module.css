@@ -1,0 +1,435 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tabs,
+.subTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab,
+.subTab {
+  padding: 8px 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: var(--text-13);
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study);
+}
+
+.tab:hover,
+.subTab:hover {
+  color: var(--ink);
+}
+
+.tabActive,
+.subTabActive {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.flow,
+.courseDetail,
+.overviewFlow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.emptyCard {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+.readingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--accent);
+}
+
+.readingLines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.readingSentence {
+  font-size: var(--text-15);
+  color: var(--ink);
+}
+
+.reportSection,
+.courseGroup {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionHeader h2 {
+  margin-top: 2px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-13);
+}
+
+.table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.table td {
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.numCol {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ecoCode {
+  color: var(--ink-muted);
+  font-size: var(--text-12);
+  margin-right: var(--space-2);
+}
+
+.familyName {
+  font-weight: 500;
+}
+
+.repliesCell {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.linkBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--text-12);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linkBtn:hover {
+  color: var(--ink);
+}
+
+.courseList,
+.variationsList {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.courseRow,
+.variationRow {
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.courseRowTop,
+.variationTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.courseTitleLine,
+.courseHeadlineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.courseTitleBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-22);
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+}
+
+.courseTitleBtn:hover {
+  color: var(--accent);
+}
+
+.unreviewedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.unreviewedDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--ink-faint);
+}
+
+.courseMeta {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.capText {
+  text-transform: capitalize;
+}
+
+.courseSummary,
+.leadText {
+  font-size: var(--text-15);
+  color: var(--ink-muted);
+  line-height: 1.6;
+  max-width: 780px;
+}
+
+.courseHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.backLink {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+.backLink:hover {
+  color: var(--ink);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.listSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.plainList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-15);
+  line-height: 1.55;
+}
+
+.structuresList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.structureRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.boardWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.boardColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 580px;
+}
+
+.boardFrame {
+  width: 100%;
+}
+
+.transportBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.transportBtns {
+  display: flex;
+  gap: 4px;
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.studyPanel {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.moveChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.moveChip {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+  color: var(--ink);
+}
+
+.moveChip:hover {
+  border-color: var(--line-strong);
+}
+
+.moveChipActive {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+  color: var(--accent);
+}
+
+.noteBox {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lineText {
+  font-size: var(--text-13);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.variationActions,
+.modeToggleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.drillHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bodyText {
+  font-size: var(--text-15);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.muted {
+  font-size: var(--text-13);
+  color: var(--ink-muted);
+}
+
+.errorText {
+  font-size: var(--text-13);
+  color: var(--cls-blunder);
+}
+
+@media (max-width: 1100px) {
+  .boardWorkspace,
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .boardColumn {
+    max-width: 520px;
+  }
+}

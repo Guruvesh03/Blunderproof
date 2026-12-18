@@ -562,7 +562,152 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+
+  getOpeningsReport(): Promise<OpeningsReportResponse> {
+    return request<OpeningsReportResponse>("/stats/openings");
+  },
+
+  getOpeningCourses(drafts = false): Promise<OpeningCourseSummary[]> {
+    return request<OpeningCourseSummary[]>(`/openings/courses${drafts ? "?drafts=1" : ""}`);
+  },
+
+  getOpeningCourse(courseId: string): Promise<OpeningCourseDetail> {
+    return request<OpeningCourseDetail>(`/openings/courses/${encodeURIComponent(courseId)}`);
+  },
+
+  getOpeningProgress(): Promise<OpeningProgressItem[]> {
+    return request<OpeningProgressItem[]>("/openings/progress");
+  },
+
+  submitOpeningProgress(
+    lineId: string,
+    correct: boolean
+  ): Promise<OpeningProgressUpdateResponse> {
+    return request<OpeningProgressUpdateResponse>("/openings/progress", {
+      method: "POST",
+      body: JSON.stringify({ line_id: lineId, correct }),
+    });
+  },
 };
+
+export interface OpeningBookDeparture {
+  ply: number;
+  move_san: string;
+  label: string;
+  count: number;
+}
+
+export interface OpeningOpponentReply {
+  ply: number;
+  san: string;
+  label: string;
+  count: number;
+}
+
+export interface OpeningReportRow {
+  side: "white" | "black";
+  family: string;
+  eco: string | null;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_pct: number;
+  analyzed_games: number;
+  avg_accuracy: number | null;
+  avg_eval_ply20_cp: number | null;
+  common_leave_book: OpeningBookDeparture | null;
+  opponent_replies: OpeningOpponentReply[];
+  matching_course_id: string | null;
+}
+
+export interface OpeningsReportResponse {
+  total_games: number;
+  white: OpeningReportRow[];
+  black: OpeningReportRow[];
+  best_opening: OpeningReportRow | null;
+  worst_opening: OpeningReportRow | null;
+  summary_lines: string[];
+}
+
+export interface OpeningStructure {
+  name: string;
+  description: string;
+}
+
+export interface OpeningLineNote {
+  ply: number;
+  text: string;
+}
+
+export interface OpeningTrapSpec {
+  bait_ply: number;
+  sucker_ply: number;
+  refutation_moves: string[];
+}
+
+export interface OpeningLine {
+  id: string;
+  name: string;
+  kind: "main" | "variation" | "deviation" | "trap";
+  moves: string[];
+  notes: OpeningLineNote[];
+  side_to_benefit: "white" | "black" | null;
+  trap: OpeningTrapSpec | null;
+}
+
+export interface OpeningValidationReport {
+  valid: boolean;
+  checked_lines: number;
+  errors: string[];
+  checked_at: string | null;
+}
+
+export interface OpeningCourseSummary {
+  id: string;
+  title: string;
+  side: "white" | "black";
+  eco: string[];
+  summary: string;
+  line_count: number;
+  trap_count: number;
+  reviewed: boolean;
+  validated: boolean;
+}
+
+export interface OpeningCourseDetail {
+  id: string;
+  title: string;
+  side: "white" | "black";
+  eco: string[];
+  summary: string;
+  ideas: string[];
+  plans: string[];
+  structures: OpeningStructure[];
+  mistakes_to_avoid: string[];
+  lines: OpeningLine[];
+  reviewed: boolean;
+  validated: boolean;
+  validation_report: OpeningValidationReport | null;
+}
+
+export interface OpeningProgressItem {
+  line_id: string;
+  due_at: string;
+  box: number;
+  attempts: number;
+  successes: number;
+}
+
+export interface OpeningProgressUpdateResponse {
+  line_id: string;
+  due_at: string;
+  box: number;
+  interval_days: number;
+  attempts: number;
+  successes: number;
+  verdict: string;
+}
 
 export interface DrillGenerateResponse {
   created: number;

@@ -10,6 +10,6 @@
 - [x] Phase 6: LLM gateway and detailed explanations
 - [x] Phase 7: Patterns dashboard and focus
 - [x] Phase 8: Drills (find the move, timed, spaced repetition)
-- [ ] Phase 9: Openings report and Academy
+- [x] Phase 9: Openings report and Academy
 - [ ] Phase 10: Opening content pipeline (generate + validate courses)
 - [ ] Phase 11: Free-tier deployment mode

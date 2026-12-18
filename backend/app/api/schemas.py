@@ -606,3 +606,155 @@ class DrillAnswerOut(BaseModel):
     category: str
     template_text: str | None
     coach_explanation: MoveCoachOut | None
+
+
+class OpeningBookDepartureOut(BaseModel):
+    """Most frequent ply and move where I exited book theory."""
+
+    ply: int
+    move_san: str
+    label: str
+    count: int
+
+
+class OpeningOpponentReplyOut(BaseModel):
+    """Frequent opponent response in an opening family."""
+
+    ply: int
+    san: str
+    label: str
+    count: int
+
+
+class OpeningReportRowOut(BaseModel):
+    """Single row in GET /api/stats/openings grouped by side and family."""
+
+    side: str
+    family: str
+    eco: str | None
+    games: int
+    wins: int
+    draws: int
+    losses: int
+    score_pct: float
+    analyzed_games: int
+    avg_accuracy: float | None
+    avg_eval_ply20_cp: float | None
+    common_leave_book: OpeningBookDepartureOut | None
+    opponent_replies: list[OpeningOpponentReplyOut]
+    matching_course_id: str | None
+
+
+class OpeningsReportOut(BaseModel):
+    """Response payload for GET /api/stats/openings."""
+
+    total_games: int
+    white: list[OpeningReportRowOut]
+    black: list[OpeningReportRowOut]
+    best_opening: OpeningReportRowOut | None
+    worst_opening: OpeningReportRowOut | None
+    summary_lines: list[str]
+
+
+class OpeningStructureOut(BaseModel):
+    """Pawn structure item in an Academy course."""
+
+    name: str
+    description: str
+
+
+class OpeningLineNoteOut(BaseModel):
+    """Move annotation in an Academy line."""
+
+    ply: int
+    text: str
+
+
+class OpeningTrapSpecOut(BaseModel):
+    """Bait, sucker move, and refutation sequence for a trap line."""
+
+    bait_ply: int
+    sucker_ply: int
+    refutation_moves: list[str]
+
+
+class OpeningLineOut(BaseModel):
+    """Detailed Academy line."""
+
+    id: str
+    name: str
+    kind: str
+    moves: list[str]
+    notes: list[OpeningLineNoteOut]
+    side_to_benefit: str | None = None
+    trap: OpeningTrapSpecOut | None = None
+
+
+class OpeningValidationReportOut(BaseModel):
+    """Course validation status report."""
+
+    valid: bool
+    checked_lines: int
+    errors: list[str]
+    checked_at: str | None = None
+
+
+class OpeningCourseSummaryOut(BaseModel):
+    """Summary card entry for GET /api/openings/courses."""
+
+    id: str
+    title: str
+    side: str
+    eco: list[str]
+    summary: str
+    line_count: int
+    trap_count: int
+    reviewed: bool
+    validated: bool
+
+
+class OpeningCourseOut(BaseModel):
+    """Full Academy course payload for GET /api/openings/courses/{id}."""
+
+    id: str
+    title: str
+    side: str
+    eco: list[str]
+    summary: str
+    ideas: list[str]
+    plans: list[str]
+    structures: list[OpeningStructureOut]
+    mistakes_to_avoid: list[str]
+    lines: list[OpeningLineOut]
+    reviewed: bool
+    validated: bool
+    validation_report: OpeningValidationReportOut | None = None
+
+
+class OpeningProgressItemOut(BaseModel):
+    """Stored spaced-repetition state for an opening line."""
+
+    line_id: str
+    due_at: str
+    box: int
+    attempts: int
+    successes: int
+
+
+class OpeningProgressRequest(BaseModel):
+    """Submit drill completion result for an opening line."""
+
+    line_id: str = Field(..., min_length=1)
+    correct: bool
+
+
+class OpeningProgressUpdateOut(BaseModel):
+    """Updated Leitner state returned by POST /api/openings/progress."""
+
+    line_id: str
+    due_at: str
+    box: int
+    interval_days: int
+    attempts: int
+    successes: int
+    verdict: str

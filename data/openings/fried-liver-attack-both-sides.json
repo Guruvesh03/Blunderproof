@@ -1,0 +1,82 @@
+{
+  "id": "fried-liver-attack-both-sides",
+  "title": "Fried Liver Attack: both sides",
+  "side": "black",
+  "eco": ["C57"],
+  "summary": "Understand both sides of 4. Ng5: how White punishes 5...Nxd5 with 6. Nxf7, and how Black neutralizes the attack cleanly with 5...Na5 or 5...b5.",
+  "ideas": [
+    "After 3...Nf6 4. Ng5 d5 5. exd5, Black must sacrifice the d5 pawn rather than retake automatically with the knight.",
+    "5...Na5 chases the c4 bishop away from f7 and gives Black long-term dark-square compensation.",
+    "If Black greedily plays 5...Nxd5, White sacrifices on f7 to drag Black's king into the center."
+  ],
+  "plans": [
+    "As Black: play 5...Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Be2 h6 and grab easy open lines for development.",
+    "As White: meet 5...Nxd5? immediately with 6. Nxf7 Kxf7 7. Qf3+ forcing the king to defend d5."
+  ],
+  "structures": [
+    {
+      "name": "Polerio Pawn Gambit (Black down a pawn, ahead in development)",
+      "description": "Black gives up a central pawn on c6/d5 in exchange for fast minor-piece activity and easy play against White's loose knight on g5."
+    }
+  ],
+  "mistakes_to_avoid": [
+    "Retaking 5...Nxd5?? without noticing 6. Nxf7!.",
+    "Leaving the king on e6 after 7. Qf3+ without reinforcing d5.",
+    "As White against 5...Na5, retreating passively to f1 instead of checking on b5."
+  ],
+  "lines": [
+    {
+      "id": "fried-liver-trap-nxf7",
+      "name": "Fried Liver Attack (White springs 6. Nxf7)",
+      "kind": "trap",
+      "side_to_benefit": "white",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "Nxd5", "Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3"],
+      "notes": [
+        { "ply": 7, "text": "Double attack against f7 forces Black's immediate tactical attention." },
+        { "ply": 9, "text": "Bait move: White captures d5, inviting Black's knight onto an exposed square." },
+        { "ply": 10, "text": "Sucker capture: 5...Nxd5 allows White to blow open f7 immediately." },
+        { "ply": 11, "text": "Refutation starts with 6. Nxf7, forking queen and rook to force Kxf7." },
+        { "ply": 13, "text": "Pin the d5 knight to the exposed king with check." },
+        { "ply": 15, "text": "Pile a third attacker onto d5 while Black's king stays stranded on e6." }
+      ],
+      "trap": {
+        "bait_ply": 9,
+        "sucker_ply": 10,
+        "refutation_moves": ["Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3"]
+      }
+    },
+    {
+      "id": "fried-liver-defense-polerio",
+      "name": "Polerio Defense: 5...Na5 (Avoid the Fried Liver)",
+      "kind": "main",
+      "side_to_benefit": "black",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "Na5", "Bb5+", "c6", "dxc6", "bxc6", "Be2", "h6", "Nf3", "e4"],
+      "notes": [
+        { "ply": 8, "text": "Block the c4 bishop's diagonal against f7 right away." },
+        { "ply": 10, "text": "Key defensive move: ignore the d5 pawn and harass the c4 bishop." },
+        { "ply": 12, "text": "Sacrifice a pawn cleanly to deflect White's bishop and open the b-file." },
+        { "ply": 16, "text": "Drive White's knight back from g5 before seizing space." },
+        { "ply": 18, "text": "Push ...e4 to kick the f3 knight and dominate the center." }
+      ]
+    },
+    {
+      "id": "fried-liver-defense-ulvestad",
+      "name": "Ulvestad Sideline: 5...b5",
+      "kind": "variation",
+      "side_to_benefit": "black",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "b5", "Bf1", "Nd4"],
+      "notes": [
+        { "ply": 10, "text": "Counterattack the bishop directly instead of recapturing on d5." },
+        { "ply": 12, "text": "Jump the knight onto d4 to challenge c2 and central squares." }
+      ]
+    }
+  ],
+  "reviewed": false,
+  "validated": true,
+  "validation_report": {
+    "valid": true,
+    "checked_lines": 3,
+    "errors": [],
+    "checked_at": "2026-12-18T15:30:00Z"
+  }
+}

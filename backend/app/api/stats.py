@@ -6,10 +6,16 @@ from sqlalchemy.orm import Session
 from app.analysis.clock import compute_clock_stats
 from app.analysis.patterns import compute_focus_recommendation, compute_patterns_stats
 from app.api.deps import get_app_settings, get_db, get_llm_gateway
-from app.api.schemas import ClockStatsOut, FocusOut, PatternsStatsOut
+from app.api.schemas import (
+    ClockStatsOut,
+    FocusOut,
+    OpeningsReportOut,
+    PatternsStatsOut,
+)
 from app.core.config import Settings
 from app.core.settings_store import read_runtime_settings
 from app.llm.client import LlmGateway
+from app.openings.report import compute_openings_report
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
@@ -59,3 +65,11 @@ def get_focus_recommendation(
         env_settings=env_settings,
     )
     return FocusOut.model_validate(data)
+
+
+@router.get("/openings", response_model=OpeningsReportOut)
+def get_openings_report(
+    db: Session = Depends(get_db),
+) -> OpeningsReportOut:
+    """Return repertoire report across all stored games grouped by opening family and side."""
+    return OpeningsReportOut.model_validate(compute_openings_report(db))

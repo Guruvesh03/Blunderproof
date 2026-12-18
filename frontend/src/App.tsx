@@ -4,8 +4,8 @@ import { AppShell } from "./components/AppShell";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
 import { DrillsPage } from "./pages/DrillsPage";
 import { GamesPage } from "./pages/GamesPage";
+import { OpeningsPage } from "./pages/OpeningsPage";
 import { PatternsPage } from "./pages/PatternsPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -31,16 +31,7 @@ export function App() {
           <Route path="/games/:id" element={<ReviewPage theme={theme} />} />
           <Route path="/patterns" element={<PatternsPage />} />
           <Route path="/drills" element={<DrillsPage theme={theme} />} />
-          <Route
-            path="/openings"
-            element={
-              <PlaceholderPage
-                title="Openings"
-                phaseNote="Scheduled for Phase 9"
-                description="Your repertoire report and opening academy courses will be implemented in Phase 9. Sync games from Chess.com or import PGNs to build your history."
-              />
-            }
-          />
+          <Route path="/openings" element={<OpeningsPage theme={theme} />} />
           <Route
             path="/settings"
             element={<SettingsPage theme={theme} onChangeTheme={setTheme} />}
