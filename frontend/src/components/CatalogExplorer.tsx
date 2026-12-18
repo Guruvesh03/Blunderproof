@@ -29,14 +29,62 @@ interface CatalogExplorerProps {
 interface FlatTreeRow {
   node: CatalogTreeNode;
   depth: number;
+  hasChildren: boolean;
+  isExpanded: boolean;
 }
 
-function flattenTree(nodes: CatalogTreeNode[], depth = 0): FlatTreeRow[] {
+function collectInitialExpandedIds(
+  nodes: CatalogTreeNode[],
+  maxDepth: number,
+  depth = 0,
+  out = new Set<string>()
+): Set<string> {
+  for (const node of nodes) {
+    if (node.children.length > 0 && depth < maxDepth) {
+      out.add(node.id);
+      collectInitialExpandedIds(node.children, maxDepth, depth + 1, out);
+    }
+  }
+  return out;
+}
+
+function collectAllParentIds(nodes: CatalogTreeNode[], out = new Set<string>()): Set<string> {
+  for (const node of nodes) {
+    if (node.children.length > 0) {
+      out.add(node.id);
+      collectAllParentIds(node.children, out);
+    }
+  }
+  return out;
+}
+
+function findAncestorIds(
+  nodes: CatalogTreeNode[],
+  targetId: string,
+  path: string[] = []
+): string[] | null {
+  for (const node of nodes) {
+    if (node.id === targetId) return path;
+    if (node.children.length > 0) {
+      const found = findAncestorIds(node.children, targetId, [...path, node.id]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function flattenVisibleTree(
+  nodes: CatalogTreeNode[],
+  expandedIds: Set<string>,
+  depth = 0
+): FlatTreeRow[] {
   const out: FlatTreeRow[] = [];
   for (const node of nodes) {
-    out.push({ node, depth });
-    if (node.children.length > 0) {
-      out.push(...flattenTree(node.children, depth + 1));
+    const hasChildren = node.children.length > 0;
+    const isExpanded = hasChildren && expandedIds.has(node.id);
+    out.push({ node, depth, hasChildren, isExpanded });
+    if (isExpanded) {
+      out.push(...flattenVisibleTree(node.children, expandedIds, depth + 1));
     }
   }
   return out;
@@ -85,11 +133,17 @@ export function CatalogExplorer({
   progressByLine,
   onProgressUpdated,
 }: CatalogExplorerProps) {
-  const flatRows = useMemo(() => flattenTree(tree.roots), [tree.roots]);
-  const [selectedNode, setSelectedNode] = useState<CatalogTreeNode | null>(
-    () => flatRows[0]?.node ?? null
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() =>
+    collectInitialExpandedIds(tree.roots, tree.total_nodes > 45 ? 2 : 99)
   );
-  const [viewPly, setViewPly] = useState<number>(() => flatRows[0]?.node.moves.length ?? 0);
+  const visibleRows = useMemo(
+    () => flattenVisibleTree(tree.roots, expandedIds),
+    [tree.roots, expandedIds]
+  );
+  const [selectedNode, setSelectedNode] = useState<CatalogTreeNode | null>(
+    () => tree.roots[0] ?? null
+  );
+  const [viewPly, setViewPly] = useState<number>(() => tree.roots[0]?.moves.length ?? 0);
   const [flipped, setFlipped] = useState(false);
 
   // Line drill state (drills any chosen tree node)
@@ -100,12 +154,17 @@ export function CatalogExplorer({
   const [drillMsg, setDrillMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const first = flatRows[0]?.node ?? null;
+    const initialExpanded = collectInitialExpandedIds(
+      tree.roots,
+      tree.total_nodes > 45 ? 2 : 99
+    );
+    const first = tree.roots[0] ?? null;
+    setExpandedIds(initialExpanded);
     setSelectedNode(first);
     setViewPly(first ? first.moves.length : 0);
     setDrillNode(null);
     setFlipped(false);
-  }, [tree.family_id, flatRows]);
+  }, [tree.family_id, tree.roots, tree.total_nodes]);
 
   const bestArrowColor = useMemo(
     () => resolveCssColor("--cls-best") || "var(--cls-best)",
@@ -118,7 +177,36 @@ export function CatalogExplorer({
       : "white"
     : tree.chooser;
 
+  function ensureAncestorsExpanded(nodeId: string) {
+    const ancestors = findAncestorIds(tree.roots, nodeId);
+    if (!ancestors || ancestors.length === 0) return;
+    setExpandedIds((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const anc of ancestors) {
+        if (!next.has(anc)) {
+          next.add(anc);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }
+
+  function toggleExpand(nodeId: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(nodeId)) {
+        next.delete(nodeId);
+      } else {
+        next.add(nodeId);
+      }
+      return next;
+    });
+  }
+
   function selectNode(node: CatalogTreeNode) {
+    ensureAncestorsExpanded(node.id);
     setDrillNode(null);
     setSelectedNode(node);
     setViewPly(node.moves.length);
@@ -249,7 +337,7 @@ export function CatalogExplorer({
         />
 
         {drillNode ? (
-          <div className={`panel ${styles.drillBanner}`}>
+          <div className={`panel ${styles.drillBanner} bp-slide-down`}>
             <div className={styles.drillTop}>
               <span className="section-label">
                 Drilling line ({drillNode.eco_code || "Variation"})
@@ -328,7 +416,7 @@ export function CatalogExplorer({
             </div>
 
             {selectedNode && (
-              <div className={`panel ${styles.lineMeta}`}>
+              <div className={`panel ${styles.lineMeta} bp-fade-in`}>
                 <div className={styles.lineActions}>
                   <span className={`mono ${styles.ecoBadge}`}>
                     {selectedNode.eco_code ? `${selectedNode.eco_code} · ` : ""}
@@ -366,16 +454,36 @@ export function CatalogExplorer({
       <aside className={`panel ${styles.treePanel}`}>
         <div className={styles.treeHeader}>
           <span className="section-label">Variation tree</span>
-          <span className={`mono ${styles.muted}`}>
-            {tree.total_lines} lines · {tree.total_nodes} nodes
-          </span>
+          <div className={styles.treeHeaderRight}>
+            <span className={`mono ${styles.muted}`}>
+              {tree.total_lines} lines · {tree.total_nodes} nodes
+            </span>
+            {tree.total_nodes > 1 && (
+              <div className={styles.treeControls}>
+                <button
+                  type="button"
+                  className={styles.treeMiniBtn}
+                  onClick={() => setExpandedIds(collectAllParentIds(tree.roots))}
+                >
+                  Expand
+                </button>
+                <button
+                  type="button"
+                  className={styles.treeMiniBtn}
+                  onClick={() => setExpandedIds(new Set())}
+                >
+                  Collapse
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {flatRows.length === 0 ? (
+        {visibleRows.length === 0 ? (
           <p className={styles.muted}>No ECO moves recorded for this family.</p>
         ) : (
           <div className={styles.treeScroll}>
-            {flatRows.map(({ node, depth }) => {
+            {visibleRows.map(({ node, depth, hasChildren, isExpanded }) => {
               const isSelected = selectedNode?.id === node.id;
               const moveNum = Math.ceil(node.ply / 2);
               const prefix = node.ply % 2 === 1 ? `${moveNum}.` : `${moveNum}...`;
@@ -383,11 +491,47 @@ export function CatalogExplorer({
               return (
                 <div
                   key={node.id}
-                  className={
+                  className={`${
                     isSelected ? `${styles.treeRow} ${styles.treeRowSelected}` : styles.treeRow
-                  }
+                  } ${depth > 0 ? "bp-fade-in" : ""}`}
                   style={{ paddingLeft: `${6 + Math.min(depth, 10) * 14}px` }}
                 >
+                  {hasChildren ? (
+                    <button
+                      type="button"
+                      className={styles.treeToggleBtn}
+                      aria-expanded={isExpanded}
+                      aria-label={
+                        isExpanded
+                          ? `Collapse ${prefix} ${node.san}`
+                          : `Expand ${prefix} ${node.san}`
+                      }
+                      onClick={() => toggleExpand(node.id)}
+                    >
+                      <svg
+                        className={
+                          isExpanded
+                            ? `${styles.treeChevron} ${styles.treeChevronOpen}`
+                            : styles.treeChevron
+                        }
+                        width="10"
+                        height="10"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M4.25 2.5L7.75 6L4.25 9.5"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  ) : (
+                    <span className={styles.treeSpacer} aria-hidden="true" />
+                  )}
                   <button
                     type="button"
                     className={styles.nodeSelectBtn}

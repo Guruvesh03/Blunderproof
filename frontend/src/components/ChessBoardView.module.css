@@ -1,0 +1,30 @@
+.boardWrap {
+  width: 100%;
+  transition: opacity var(--duration-ui) var(--ease-study),
+    transform var(--duration-ui) var(--ease-study);
+}
+
+@keyframes bp-board-flip {
+  0% {
+    opacity: 0.86;
+    transform: scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.boardFlipping {
+  animation: bp-board-flip var(--duration-ui) var(--ease-study) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boardWrap {
+    transition: none;
+  }
+
+  .boardFlipping {
+    animation: none;
+  }
+}

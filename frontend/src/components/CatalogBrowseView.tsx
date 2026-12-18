@@ -6,7 +6,9 @@ import {
   type CatalogEntry,
   type SuggestedRepertoireResponse,
 } from "../lib/api";
+import { staggerStyle } from "../lib/motion";
 import styles from "../pages/OpeningsPage.module.css";
+import { SkeletonTable } from "./MotionPrimitives";
 
 const CATALOG_TABS = [
   { id: "for_you", label: "For you" },
@@ -142,7 +144,7 @@ export function CatalogBrowseView({
       </div>
 
       {subTab === "for_you" && suggestion && (
-        <section className={styles.repertoireSection}>
+        <section className={`${styles.repertoireSection} bp-fade-in`}>
           <div className={styles.sectionHeader}>
             <div>
               <span className="section-label">Suggested repertoire</span>
@@ -163,8 +165,12 @@ export function CatalogBrowseView({
           </div>
 
           <div className={styles.repertoireGrid}>
-            {suggestion.slots.map((slot) => (
-              <div key={slot.slot} className={styles.slotCell}>
+            {suggestion.slots.map((slot, idx) => (
+              <div
+                key={slot.slot}
+                className={`${styles.slotCell} bp-stagger`}
+                style={staggerStyle(idx)}
+              >
                 <span className="section-label">{slot.label}</span>
                 {slot.main ? (
                   <>
@@ -288,20 +294,24 @@ export function CatalogBrowseView({
       </div>
 
       {loading ? (
-        <p className={styles.muted}>Ranking ECO families.</p>
+        <SkeletonTable rows={6} />
       ) : error ? (
-        <p className={styles.errorText}>{error}</p>
+        <p className={`${styles.errorText} bp-slide-down`}>{error}</p>
       ) : items.length === 0 ? (
-        <div className={`panel ${styles.emptyCard}`}>
+        <div className={`panel ${styles.emptyCard} bp-slide-up`}>
           <h2>No matching openings</h2>
           <p className={styles.bodyText}>
             Clear a filter or change your search query to inspect the full ECO catalog.
           </p>
         </div>
       ) : (
-        <div className={styles.catalogList}>
-          {items.map((entry) => (
-            <div key={entry.family_id} className={styles.catalogRow}>
+        <div key={`${subTab}-${sort}-${scope}-${theory}-${style}-${level}`} className={`${styles.catalogList} bp-fade-in`}>
+          {items.map((entry, idx) => (
+            <div
+              key={entry.family_id}
+              className={`${styles.catalogRow} bp-stagger`}
+              style={staggerStyle(idx)}
+            >
               <div className={styles.catalogRowMain}>
                 <div className={styles.catalogTitleLine}>
                   <button

@@ -34,6 +34,7 @@
   gap: var(--space-3);
   font-size: 11px;
   color: var(--ink);
+  animation: bp-fade-in var(--duration-micro) var(--ease-study) both;
 }
 
 .caption {

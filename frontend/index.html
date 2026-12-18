@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#090C12" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Blunderproof</title>
+    <script>
+      try {
+        var raw = localStorage.getItem("blunderproof.theme");
+        var t = raw && (raw.trim().toLowerCase() === "frost" || raw.trim().toLowerCase() === "paper" || raw.trim().toLowerCase() === "ivory") ? "frost" : "midnight";
+        document.documentElement.setAttribute("data-theme", t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "frost" ? "#F0F2F5" : "#090C12");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

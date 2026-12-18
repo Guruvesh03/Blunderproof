@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
+import {
+  SkeletonTable,
+  SpinnerIcon,
+  StatusBanner,
+} from "../components/MotionPrimitives";
 import { api, ApiError, type LlmUsageResponse } from "../lib/api";
+import { staggerStyle } from "../lib/motion";
 import type { ThemeMode } from "../lib/theme";
 import styles from "./SettingsPage.module.css";
 
@@ -92,9 +98,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
       </header>
 
       {loading ? (
-        <p className={styles.muted}>Loading settings.</p>
+        <SkeletonTable rows={4} />
       ) : (
-        <form className={`panel ${styles.form}`} onSubmit={handleSubmit}>
+        <form className={`panel ${styles.form} bp-stagger`} style={staggerStyle(0)} onSubmit={handleSubmit}>
           <div className={styles.field}>
             <label htmlFor="chesscom-username" className={styles.label}>
               Chess.com username
@@ -232,6 +238,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             <div className={styles.themeGroup} role="radiogroup" aria-label="Color theme">
               <button
                 type="button"
+                role="radio"
+                aria-checked={theme === "midnight"}
                 className={theme === "midnight" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
                 onClick={() => onChangeTheme("midnight")}
               >
@@ -239,6 +247,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
               </button>
               <button
                 type="button"
+                role="radio"
+                aria-checked={theme === "frost"}
                 className={theme === "frost" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
                 onClick={() => onChangeTheme("frost")}
               >
@@ -247,19 +257,28 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             </div>
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {error && (
+            <StatusBanner tone="error" onDismiss={() => setError(null)}>
+              {error}
+            </StatusBanner>
+          )}
+          {notice && (
+            <StatusBanner tone="success" onDismiss={() => setNotice(null)}>
+              {notice}
+            </StatusBanner>
+          )}
 
           <div className={styles.actions}>
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? "Saving..." : "Save settings"}
+              {saving && <SpinnerIcon />}
+              <span>{saving ? "Saving..." : "Save settings"}</span>
             </button>
           </div>
         </form>
       )}
 
       {usage && (
-        <div className={`panel ${styles.usagePanel}`}>
+        <div className={`panel ${styles.usagePanel} bp-stagger`} style={staggerStyle(1)}>
           <div className={styles.usageHeader}>
             <span className="section-label">LLM usage today ({usage.date})</span>
             <span className={`mono ${styles.hint}`}>

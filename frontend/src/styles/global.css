@@ -130,7 +130,13 @@ button {
   background: transparent;
   transition: background-color var(--duration-ui) var(--ease-study),
     border-color var(--duration-ui) var(--ease-study),
-    color var(--duration-ui) var(--ease-study);
+    color var(--duration-ui) var(--ease-study),
+    transform var(--duration-instant) var(--ease-study),
+    filter var(--duration-micro) var(--ease-study);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -156,6 +162,7 @@ button {
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--surface-2);
+  border-color: var(--ink-faint);
 }
 
 .btn-sm {
@@ -174,6 +181,20 @@ button {
   color: var(--ink);
   font-size: var(--text-13);
   padding: 7px 10px;
+  transition: border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study);
+}
+
+.input:hover:not(:disabled),
+.select:hover:not(:disabled),
+.textarea:hover:not(:disabled) {
+  border-color: var(--ink-faint);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--accent);
 }
 
 .textarea {

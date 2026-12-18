@@ -60,11 +60,39 @@
 
 .treeHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.treeHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.treeControls {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.treeMiniBtn {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-size: 11px;
+  color: var(--ink-muted);
+  transition: border-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study);
+}
+
+.treeMiniBtn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 
 .treeScroll {
@@ -79,10 +107,47 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 4px;
   padding: 4px 6px;
   border-left: 2px solid transparent;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study);
+}
+
+.treeToggleBtn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  transition: color var(--duration-micro) var(--ease-study),
+    background-color var(--duration-micro) var(--ease-study);
+}
+
+.treeToggleBtn:hover {
+  color: var(--ink);
+  background-color: var(--surface);
+}
+
+.treeChevron {
+  transition: transform var(--duration-micro) var(--ease-study);
+}
+
+.treeChevronOpen {
+  transform: rotate(90deg);
+}
+
+.treeSpacer {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .treeRow:hover {

@@ -10,6 +10,11 @@ import {
 } from "../lib/api";
 import type { ThemeMode } from "../lib/theme";
 import { CatalogExplorer } from "./CatalogExplorer";
+import {
+  CountUpValue,
+  SkeletonAnalytics,
+  SpinnerIcon,
+} from "./MotionPrimitives";
 import styles from "../pages/OpeningsPage.module.css";
 
 interface CatalogFamilyDetailProps {
@@ -112,12 +117,12 @@ export function CatalogFamilyDetail({
   }
 
   if (loading) {
-    return <p className={styles.muted}>Loading opening family.</p>;
+    return <SkeletonAnalytics />;
   }
 
   if (error || !detail) {
     return (
-      <div className={`panel ${styles.emptyCard}`}>
+      <div className={`panel ${styles.emptyCard} bp-slide-up`}>
         <p className={styles.errorText}>{error || "Opening family not found."}</p>
         <div>
           <button
@@ -136,7 +141,7 @@ export function CatalogFamilyDetail({
   const primaryCourse = courses[0] ?? null;
 
   return (
-    <div className={styles.courseDetail}>
+    <div className={`${styles.courseDetail} bp-fade-in`}>
       <div className={styles.courseHeader}>
         <button type="button" className={styles.backLink} onClick={onBack}>
           ← Catalog
@@ -230,7 +235,7 @@ export function CatalogFamilyDetail({
       </div>
 
       {subTab === "overview" && (
-        <div className={styles.overviewFlow}>
+        <div className={`${styles.overviewFlow} bp-fade-in`}>
           {primaryCourse && (
             <div className={`panel ${styles.primerPanel}`}>
               <div className={styles.primerHeader}>
@@ -289,18 +294,21 @@ export function CatalogFamilyDetail({
                 disabled={primerLoading}
                 onClick={() => handleGeneratePrimer(primer.status === "ok")}
               >
-                {primerLoading
-                  ? "Generating..."
-                  : primer.status === "ok"
-                    ? "Regenerate primer"
-                    : "Generate primer"}
+                {primerLoading && <SpinnerIcon size={12} />}
+                <span>
+                  {primerLoading
+                    ? "Generating..."
+                    : primer.status === "ok"
+                      ? "Regenerate primer"
+                      : "Generate primer"}
+                </span>
               </button>
             </div>
 
-            {primerNotice && <p className={styles.muted}>{primerNotice}</p>}
+            {primerNotice && <p className={`${styles.muted} bp-slide-down`}>{primerNotice}</p>}
 
             {primer.status === "ok" ? (
-              <>
+              <div className="bp-fade-in">
                 <div className={styles.twoCol}>
                   <div className={styles.listSection}>
                     <span className="section-label">Ideas</span>
@@ -358,7 +366,7 @@ export function CatalogFamilyDetail({
                     </div>
                   </div>
                 )}
-              </>
+              </div>
             ) : (
               <p className={styles.muted}>
                 No cached primer yet. Click Generate primer to draft key ideas, plans,
@@ -380,30 +388,44 @@ export function CatalogFamilyDetail({
       )}
 
       {subTab === "games" && (
-        <div className={styles.flow}>
+        <div className={`${styles.flow} bp-fade-in`}>
           <div className={styles.statsStrip}>
             <div className={styles.statCell}>
               <span className="section-label">Total games</span>
-              <span className={styles.statNum}>{stats.total_games}</span>
+              <span className={styles.statNum}>
+                <CountUpValue value={stats.total_games} />
+              </span>
             </div>
             <div className={styles.statCell}>
               <span className="section-label">Played ({entry.chooser})</span>
-              <span className={styles.statNum}>{stats.played_games}</span>
+              <span className={styles.statNum}>
+                <CountUpValue value={stats.played_games} />
+              </span>
             </div>
             <div className={styles.statCell}>
               <span className="section-label">Faced</span>
-              <span className={styles.statNum}>{stats.faced_games}</span>
+              <span className={styles.statNum}>
+                <CountUpValue value={stats.faced_games} />
+              </span>
             </div>
             <div className={styles.statCell}>
               <span className="section-label">Score</span>
               <span className={styles.statNum}>
-                {stats.total_games > 0 ? `${stats.score_pct.toFixed(0)}%` : "—"}
+                {stats.total_games > 0 ? (
+                  <CountUpValue value={stats.score_pct} suffix="%" />
+                ) : (
+                  "—"
+                )}
               </span>
             </div>
             <div className={styles.statCell}>
               <span className="section-label">Error rate</span>
               <span className={styles.statNum}>
-                {stats.error_rate_pct !== null ? `${stats.error_rate_pct.toFixed(1)}%` : "—"}
+                {stats.error_rate_pct !== null ? (
+                  <CountUpValue value={stats.error_rate_pct} decimals={1} suffix="%" />
+                ) : (
+                  "—"
+                )}
               </span>
             </div>
           </div>

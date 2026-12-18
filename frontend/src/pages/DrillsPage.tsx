@@ -4,6 +4,12 @@ import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
 import {
+  CountUpValue,
+  SkeletonWorkspace,
+  SpinnerIcon,
+  StatusBanner,
+} from "../components/MotionPrimitives";
+import {
   BROWSER_SINGLE_DEPTH,
   ENGINE_MODE,
   evaluatePositionUnified,
@@ -424,8 +430,16 @@ export function DrillsPage({ theme }: DrillsPageProps) {
         </div>
       </header>
 
-      {notice && <p className={styles.noticeLine}>{notice}</p>}
-      {error && <p className={styles.errorText}>{error}</p>}
+      {notice && (
+        <StatusBanner tone="info" onDismiss={() => setNotice(null)}>
+          {notice}
+        </StatusBanner>
+      )}
+      {error && (
+        <StatusBanner tone="error" onDismiss={() => setError(null)}>
+          {error}
+        </StatusBanner>
+      )}
 
       {totalAll > 0 && (
         <div className={styles.filterBar} role="group" aria-label="Drill categories">
@@ -455,9 +469,9 @@ export function DrillsPage({ theme }: DrillsPageProps) {
       )}
 
       {stage === "loading" ? (
-        <p className={styles.muted}>Loading next drill position.</p>
+        <SkeletonWorkspace />
       ) : stage === "empty" ? (
-        <div className={`panel ${styles.emptyCard}`}>
+        <div className={`panel ${styles.emptyCard} bp-slide-up`}>
           {totalAll === 0 ? (
             <>
               <h2>No drills in your deck yet</h2>
@@ -508,7 +522,7 @@ export function DrillsPage({ theme }: DrillsPageProps) {
           )}
         </div>
       ) : stage === "summary" ? (
-        <div className={`panel ${styles.summaryCard}`}>
+        <div className={`panel ${styles.summaryCard} bp-slide-up`}>
           <div className={styles.summaryHeader}>
             <span className="section-label">Session complete</span>
             <h2>Drill summary</h2>
@@ -516,7 +530,9 @@ export function DrillsPage({ theme }: DrillsPageProps) {
 
           <div className={styles.summaryMetrics}>
             <div className={styles.metricCell}>
-              <span className={styles.metricNumber}>{sessionStats.accuracyPct.toFixed(0)}%</span>
+              <span className={styles.metricNumber}>
+                <CountUpValue value={sessionStats.accuracyPct} decimals={0} suffix="%" />
+              </span>
               <span className="section-label">Accuracy</span>
               <span className={`mono ${styles.muted}`}>
                 {sessionStats.acceptedCount} / {sessionStats.count} solved
@@ -524,7 +540,15 @@ export function DrillsPage({ theme }: DrillsPageProps) {
             </div>
             <div className={styles.metricCell}>
               <span className={styles.metricNumber}>
-                {sessionStats.medianMs !== null ? formatSeconds(sessionStats.medianMs) : "—"}
+                {sessionStats.medianMs !== null ? (
+                  <CountUpValue
+                    value={sessionStats.medianMs / 1000}
+                    decimals={1}
+                    suffix="s"
+                  />
+                ) : (
+                  "—"
+                )}
               </span>
               <span className="section-label">Median time</span>
               <span className={`mono ${styles.muted}`}>
@@ -617,6 +641,7 @@ export function DrillsPage({ theme }: DrillsPageProps) {
                 bestMoveArrowUci={displayArrowUci}
                 accentColor={bestArrowColor}
                 allowDragging={stage === "solving" && !submitting}
+                isCapture={Boolean(activeReplayStep?.san?.includes("x"))}
                 onPieceDrop={handleBoardDrop}
               />
             </div>
@@ -641,16 +666,29 @@ export function DrillsPage({ theme }: DrillsPageProps) {
             </div>
 
             {stage === "solving" ? (
-              <div className={`panel ${styles.solveCard}`}>
+              <div className={`panel ${styles.solveCard} bp-fade-in`}>
                 <h2>Find the strongest move</h2>
-                <p className={styles.bodyText}>
-                  {submitting
-                    ? "Evaluating your move at depth 12 with Stockfish..."
-                    : "Drag a piece on the board. Moves within 5 win% of the engine top choice are accepted."}
+                <p className={`${styles.bodyText} ${submitting ? styles.inlineStatus : ""}`}>
+                  {submitting ? (
+                    <>
+                      <SpinnerIcon size={13} />
+                      <span>Evaluating your move at depth 12 with Stockfish...</span>
+                    </>
+                  ) : (
+                    "Drag a piece on the board. Moves within 5 win% of the engine top choice are accepted."
+                  )}
                 </p>
               </div>
             ) : answer ? (
-              <div className={`panel ${styles.resultCard}`}>
+              <div
+                className={`panel ${styles.resultCard} ${
+                  answer.verdict === "correct"
+                    ? styles.resultCorrect
+                    : answer.verdict === "slow"
+                      ? styles.resultSlow
+                      : styles.resultWrong
+                } bp-slide-up`}
+              >
                 <div className={styles.verdictRow}>
                   <span className={styles.verdictTag}>
                     <span
@@ -772,7 +810,7 @@ export function DrillsPage({ theme }: DrillsPageProps) {
                     <p className={styles.bodyText}>{answer.template_text}</p>
                   )}
                   {answer.coach_explanation && (
-                    <div className={styles.coachBox}>
+                    <div className={`${styles.coachBox} bp-fade-in`}>
                       <span className="section-label">Coach note</span>
                       <p className={styles.coachText}>
                         {answer.coach_explanation.explanation}
