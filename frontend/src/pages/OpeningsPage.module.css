@@ -420,7 +420,7 @@
 
 .errorText {
   font-size: var(--text-13);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 @media (max-width: 1100px) {

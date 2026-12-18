@@ -1,6 +1,6 @@
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -115,7 +115,7 @@ export function ClockGraph({
 
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={108}>
-          <LineChart
+          <AreaChart
             data={data}
             margin={{ top: 6, right: 12, bottom: 2, left: -12 }}
             onClick={(state) => {
@@ -139,28 +139,38 @@ export function ClockGraph({
               tickLine={false}
               width={44}
             />
+            {clockSummary.base_seconds && clockSummary.base_seconds > 0 && (
+              <ReferenceLine
+                y={Math.round(clockSummary.base_seconds / 2)}
+                stroke="var(--line-strong)"
+                strokeDasharray="3 3"
+              />
+            )}
             <ReferenceLine x={selectedPly} stroke="var(--accent)" strokeWidth={1.5} />
             <Tooltip content={<ClockTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-            <Line
+            <Area
               type="stepAfter"
               dataKey="whiteSec"
               stroke="var(--ink)"
               strokeWidth={1.5}
+              fill="var(--accent)"
+              fillOpacity={0.08}
               dot={false}
               connectNulls
               isAnimationActive={false}
             />
-            <Line
+            <Area
               type="stepAfter"
               dataKey="blackSec"
               stroke="var(--ink-muted)"
               strokeWidth={1.5}
+              fill="none"
               strokeDasharray="4 2"
               dot={false}
               connectNulls
               isAnimationActive={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
 

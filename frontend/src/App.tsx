@@ -38,7 +38,7 @@ export function App() {
   }, [theme]);
 
   function handleToggleTheme() {
-    setTheme((prev) => (prev === "walnut" ? "paper" : "walnut"));
+    setTheme((prev) => (prev === "midnight" ? "frost" : "midnight"));
   }
 
   return (

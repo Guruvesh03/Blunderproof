@@ -22,7 +22,7 @@ import {
   type DrillNextResponse,
   type DrillRecord,
 } from "../lib/api";
-import type { ThemeMode } from "../lib/theme";
+import { resolveCssColor, type ThemeMode } from "../lib/theme";
 import styles from "./DrillsPage.module.css";
 
 const SESSION_LIMIT = 15;
@@ -121,7 +121,10 @@ export function DrillsPage({ theme }: DrillsPageProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
+  const bestArrowColor = useMemo(
+    () => resolveCssColor("--cls-best") || "var(--cls-best)",
+    [theme]
+  );
 
   // Load drill timer preference from backend settings once.
   useEffect(() => {
@@ -612,7 +615,7 @@ export function DrillsPage({ theme }: DrillsPageProps) {
                 orientation={drill.side_to_move}
                 lastMoveUci={displayLastMoveUci}
                 bestMoveArrowUci={displayArrowUci}
-                accentColor={accentHex}
+                accentColor={bestArrowColor}
                 allowDragging={stage === "solving" && !submitting}
                 onPieceDrop={handleBoardDrop}
               />

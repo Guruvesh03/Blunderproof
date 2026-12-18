@@ -1,4 +1,5 @@
 import { Chessboard, type Arrow, type PieceDropHandlerArgs } from "react-chessboard";
+import { resolveCssColor } from "../lib/theme";
 import { ACTIVE_PIECE_SET } from "./PieceSet";
 
 interface ChessBoardViewProps {
@@ -6,8 +7,9 @@ interface ChessBoardViewProps {
   fen: string;
   orientation: "white" | "black";
   lastMoveUci: string | null;
+  selectedSquare?: string | null;
   bestMoveArrowUci: string | null;
-  accentColor: string;
+  accentColor?: string;
   allowDragging?: boolean;
   onPieceDrop?: (args: PieceDropHandlerArgs) => boolean;
 }
@@ -17,6 +19,7 @@ export function ChessBoardView({
   fen,
   orientation,
   lastMoveUci,
+  selectedSquare = null,
   bestMoveArrowUci,
   accentColor,
   allowDragging = false,
@@ -26,16 +29,20 @@ export function ChessBoardView({
   if (lastMoveUci && lastMoveUci.length >= 4) {
     const from = lastMoveUci.slice(0, 2);
     const to = lastMoveUci.slice(2, 4);
-    squareStyles[from] = { backgroundColor: "var(--board-last-move)" };
-    squareStyles[to] = { backgroundColor: "var(--board-last-move)" };
+    squareStyles[from] = { backgroundColor: "var(--board-highlight)" };
+    squareStyles[to] = { backgroundColor: "var(--board-highlight)" };
+  }
+  if (selectedSquare) {
+    squareStyles[selectedSquare] = { backgroundColor: "var(--board-highlight)" };
   }
 
+  const arrowColor = accentColor || resolveCssColor("--cls-best") || "var(--cls-best)";
   const arrows: Arrow[] = [];
   if (bestMoveArrowUci && bestMoveArrowUci.length >= 4) {
     arrows.push({
       startSquare: bestMoveArrowUci.slice(0, 2),
       endSquare: bestMoveArrowUci.slice(2, 4),
-      color: accentColor,
+      color: arrowColor,
     });
   }
 
@@ -54,6 +61,8 @@ export function ChessBoardView({
         animationDurationInMs: 150,
         lightSquareStyle: { backgroundColor: "var(--board-light)" },
         darkSquareStyle: { backgroundColor: "var(--board-dark)" },
+        lightSquareNotationStyle: { color: "var(--board-dark)" },
+        darkSquareNotationStyle: { color: "var(--board-light)" },
         squareStyles,
         arrows,
         alphaNotationStyle: {

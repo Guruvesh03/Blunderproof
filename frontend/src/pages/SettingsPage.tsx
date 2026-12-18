@@ -174,17 +174,17 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
             <div className={styles.themeGroup} role="radiogroup" aria-label="Color theme">
               <button
                 type="button"
-                className={theme === "walnut" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
-                onClick={() => onChangeTheme("walnut")}
+                className={theme === "midnight" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                onClick={() => onChangeTheme("midnight")}
               >
-                Walnut (Dark)
+                Midnight steel (Dark)
               </button>
               <button
                 type="button"
-                className={theme === "paper" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
-                onClick={() => onChangeTheme("paper")}
+                className={theme === "frost" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                onClick={() => onChangeTheme("frost")}
               >
-                Paper (Light)
+                Frost (Light)
               </button>
             </div>
           </div>

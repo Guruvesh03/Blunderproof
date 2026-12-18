@@ -41,7 +41,7 @@
 
 .errorText {
   font-size: var(--text-13);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 .filterBar {
@@ -107,6 +107,7 @@
 
 .metricNumber {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
   font-size: var(--text-30);
   font-weight: 500;
   line-height: 1.1;
@@ -181,11 +182,11 @@
 }
 
 .colorSquareWhite {
-  background-color: #ebe3d3;
+  background-color: var(--ink);
 }
 
 .colorSquareBlack {
-  background-color: #2c251f;
+  background-color: var(--surface-2);
 }
 
 .turnLabel {
@@ -232,7 +233,7 @@
 
 .timerTextOver {
   font-size: var(--text-12);
-  color: var(--cls-mistake);
+  color: var(--class-mistake-text);
   min-width: 132px;
   text-align: right;
 }

@@ -19,7 +19,7 @@ import {
   type OpeningReportRow,
   type OpeningsReportResponse,
 } from "../lib/api";
-import type { ThemeMode } from "../lib/theme";
+import { resolveCssColor, type ThemeMode } from "../lib/theme";
 import styles from "./OpeningsPage.module.css";
 
 const STARTING_FEN = new Chess().fen();
@@ -142,7 +142,10 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
   const [drillHadMistake, setDrillHadMistake] = useState(false);
   const [drillCompleted, setDrillCompleted] = useState(false);
 
-  const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
+  const bestArrowColor = useMemo(
+    () => resolveCssColor("--cls-best") || "var(--cls-best)",
+    [theme]
+  );
 
   const refreshProgress = useCallback(async () => {
     try {
@@ -1000,7 +1003,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                       orientation={activeLearnLine.side_to_benefit ?? courseDetail.side}
                       lastMoveUci={currentLearnFrame.uci}
                       bestMoveArrowUci={null}
-                      accentColor={accentHex}
+                      accentColor={bestArrowColor}
                     />
                   </div>
                   <div className={styles.transportBar}>
@@ -1193,7 +1196,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                         }
                         lastMoveUci={trapFrames[trapPly]?.uci ?? null}
                         bestMoveArrowUci={null}
-                        accentColor={accentHex}
+                        accentColor={bestArrowColor}
                         allowDragging={trapStatus === "active"}
                         onPieceDrop={handleTrapDrop}
                       />
@@ -1287,7 +1290,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                       orientation={activeDrillLine.side_to_benefit ?? courseDetail.side}
                       lastMoveUci={drillLastUci}
                       bestMoveArrowUci={null}
-                      accentColor={accentHex}
+                      accentColor={bestArrowColor}
                       allowDragging={!drillCompleted}
                       onPieceDrop={handleDrillDrop}
                     />

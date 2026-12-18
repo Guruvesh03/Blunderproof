@@ -44,9 +44,19 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
       <aside className={styles.rail} aria-label="Primary navigation">
         <div className={styles.brand}>
           <NavLink to="/games" className={styles.wordmark}>
-            Blunderproof
+            <svg
+              className={styles.brandMark}
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="12" height="12" rx="1" fill="var(--line-strong)" />
+              <rect x="10" y="10" width="12" height="12" rx="1" fill="var(--accent)" />
+            </svg>
+            <span>Blunderproof</span>
           </NavLink>
-          <span className={styles.edition}>The Study</span>
         </div>
 
         <nav className={styles.nav}>
@@ -70,7 +80,7 @@ export function AppShell({ theme, onToggleTheme }: AppShellProps) {
             onClick={onToggleTheme}
             aria-label={`Switch theme (current: ${theme})`}
           >
-            Theme: {theme === "walnut" ? "Walnut" : "Paper"}
+            Theme: {theme === "midnight" ? "Midnight steel" : "Frost"}
           </button>
         </div>
       </aside>

@@ -1,6 +1,6 @@
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -78,9 +78,9 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
       const isTrackedSide = myColor ? m.color === myColor : true;
       let errorColor: string | null = null;
       if (isTrackedSide && m.classification === "mistake") {
-        errorColor = "#CC7A3E";
+        errorColor = "var(--cls-mistake)";
       } else if (isTrackedSide && m.classification === "blunder") {
-        errorColor = "#B8433F";
+        errorColor = "var(--cls-blunder)";
       }
       const moveNum = Math.ceil(m.ply / 2);
       const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
@@ -102,7 +102,7 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
       </div>
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={132}>
-          <LineChart
+          <AreaChart
             data={data}
             margin={{ top: 8, right: 12, bottom: 4, left: -16 }}
             onClick={(state) => {
@@ -129,16 +129,18 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
             <ReferenceLine y={50} stroke="var(--line-strong)" strokeDasharray="3 3" />
             <ReferenceLine x={selectedPly} stroke="var(--accent)" strokeWidth={1.5} />
             <Tooltip content={<GraphTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-            <Line
+            <Area
               type="monotone"
               dataKey="winPct"
               stroke="var(--ink)"
               strokeWidth={1.5}
+              fill="var(--accent)"
+              fillOpacity={0.08}
               dot={<ErrorDot />}
               activeDot={{ r: 4, fill: "var(--accent)", stroke: "var(--surface)" }}
               isAnimationActive={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>

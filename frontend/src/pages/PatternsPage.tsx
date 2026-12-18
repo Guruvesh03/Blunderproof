@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -472,7 +472,7 @@ export function PatternsPage() {
             ) : (
               <div className={styles.chartWrap}>
                 <ResponsiveContainer width="100%" height={190}>
-                  <LineChart
+                  <AreaChart
                     data={trendData}
                     margin={{ top: 10, right: 16, bottom: 4, left: -12 }}
                   >
@@ -509,16 +509,18 @@ export function PatternsPage() {
                       content={<TrendTooltip />}
                       cursor={{ stroke: "var(--line-strong)" }}
                     />
-                    <Line
+                    <Area
                       type="monotone"
                       dataKey="accuracy"
-                      stroke="var(--accent)"
+                      stroke="var(--ink)"
                       strokeWidth={1.5}
+                      fill="var(--accent)"
+                      fillOpacity={0.08}
                       dot={{ r: 3, fill: "var(--accent)", stroke: "var(--bg)", strokeWidth: 1 }}
                       activeDot={{ r: 4, fill: "var(--ink)", stroke: "var(--bg)" }}
                       isAnimationActive={false}
                     />
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             )}

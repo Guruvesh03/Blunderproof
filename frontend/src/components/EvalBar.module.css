@@ -18,7 +18,7 @@
   width: 6px;
   flex: 1;
   min-height: 200px;
-  background-color: #2c2621;
+  background-color: var(--bg);
   border: 1px solid var(--line-strong);
   border-radius: 1px;
   display: flex;
@@ -33,7 +33,7 @@
 
 .whiteFill {
   width: 100%;
-  background-color: #ebe3d3;
+  background-color: var(--ink);
   transition: height var(--duration-ui) var(--ease-study);
 }
 

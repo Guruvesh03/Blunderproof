@@ -65,7 +65,7 @@
 
 .errorBanner {
   border-color: var(--cls-blunder);
-  color: var(--cls-blunder);
+  color: var(--class-blunder-text);
 }
 
 .jobsBar {

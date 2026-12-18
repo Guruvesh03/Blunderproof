@@ -94,6 +94,7 @@
 
 .focusHeadline {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
   font-size: var(--text-30);
   font-weight: 500;
   line-height: 1.2;
@@ -134,6 +135,7 @@
 
 .metricValue {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
   font-size: var(--text-22);
   font-weight: 500;
   color: var(--ink);
@@ -479,9 +481,9 @@
     justify-content: space-between;
     align-items: baseline;
     padding-bottom: var(--space-2);
-    border-bottom: 1px solid #999;
+    border-bottom: 1px solid var(--line-strong);
     font-size: 11px;
-    color: #444;
+    color: var(--ink-muted);
   }
 
   .flow {
@@ -492,18 +494,18 @@
   .focusSection {
     break-inside: avoid;
     page-break-inside: avoid;
-    border-top-color: #ccc;
+    border-top-color: var(--line);
     padding-top: 14px;
   }
 
   .header {
-    border-bottom-color: #999;
+    border-bottom-color: var(--line-strong);
     padding-bottom: 10px;
   }
 
   .focusHeadline {
     font-size: 20px;
-    color: #111;
+    color: var(--ink);
   }
 
   .focusReason,
@@ -512,19 +514,19 @@
   .coverageLine,
   .barSub,
   .muted {
-    color: #444;
+    color: var(--ink-muted);
   }
 
   .barFill {
-    background-color: #444;
+    background-color: var(--accent);
   }
 
   .table th {
-    color: #333;
-    border-bottom-color: #888;
+    color: var(--ink-muted);
+    border-bottom-color: var(--line-strong);
   }
 
   .table td {
-    border-bottom-color: #ddd;
+    border-bottom-color: var(--line);
   }
 }

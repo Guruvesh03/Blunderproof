@@ -29,6 +29,7 @@ import {
   buildFallbackSentence,
   classificationColorVar,
   classificationMarker,
+  classificationTextColorVar,
   formatClockMs,
   formatEvalWhite,
   isInaccuracyOrWorse,
@@ -36,7 +37,7 @@ import {
   uciLineToSan,
   whiteWinPctAfterMove,
 } from "../lib/chessFormat";
-import type { ThemeMode } from "../lib/theme";
+import { resolveCssColor, type ThemeMode } from "../lib/theme";
 import styles from "./ReviewPage.module.css";
 
 const STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -560,7 +561,10 @@ export function ReviewPage({ theme }: ReviewPageProps) {
         ? selectedMove.uci
         : null;
 
-  const accentHex = theme === "paper" ? "#8A6A24" : "#C9A55C";
+  const bestArrowColor = useMemo(
+    () => resolveCssColor("--cls-best") || "var(--cls-best)",
+    [theme]
+  );
   const exploreTopLine = exploreEval?.lines?.[0] ?? null;
 
   const showBestArrow =
@@ -742,7 +746,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                 orientation={orientation}
                 lastMoveUci={lastMoveUci}
                 bestMoveArrowUci={bestMoveArrowUci}
-                accentColor={accentHex}
+                accentColor={bestArrowColor}
                 allowDragging={exploreMode || hiddenForFindMove}
                 onPieceDrop={exploreMode ? handleExploreDrop : handleFindMoveDrop}
               />
@@ -909,7 +913,9 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                               {showQuietMarker && (
                                 <span
                                   className={`mono ${styles.moveMarker}`}
-                                  style={{ color: classificationColorVar(mv.classification) }}
+                                  style={{
+                                    color: classificationTextColorVar(mv.classification),
+                                  }}
                                 >
                                   {marker}
                                 </span>
@@ -936,7 +942,12 @@ export function ReviewPage({ theme }: ReviewPageProps) {
               {!exploreMode && !hiddenForFindMove && (
                 <div className={styles.tagRow}>
                   {selectedMove?.classification && (
-                    <span className={styles.clsTag}>
+                    <span
+                      className={styles.clsTag}
+                      style={{
+                        color: classificationTextColorVar(selectedMove.classification),
+                      }}
+                    >
                       <span
                         className={styles.clsDot}
                         style={{
@@ -947,7 +958,10 @@ export function ReviewPage({ theme }: ReviewPageProps) {
                     </span>
                   )}
                   {selectedMove?.missed_win && (
-                    <span className={styles.clsTag}>
+                    <span
+                      className={styles.clsTag}
+                      style={{ color: "var(--class-missed-win-text)" }}
+                    >
                       <span
                         className={styles.clsDot}
                         style={{ backgroundColor: "var(--cls-missed-win)" }}
