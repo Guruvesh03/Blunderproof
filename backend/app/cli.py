@@ -19,6 +19,7 @@ from app.fetcher.chesscom import ChessComError, ChessComFetcher
 from app.fetcher.ingest import ingest_pgn
 from app.fetcher.service import sync_chesscom_account
 from app.openings.eco import load_eco_directory
+from app.openings.pipeline import mark_course_reviewed
 
 _MIDDLEGAME_BENCH_FEN = "r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N2/PP1P1PPP/RNBQR1K1 w - - 2 9"
 
@@ -84,6 +85,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "generate-drills",
         help="Generate deduplicated drills from analyzed mistakes, blunders, and missed wins",
     )
+
+    review_cmd = sub.add_parser(
+        "review-course",
+        help="Mark an Opening Academy course JSON as reviewed=true",
+    )
+    review_cmd.add_argument("course_id", type=str, help="Course ID to mark reviewed")
 
     return parser
 
@@ -277,6 +284,15 @@ def main(argv: list[str] | None = None) -> int:
         with get_session_factory()() as db:
             summary = generate_drills(db)
         print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "review-course":
+        try:
+            updated_path = mark_course_reviewed(args.course_id)
+        except (FileNotFoundError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(f"Marked '{args.course_id}' reviewed=true in {updated_path}.")
         return 0
 
     return 1

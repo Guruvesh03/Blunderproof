@@ -23,6 +23,7 @@ dist/
 *.db
 *.sqlite3
 data/cache/
+data/openings/_raw/
 
 # Chess engines & binaries
 engines/

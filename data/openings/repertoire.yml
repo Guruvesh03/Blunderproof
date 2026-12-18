@@ -1,0 +1,116 @@
+courses:
+  # White repertoire
+  - id: italian-giuoco-piano-basics
+    title: "Italian Game: Giuoco Piano basics"
+    side: white
+    eco: ["C50", "C53", "C54"]
+    prefix: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]
+    notes: "Cover c3-d3 and c3-d4 plans plus Legal's Trap."
+
+  - id: london-system
+    title: "London System"
+    side: white
+    eco: ["D02", "A46"]
+    prefix: ["d4", "d5", "Bf4"]
+    notes: "Focus on e3, c3, Nd2, Nf3 setup, ...c5 counterplay, and early ...Qb6 checks."
+
+  - id: queens-gambit
+    title: "Queen's Gambit"
+    side: white
+    eco: ["D06", "D30"]
+    prefix: ["d4", "d5", "c4"]
+    notes: "Cover QGD, Slav responses, and the QGA ...b5 trap."
+
+  # Black vs 1.e4
+  - id: caro-kann-defense
+    title: "Caro-Kann Defense"
+    side: black
+    eco: ["B10", "B12", "B13"]
+    prefix: ["e4", "c6"]
+    notes: "Include Advance Variation (...Bf5, ...c5), Exchange, and Classical lines."
+
+  - id: french-defense
+    title: "French Defense"
+    side: black
+    eco: ["C00", "C02", "C10"]
+    prefix: ["e4", "e6"]
+    notes: "Include Advance Variation (...c5, ...Nc6, ...Qb6) and Tarrasch / Paulsen breaks."
+
+  - id: sicilian-defense-open
+    title: "Sicilian Defense (Open Sicilian basics)"
+    side: black
+    eco: ["B20", "B32", "B50"]
+    prefix: ["e4", "c5", "Nf3"]
+    notes: "Cover Open Sicilian fundamentals after 2...d6 or 2...Nc6 and avoiding common blitz traps."
+
+  # Black vs 1.d4
+  - id: slav-defense
+    title: "Slav Defense"
+    side: black
+    eco: ["D10", "D15"]
+    prefix: ["d4", "d5", "c4", "c6"]
+    notes: "Emphasize keeping the c8 bishop outside the pawn chain before ...e6."
+
+  - id: queens-gambit-declined
+    title: "Queen's Gambit Declined"
+    side: black
+    eco: ["D30", "D37"]
+    prefix: ["d4", "d5", "c4", "e6"]
+    notes: "Focus on solid ...Nf6, ...Be7, ...O-O development and freeing ...c5 breaks."
+
+  # Trap packs
+  - id: fried-liver-attack-both-sides
+    title: "Fried Liver Attack: both sides"
+    side: black
+    eco: ["C57"]
+    prefix: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5"]
+    kind: trap
+    notes: "Show both White's 6. Nxf7 sacrifice after 5...Nxd5 and Black's 5...Na5 Polerio defense."
+
+  - id: legals-trap
+    title: "Legal's Trap"
+    side: white
+    eco: ["C50"]
+    prefix: ["e4", "e5", "Nf3", "Nc6", "Bc4", "d6"]
+    kind: trap
+    notes: "Classic 6. Nxe5 Bxd1 7. Bxf7+ Ke7 8. Nd5# tactical trap against early ...Bg4 pins."
+
+  - id: englund-gambit-traps
+    title: "Englund Gambit Traps"
+    side: black
+    eco: ["A40"]
+    prefix: ["d4", "e5", "dxe5", "Nc6"]
+    kind: trap
+    notes: "Cover the ...Qe7 and ...Qb4+ double attacks plus how White refutes the gambit cleanly."
+
+  - id: elephant-trap
+    title: "Elephant Trap"
+    side: black
+    eco: ["D51"]
+    prefix: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Nbd7"]
+    kind: trap
+    notes: "Punishing 6. cxd5 exd5 7. Nxd5 with 7...Nxd5 8. Bxd8 Bb4+."
+
+  - id: lasker-trap
+    title: "Lasker Trap"
+    side: black
+    eco: ["D08"]
+    prefix: ["d4", "d5", "c4", "e5", "dxe5", "d4"]
+    kind: trap
+    notes: "Albin Countergambit underpromotion trap with ...Bb4+ and ...fxe2+."
+
+  - id: siberian-trap
+    title: "Siberian Trap"
+    side: black
+    eco: ["B21"]
+    prefix: ["e4", "c5", "d4", "cxd4", "c3"]
+    kind: trap
+    notes: "Smith-Morra trap winning the d1 queen via ...Qa5+ or ...Nd4 ideas."
+
+  - id: blackburne-shilling-gambit
+    title: "Blackburne Shilling Gambit"
+    side: black
+    eco: ["C50"]
+    prefix: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nd4"]
+    kind: trap
+    notes: "Show the 5. Nxe5 Qg5 6. Nxf7 Qxg2 7. Rf1 Qxe4+ 8. Be2 Nf3# mate trap and White's calm 5. Nxd4 refutation."

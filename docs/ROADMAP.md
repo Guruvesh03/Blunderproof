@@ -11,5 +11,5 @@
 - [x] Phase 7: Patterns dashboard and focus
 - [x] Phase 8: Drills (find the move, timed, spaced repetition)
 - [x] Phase 9: Openings report and Academy
-- [ ] Phase 10: Opening content pipeline (generate + validate courses)
+- [x] Phase 10: Opening content pipeline (generate + validate courses)
 - [ ] Phase 11: Free-tier deployment mode

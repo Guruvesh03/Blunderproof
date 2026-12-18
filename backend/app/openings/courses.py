@@ -56,6 +56,13 @@ def load_all_courses(
 
     courses: list[OpeningCourse] = []
     for json_path in sorted(target.glob("*.json")):
+        if not include_drafts:
+            try:
+                raw_meta = json.loads(json_path.read_text(encoding="utf-8"))
+                if not isinstance(raw_meta, dict) or not raw_meta.get("validated", False):
+                    continue
+            except Exception:
+                continue
         course = load_course_file(json_path)
         if not include_drafts and not course.validated:
             continue
