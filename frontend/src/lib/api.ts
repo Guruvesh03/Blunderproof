@@ -753,6 +753,112 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+
+  getPracticeDifficulties(): Promise<PracticeDifficulty[]> {
+    return request<PracticeDifficulty[]>("/practice/difficulties");
+  },
+
+  getPracticeVariations(familyId: string): Promise<PracticeVariation[]> {
+    return request<PracticeVariation[]>(
+      `/practice/openings/${encodeURIComponent(familyId)}/variations`
+    );
+  },
+
+  getPracticeRecommendations(limit = 6): Promise<PracticeRecommendationsResponse> {
+    return request<PracticeRecommendationsResponse>(
+      `/practice/recommendations?limit=${limit}`
+    );
+  },
+
+  getPracticeHistory(familyId?: string): Promise<PracticeHistoryResponse> {
+    const q = familyId ? `?family_id=${encodeURIComponent(familyId)}` : "";
+    return request<PracticeHistoryResponse>(`/practice/history${q}`);
+  },
+
+  createPracticeSession(payload: PracticeCreatePayload): Promise<PracticeSession> {
+    return request<PracticeSession>("/practice/sessions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPracticeSession(sessionId: number, revealExpected = false): Promise<PracticeSession> {
+    return request<PracticeSession>(
+      `/practice/sessions/${sessionId}${revealExpected ? "?reveal_expected=1" : ""}`
+    );
+  },
+
+  submitPracticeMove(
+    sessionId: number,
+    move: string,
+    expectedVersion: number
+  ): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/move`, {
+      method: "POST",
+      body: JSON.stringify({ move, expected_version: expectedVersion }),
+    });
+  },
+
+  resolvePracticeDeviation(
+    sessionId: number,
+    action: "retry" | "continue_free_play" | "restart",
+    expectedVersion: number
+  ): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/resolve-deviation`, {
+      method: "POST",
+      body: JSON.stringify({ action, expected_version: expectedVersion }),
+    });
+  },
+
+  requestPracticeEngineMove(
+    sessionId: number,
+    expectedVersion: number,
+    browserMoveUci?: string,
+    signal?: AbortSignal
+  ): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/engine-move`, {
+      method: "POST",
+      body: JSON.stringify({
+        expected_version: expectedVersion,
+        browser_move_uci: browserMoveUci ?? null,
+      }),
+      signal,
+    });
+  },
+
+  undoPracticeMove(sessionId: number): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/undo`, {
+      method: "POST",
+    });
+  },
+
+  restartPracticeSession(
+    sessionId: number,
+    variationId?: string
+  ): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/restart`, {
+      method: "POST",
+      body: JSON.stringify({ variation_id: variationId ?? null }),
+    });
+  },
+
+  resignPracticeSession(sessionId: number): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/resign`, {
+      method: "POST",
+    });
+  },
+
+  claimDrawPracticeSession(sessionId: number): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/claim-draw`, {
+      method: "POST",
+    });
+  },
+
+  nextPracticeVariation(sessionId: number): Promise<PracticeSession> {
+    return request<PracticeSession>(`/practice/sessions/${sessionId}/next-variation`, {
+      method: "POST",
+    });
+  },
 };
 
 export interface OpeningBookDeparture {
@@ -987,6 +1093,205 @@ export interface CatalogTreeResponse {
   total_nodes: number;
   total_lines: number;
   roots: CatalogTreeNode[];
+}
+
+export interface PracticeDifficulty {
+  id: "beginner" | "casual" | "club" | "strong" | "master";
+  label: string;
+  depth: number;
+  skill_level: number;
+  uci_elo: number | null;
+}
+
+export interface PracticeVariation {
+  id: string;
+  name: string;
+  eco_code: string | null;
+  moves: string[];
+  pgn: string;
+  ply_count: number;
+  final_fen: string;
+  line_count: number;
+  source: string;
+  notes: OpeningLineNote[];
+  leitner_box: number;
+}
+
+export interface PracticeCreatePayload {
+  family_id: string;
+  variation_mode: "specific" | "random" | "all";
+  variation_id?: string | null;
+  user_side: "white" | "black" | "random";
+  difficulty: string;
+  mode: "guided" | "challenge";
+}
+
+export interface PracticeMoveRecord {
+  ply: number;
+  san: string;
+  uci: string;
+  fen_before: string;
+  fen_after: string;
+  color: "white" | "black";
+  source: "opening_forced" | "user_opening" | "user_deviation" | "engine" | "user_free";
+  expected_san: string | null;
+  is_opening_move: boolean;
+}
+
+export interface PracticePendingDeviation {
+  ply: number;
+  played_san: string;
+  expected_san: string | null;
+  expected_revealed: boolean;
+}
+
+export interface PracticeDeviationRecord {
+  ply: number;
+  fen_before: string;
+  played_san: string;
+  played_uci: string;
+  expected_san: string;
+  action: string;
+}
+
+export interface PracticeInaccurateMove {
+  ply: number;
+  san: string;
+  classification: string;
+  win_pct_loss: number;
+  best_san: string | null;
+}
+
+export interface PracticeKeyPosition {
+  ply: number;
+  label: string;
+  fen: string;
+  note: string;
+}
+
+export interface PracticeReport {
+  session_id: number;
+  opening_name: string;
+  family_id: string;
+  eco_range: string;
+  variation_id: string;
+  variation_name: string;
+  user_side: "white" | "black";
+  difficulty: string;
+  mode: "guided" | "challenge";
+  opening_completed: boolean;
+  opening_total_plies: number;
+  correct_opening_moves: number;
+  deviation_count: number;
+  deviations: PracticeDeviationRecord[];
+  inaccurate_opening_moves: PracticeInaccurateMove[];
+  analysis_available: boolean;
+  result: string | null;
+  termination: string | null;
+  total_plies: number;
+  key_positions: PracticeKeyPosition[];
+  areas_for_improvement: string[];
+}
+
+export interface PracticeSession {
+  id: number;
+  family_id: string;
+  opening_name: string;
+  eco_range: string;
+  variation_id: string;
+  variation_name: string;
+  opening_moves: string[];
+  opening_total_plies: number;
+  opening_ply_index: number;
+  opening_completed: boolean;
+  opening_completed_fen: string | null;
+  opening_completed_at_ply: number | null;
+  user_side: "white" | "black";
+  difficulty: string;
+  difficulty_label: string;
+  mode: "guided" | "challenge";
+  status: "in_opening" | "deviated" | "free_play" | "completed";
+  phase: "opening" | "engine" | "ended";
+  current_fen: string;
+  side_to_move: "white" | "black";
+  is_user_turn: boolean;
+  engine_turn_pending: boolean;
+  can_claim_draw: boolean;
+  moves: PracticeMoveRecord[];
+  next_expected_san: string | null;
+  pending_deviation: PracticePendingDeviation | null;
+  correct_opening_moves: number;
+  deviation_count: number;
+  deviations: PracticeDeviationRecord[];
+  opening_notes: OpeningLineNote[];
+  result: string | null;
+  termination: string | null;
+  state_version: number;
+  queue_total: number;
+  queue_position: number;
+  has_next_in_queue: boolean;
+  report: PracticeReport | null;
+  created_at: string;
+  updated_at: string;
+  finished_at: string | null;
+}
+
+export interface PracticeSessionSummary {
+  id: number;
+  family_id: string;
+  opening_name: string;
+  eco_range: string;
+  variation_id: string;
+  variation_name: string;
+  user_side: string;
+  difficulty: string;
+  mode: string;
+  status: string;
+  opening_completed: boolean;
+  correct_opening_moves: number;
+  deviation_count: number;
+  result: string | null;
+  termination: string | null;
+  total_plies: number;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface RecentlyPracticedEntry {
+  family_id: string;
+  name: string;
+  eco_range: string;
+  last_practiced_at: string;
+  last_variation_name: string;
+  last_result: string | null;
+}
+
+export interface PracticeHistoryResponse {
+  sessions: PracticeSessionSummary[];
+  recently_practiced: RecentlyPracticedEntry[];
+}
+
+export interface PracticeRecommendation {
+  family_id: string;
+  name: string;
+  eco_range: string;
+  chooser: string;
+  level: string;
+  style: string;
+  theory: string;
+  line_count: number;
+  games_in_family: number;
+  played_games: number;
+  faced_games: number;
+  score_pct: number;
+  error_rate_pct: number | null;
+  practice_sessions_count: number;
+  reason: string;
+}
+
+export interface PracticeRecommendationsResponse {
+  has_game_history: boolean;
+  recommendations: PracticeRecommendation[];
 }
 
 export interface OpeningProgressItem {

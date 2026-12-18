@@ -149,6 +149,12 @@ export function CatalogFamilyDetail({
           {entry.role_label && (
             <span className={styles.roleLabel}>{entry.role_label}</span>
           )}
+          <Link
+            to={`/practice?family=${encodeURIComponent(entry.family_id)}`}
+            className="btn btn-primary btn-sm"
+          >
+            Practice this opening
+          </Link>
         </div>
 
         <div className={styles.courseMeta}>

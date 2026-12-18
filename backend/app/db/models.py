@@ -281,3 +281,46 @@ class OpeningsCatalogEco(Base):
         nullable=False,
         index=True,
     )
+
+
+class PracticeSession(Base):
+    """Persistent full-game opening practice session against configured engine difficulty."""
+
+    __tablename__ = "practice_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    family_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("openings_catalog.family_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    variation_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    variation_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    opening_moves_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    variation_queue_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_side: Mapped[str] = mapped_column(String(5), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="club")
+    mode: Mapped[str] = mapped_column(String(16), nullable=False, default="guided")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="in_opening", index=True)
+    phase: Mapped[str] = mapped_column(String(16), nullable=False, default="opening")
+    moves_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    current_fen: Mapped[str] = mapped_column(String(128), nullable=False)
+    opening_ply_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    opening_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    opening_completed_fen: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    opening_completed_at_ply: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    correct_opening_moves: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    deviation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    deviations_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    result: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    termination: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    state_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    report_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

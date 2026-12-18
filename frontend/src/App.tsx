@@ -18,6 +18,9 @@ const DrillsPage = lazy(() =>
 const OpeningsPage = lazy(() =>
   import("./pages/OpeningsPage").then((m) => ({ default: m.OpeningsPage }))
 );
+const PracticePage = lazy(() =>
+  import("./pages/PracticePage").then((m) => ({ default: m.PracticePage }))
+);
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
@@ -54,6 +57,7 @@ export function App() {
             <Route path="/patterns" element={<PatternsPage />} />
             <Route path="/drills" element={<DrillsPage theme={theme} />} />
             <Route path="/openings" element={<OpeningsPage theme={theme} />} />
+            <Route path="/practice" element={<PracticePage theme={theme} />} />
             <Route
               path="/settings"
               element={<SettingsPage theme={theme} onChangeTheme={setTheme} />}

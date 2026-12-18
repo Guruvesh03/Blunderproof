@@ -41,6 +41,11 @@ openings_catalog(family_id, name, eco_codes_json, eco_range, entry_pgn, line_cou
   first_move_group, chooser, theory, style, level, tags_source, rare, has_gambit,
   primer_status, primer_json, primer_provider, primer_model, updated_at)
 openings_catalog_eco(epd, family_id)
+practice_sessions(id, family_id, variation_id, variation_name, opening_moves_json,
+  variation_queue_json, user_side, difficulty, mode, status, phase, moves_json, current_fen,
+  opening_ply_index, opening_completed, opening_completed_fen, opening_completed_at_ply,
+  correct_opening_moves, deviation_count, deviations_json, result, termination, state_version,
+  report_json, created_at, updated_at, finished_at)
 
 ## API (all under /api)
 GET /health; GET,PUT /settings; POST /sync {limit?, time_class?}; POST /games/import-pgn {pgn};
@@ -53,7 +58,14 @@ GET /drills/next?category=; POST /drills/generate; POST /drills/{id}/answer {mov
 GET /openings/courses; GET /openings/courses/{id}; GET,POST /openings/progress;
 GET,PUT /openings/preferences; GET /openings/suggestion; GET /openings/catalog;
 GET /openings/catalog/{family_id}; GET /openings/catalog/{family_id}/tree;
-POST /openings/catalog/{family_id}/primer.
+POST /openings/catalog/{family_id}/primer;
+GET /practice/difficulties; GET /practice/openings/{family_id}/variations;
+GET /practice/recommendations; GET /practice/history; POST /practice/sessions;
+GET /practice/sessions/{id}; POST /practice/sessions/{id}/move;
+POST /practice/sessions/{id}/resolve-deviation; POST /practice/sessions/{id}/engine-move;
+POST /practice/sessions/{id}/undo; POST /practice/sessions/{id}/restart;
+POST /practice/sessions/{id}/resign; POST /practice/sessions/{id}/claim-draw;
+POST /practice/sessions/{id}/next-variation.
 
 ## Analysis rules
 win% (mover's view) = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1). Mate scores map to 100 / 0.

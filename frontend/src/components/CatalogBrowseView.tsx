@@ -376,6 +376,12 @@ export function CatalogBrowseView({
                     Open course
                   </button>
                 )}
+                <Link
+                  to={`/practice?family=${encodeURIComponent(entry.family_id)}`}
+                  className={styles.linkBtn}
+                >
+                  Practice
+                </Link>
               </div>
             </div>
           ))}

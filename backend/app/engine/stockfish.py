@@ -9,7 +9,7 @@ import chess
 import chess.engine
 
 from app.core.config import Settings, get_settings
-from app.engine.base import EvalLine, Evaluator
+from app.engine.base import EnginePlayResult, EvalLine, Evaluator, resolve_difficulty
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +159,56 @@ class StockfishEvaluator(Evaluator):
                 )
             )
         return lines
+
+    def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
+        """Play one legal move at the specified difficulty without leaking strength state to evals."""
+        profile = resolve_difficulty(difficulty)
+        board = chess.Board(fen)
+        if board.is_game_over(claim_draw=False):
+            raise ValueError("Game is already over.")
+
+        with self._lock:
+            engine = self._ensure_started()
+            applied: dict[str, int | bool] = {}
+            restore: dict[str, int | bool] = {}
+            if "UCI_LimitStrength" in engine.options:
+                applied["UCI_LimitStrength"] = profile.limit_strength
+                restore["UCI_LimitStrength"] = False
+            if profile.limit_strength and profile.uci_elo is not None and "UCI_Elo" in engine.options:
+                min_elo = int(engine.options["UCI_Elo"].min or 1320)
+                max_elo = int(engine.options["UCI_Elo"].max or 3190)
+                applied["UCI_Elo"] = max(min_elo, min(max_elo, profile.uci_elo))
+            if "Skill Level" in engine.options:
+                applied["Skill Level"] = profile.skill_level
+                restore["Skill Level"] = 20
+
+            try:
+                if applied:
+                    engine.configure(applied)
+                play_result = engine.play(
+                    board,
+                    chess.engine.Limit(depth=profile.depth, time=profile.time_s),
+                )
+                if play_result.move is None or play_result.move not in board.legal_moves:
+                    raise StockfishError("Stockfish returned no legal move.")
+                move_uci = play_result.move.uci()
+            except (chess.engine.EngineTerminatedError, chess.engine.EngineError, TimeoutError) as exc:
+                self._engine = None
+                raise StockfishError(f"Stockfish failed to play move: {exc}") from exc
+            finally:
+                if restore and self._engine is not None:
+                    try:
+                        self._engine.configure(restore)
+                    except Exception:
+                        logger.warning("Failed restoring default Stockfish strength options", exc_info=True)
+
+        return EnginePlayResult(
+            move_uci=move_uci,
+            difficulty=profile.id,
+            depth=profile.depth,
+            skill_level=profile.skill_level,
+            uci_elo=applied.get("UCI_Elo") if profile.limit_strength else None,
+        )
 
     def close(self) -> None:
         """Quit the Stockfish subprocess cleanly."""

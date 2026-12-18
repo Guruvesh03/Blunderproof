@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { to: "/patterns", label: "Patterns" },
   { to: "/drills", label: "Drills" },
   { to: "/openings", label: "Openings" },
+  { to: "/practice", label: "Practice" },
   { to: "/settings", label: "Settings" },
 ];
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
+import { Link } from "react-router-dom";
 import {
   api,
   type CatalogTreeNode,
@@ -333,13 +334,21 @@ export function CatalogExplorer({
                     {selectedNode.eco_code ? `${selectedNode.eco_code} · ` : ""}
                     {selectedNode.eco_name || `${selectedNode.san} branch`}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => startLineDrill(selectedNode)}
-                  >
-                    Drill this line
-                  </button>
+                  <div className={styles.drillBtns}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => startLineDrill(selectedNode)}
+                    >
+                      Drill this line
+                    </button>
+                    <Link
+                      to={`/practice?family=${encodeURIComponent(tree.family_id)}&variation=${encodeURIComponent(selectedNode.id)}`}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Practice game
+                    </Link>
+                  </div>
                 </div>
                 <p className={`mono ${styles.lineMoves}`}>
                   {formatLineMoves(selectedNode.moves)}
