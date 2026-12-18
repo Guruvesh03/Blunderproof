@@ -105,6 +105,15 @@
   gap: var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  transition: background-color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study),
+    padding-left var(--duration-ui) var(--ease-study),
+    padding-right var(--duration-ui) var(--ease-study);
+}
+
+.catalogRow:hover {
+  background-color: var(--surface);
 }
 
 .catalogRowActive {
@@ -310,7 +319,21 @@
 .progressFill {
   height: 100%;
   background-color: var(--accent);
-  transition: width var(--duration-ui) var(--ease-study);
+  transition: width var(--duration-component) var(--ease-study);
+}
+
+.engineStatusInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.thinkingDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  flex-shrink: 0;
 }
 
 .noticeBanner {
@@ -380,6 +403,8 @@
   border-radius: var(--radius-control);
   background: transparent;
   text-align: left;
+  transition: background-color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study);
 }
 
 .moveBtn:hover {

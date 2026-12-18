@@ -1,0 +1,324 @@
+/* Blunderproof Motion Design System
+ * Theme-agnostic timing, easing, distance tokens and restrained utility animations.
+ * Works identically across Midnight Steel (dark) and Frost (light).
+ */
+
+:root {
+  /* Durations */
+  --duration-instant: 90ms;
+  --duration-micro: 130ms;
+  --duration-ui: 180ms;
+  --duration-component: 240ms;
+  --duration-page: 220ms;
+  --duration-chart: 380ms;
+  --duration-piece: 150ms;
+  --duration-skeleton: 1600ms;
+
+  /* Easing curves (smooth deceleration, zero bounce/overshoot) */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-study: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring-gentle: cubic-bezier(0.22, 1.03, 0.36, 1);
+
+  /* Movement distances */
+  --move-hover: -1px;
+  --move-enter: 6px;
+  --move-modal: 8px;
+  --move-dropdown: 4px;
+  --move-nav: 8px;
+  --move-expand: 5px;
+
+  /* Stagger cadence (capped cleanly at 8 items) */
+  --stagger-step: 28ms;
+
+  /* Theme-compatible skeleton surface stops (no hardcoded colors) */
+  --motion-skeleton-base: var(--surface-2);
+  --motion-skeleton-highlight: color-mix(in srgb, var(--line-strong) 48%, var(--surface-2));
+}
+
+/* Targeted theme transition only while user switches theme */
+html[data-theme-switching="true"] body,
+html[data-theme-switching="true"] .panel,
+html[data-theme-switching="true"] aside,
+html[data-theme-switching="true"] header,
+html[data-theme-switching="true"] .input,
+html[data-theme-switching="true"] .select,
+html[data-theme-switching="true"] .textarea,
+html[data-theme-switching="true"] .btn {
+  transition: background-color var(--duration-ui) var(--ease-standard),
+    border-color var(--duration-ui) var(--ease-standard),
+    color var(--duration-ui) var(--ease-standard);
+}
+
+/* Keyframes */
+@keyframes bp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bp-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes bp-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--move-enter));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bp-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--move-dropdown) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bp-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(var(--move-nav));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bp-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--move-nav) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bp-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--move-modal)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bp-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bp-bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes bp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes bp-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes bp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reusable animation utility classes (safe alongside CSS Modules) */
+.bp-fade-in {
+  animation: bp-fade-in var(--duration-ui) var(--ease-study) both;
+}
+
+.bp-fade-out {
+  animation: bp-fade-out var(--duration-micro) var(--ease-in) both;
+}
+
+.bp-slide-up {
+  animation: bp-slide-up var(--duration-component) var(--ease-study) both;
+}
+
+.bp-slide-down {
+  animation: bp-slide-down var(--duration-ui) var(--ease-study) both;
+}
+
+.bp-slide-left {
+  animation: bp-slide-left var(--duration-component) var(--ease-study) both;
+}
+
+.bp-slide-right {
+  animation: bp-slide-right var(--duration-component) var(--ease-study) both;
+}
+
+.bp-scale-in {
+  animation: bp-scale-in var(--duration-component) var(--ease-emphasized) both;
+}
+
+.bp-page-enter {
+  animation: bp-page-enter var(--duration-page) var(--ease-study) both;
+}
+
+.bp-bar-grow {
+  transform-origin: left center;
+  animation: bp-bar-grow-x var(--duration-chart) var(--ease-emphasized) both;
+}
+
+.bp-pulse {
+  animation: bp-pulse 1500ms var(--ease-standard) infinite;
+}
+
+.bp-spin {
+  animation: bp-spin 760ms linear infinite;
+}
+
+.bp-shimmer,
+.bp-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--motion-skeleton-base) 25%,
+    var(--motion-skeleton-highlight) 50%,
+    var(--motion-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: bp-shimmer var(--duration-skeleton) var(--ease-standard) infinite;
+}
+
+/* Staggered entrance helper: set --stagger-index via inline style */
+.bp-stagger {
+  animation: bp-slide-up var(--duration-component) var(--ease-study) both;
+  animation-delay: calc(min(var(--stagger-index, 0), 8) * var(--stagger-step));
+}
+
+/* Expand / Collapse disclosure container using grid-template-rows */
+.bp-collapse-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--duration-component) var(--ease-study),
+    opacity var(--duration-ui) var(--ease-study);
+}
+
+.bp-collapse-wrap[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.bp-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Interactive card hover refinement */
+.bp-interactive-card {
+  transition: border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study),
+    transform var(--duration-micro) var(--ease-study);
+}
+
+.bp-interactive-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(var(--move-hover));
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .bp-fade-in,
+  .bp-fade-out,
+  .bp-slide-up,
+  .bp-slide-down,
+  .bp-slide-left,
+  .bp-slide-right,
+  .bp-scale-in,
+  .bp-page-enter,
+  .bp-stagger,
+  .bp-bar-grow {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transform: none !important;
+  }
+
+  .bp-pulse,
+  .bp-spin,
+  .bp-shimmer,
+  .bp-skeleton {
+    animation: none !important;
+  }
+
+  .bp-skeleton {
+    background: var(--motion-skeleton-base);
+  }
+
+  .bp-collapse-wrap {
+    transition: none !important;
+  }
+
+  .bp-interactive-card:hover {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .bp-fade-in,
+  .bp-slide-up,
+  .bp-slide-down,
+  .bp-slide-left,
+  .bp-slide-right,
+  .bp-scale-in,
+  .bp-page-enter,
+  .bp-stagger,
+  .bp-bar-grow,
+  .bp-pulse,
+  .bp-spin,
+  .bp-shimmer,
+  .bp-skeleton {
+    animation: none !important;
+    transform: none !important;
+  }
+}

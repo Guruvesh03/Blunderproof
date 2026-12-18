@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -9,6 +10,7 @@ import {
 } from "recharts";
 import type { MoveRecord } from "../lib/api";
 import { formatEvalWhite, whiteWinPctAfterMove } from "../lib/chessFormat";
+import { useReducedMotion } from "../lib/motion";
 import styles from "./EvalGraph.module.css";
 
 interface EvalGraphProps {
@@ -66,39 +68,44 @@ function GraphTooltip({ active, payload }: TooltipProps) {
 }
 
 export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGraphProps) {
-  const data: GraphPoint[] = [
-    {
-      ply: 0,
-      winPct: 50,
-      label: "Start",
-      evalStr: "0.00",
-      errorColor: null,
-    },
-    ...moves.map((m) => {
-      const isTrackedSide = myColor ? m.color === myColor : true;
-      let errorColor: string | null = null;
-      if (isTrackedSide && m.classification === "mistake") {
-        errorColor = "var(--cls-mistake)";
-      } else if (isTrackedSide && m.classification === "blunder") {
-        errorColor = "var(--cls-blunder)";
-      }
-      const moveNum = Math.ceil(m.ply / 2);
-      const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
-      return {
-        ply: m.ply,
-        winPct: whiteWinPctAfterMove(m),
-        label: `${prefix} ${m.san}`,
-        evalStr: formatEvalWhite(m.eval_after_cp, m.mate_after),
-        errorColor,
-      };
-    }),
-  ];
+  const reducedMotion = useReducedMotion();
+
+  const data: GraphPoint[] = useMemo(
+    () => [
+      {
+        ply: 0,
+        winPct: 50,
+        label: "Start",
+        evalStr: "0.00",
+        errorColor: null,
+      },
+      ...moves.map((m) => {
+        const isTrackedSide = myColor ? m.color === myColor : true;
+        let errorColor: string | null = null;
+        if (isTrackedSide && m.classification === "mistake") {
+          errorColor = "var(--cls-mistake)";
+        } else if (isTrackedSide && m.classification === "blunder") {
+          errorColor = "var(--cls-blunder)";
+        }
+        const moveNum = Math.ceil(m.ply / 2);
+        const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
+        return {
+          ply: m.ply,
+          winPct: whiteWinPctAfterMove(m),
+          label: `${prefix} ${m.san}`,
+          evalStr: formatEvalWhite(m.eval_after_cp, m.mate_after),
+          errorColor,
+        };
+      }),
+    ],
+    [moves, myColor]
+  );
 
   return (
-    <div className={`panel ${styles.container}`}>
+    <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Evaluation (White win %)</span>
-        <span className={styles.legend}>Mistakes & blunders marked</span>
+        <span className={`${styles.legend} bp-fade-in`}>Mistakes & blunders marked</span>
       </div>
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={132}>
@@ -138,7 +145,9 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
               fillOpacity={0.08}
               dot={<ErrorDot />}
               activeDot={{ r: 4, fill: "var(--accent)", stroke: "var(--surface)" }}
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
           </AreaChart>
         </ResponsiveContainer>

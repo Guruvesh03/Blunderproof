@@ -271,6 +271,24 @@
   gap: var(--space-3);
 }
 
+.resultCorrect {
+  border-left: 2px solid var(--cls-best);
+}
+
+.resultSlow {
+  border-left: 2px solid var(--cls-inaccuracy);
+}
+
+.resultWrong {
+  border-left: 2px solid var(--cls-blunder);
+}
+
+.inlineStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .checklist {
   margin: 0;
   padding-left: 18px;
@@ -366,6 +384,9 @@
   font-family: var(--font-mono);
   font-size: var(--text-12);
   color: var(--ink);
+  transition: background-color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study);
 }
 
 .lineMoveBtn:hover {

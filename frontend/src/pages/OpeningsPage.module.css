@@ -378,6 +378,9 @@
   font-family: var(--font-mono);
   font-size: var(--text-12);
   color: var(--ink);
+  transition: border-color var(--duration-ui) var(--ease-study),
+    background-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study);
 }
 
 .moveChip:hover {
@@ -582,6 +585,11 @@
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
   align-items: start;
+  transition: background-color var(--duration-ui) var(--ease-study);
+}
+
+.catalogRow:hover {
+  background-color: var(--surface);
 }
 
 .catalogRowMain {

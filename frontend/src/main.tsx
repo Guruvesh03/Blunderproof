@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./styles/tokens.css";
 import "./styles/typography.css";
+import "./styles/motion.css";
 import "./styles/global.css";
 import { App } from "./App";
 

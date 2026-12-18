@@ -11,9 +11,11 @@ import {
   type PracticeVariation,
 } from "../lib/api";
 import { resolveCssColor, type ThemeMode } from "../lib/theme";
+import { useReducedMotion } from "../lib/motion";
 import styles from "../pages/PracticePage.module.css";
 import { ChessBoardView } from "./ChessBoardView";
 import { FlipIcon } from "./Icons";
+import { CountUpValue } from "./MotionPrimitives";
 
 interface PracticeGameViewProps {
   initialSession: PracticeSession;
@@ -35,6 +37,7 @@ export function PracticeGameView({
   onSessionChange,
   onExitToHub,
 }: PracticeGameViewProps) {
+  const reducedMotion = useReducedMotion();
   const [session, setSession] = useState<PracticeSession>(initialSession);
   const [variations, setVariations] = useState<PracticeVariation[]>([]);
   const [flipped, setFlipped] = useState(false);
@@ -49,10 +52,18 @@ export function PracticeGameView({
 
   const engineAbortRef = useRef<AbortController | null>(null);
   const difficultiesRef = useRef<PracticeDifficulty[]>(difficulties);
+  const activeMoveBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     difficultiesRef.current = difficulties;
   }, [difficulties]);
+
+  useEffect(() => {
+    activeMoveBtnRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [session.moves.length, previewPly, reducedMotion]);
 
   useEffect(() => {
     setSession(initialSession);
@@ -366,7 +377,7 @@ export function PracticeGameView({
     (session.status === "deviated" || session.moves.length > minUndoPlies);
 
   return (
-    <div className={styles.gameWorkspace}>
+    <div className={`${styles.gameWorkspace} bp-fade-in`}>
       <div className={styles.boardColumn}>
         <div className={styles.playerStrip}>
           <div className={styles.playerIdentity}>
@@ -382,7 +393,7 @@ export function PracticeGameView({
             </strong>
           </div>
           {session.side_to_move === topColor && session.status !== "completed" && (
-            <span className={`mono ${styles.turnStatus}`}>To move</span>
+            <span className={`mono ${styles.turnStatus} bp-fade-in`}>To move</span>
           )}
         </div>
 
@@ -393,6 +404,7 @@ export function PracticeGameView({
           lastMoveUci={lastMoveUci}
           bestMoveArrowUci={null}
           accentColor={bestArrowColor}
+          isCapture={Boolean(displayedMove?.san.includes("x"))}
           allowDragging={
             isLiveView &&
             !submittingMove &&
@@ -403,7 +415,7 @@ export function PracticeGameView({
         />
 
         {pendingPromo && (
-          <div className={`panel ${styles.promoBar}`}>
+          <div className={`panel ${styles.promoBar} bp-scale-in`}>
             <span className="section-label">Choose promotion piece</span>
             <div className={styles.controlsGroup}>
               {(
@@ -562,7 +574,12 @@ export function PracticeGameView({
               <span className={styles.muted}>
                 Opening progress: {session.opening_ply_index}/{session.opening_total_plies} plies
               </span>
-              <span className={`mono ${styles.muted}`}>{engineStatusLabel}</span>
+              <span className={`mono ${styles.muted} ${styles.engineStatusInline}`}>
+                {engineThinking && !engineError && session.status !== "completed" && (
+                  <span className={`bp-pulse ${styles.thinkingDot}`} aria-hidden="true" />
+                )}
+                <span>{engineStatusLabel}</span>
+              </span>
             </div>
             <div className={styles.progressTrack} aria-hidden="true">
               <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
@@ -591,14 +608,14 @@ export function PracticeGameView({
         </div>
 
         {session.opening_completed && session.status !== "completed" && (
-          <div className={styles.noticeBanner}>
+          <div className={`${styles.noticeBanner} bp-slide-down`}>
             <strong>Opening completed</strong> at ply {session.opening_completed_at_ply}.
             Position preserved; Stockfish ({session.difficulty_label}) is playing the full game.
           </div>
         )}
 
         {session.status === "deviated" && session.pending_deviation && (
-          <div className={styles.deviationBanner}>
+          <div className={`${styles.deviationBanner} bp-slide-down`}>
             <span className="section-label">Variation deviation</span>
             <p>
               At ply {session.pending_deviation.ply}, you played{" "}
@@ -648,7 +665,7 @@ export function PracticeGameView({
         )}
 
         {engineError && (
-          <div className={styles.errorBanner}>
+          <div className={`${styles.errorBanner} bp-slide-down`}>
             <span>{engineError}</span>
             <div>
               <button
@@ -662,7 +679,7 @@ export function PracticeGameView({
           </div>
         )}
 
-        {actionError && <div className={styles.errorBanner}>{actionError}</div>}
+        {actionError && <div className={`${styles.errorBanner} bp-slide-down`}>{actionError}</div>}
 
         {session.mode === "guided" &&
           session.status === "in_opening" &&
@@ -708,6 +725,7 @@ export function PracticeGameView({
                         return (
                           <td key={mv.ply} className={styles.moveCell}>
                             <button
+                              ref={active ? activeMoveBtnRef : null}
                               type="button"
                               className={
                                 active
@@ -744,7 +762,7 @@ export function PracticeGameView({
         </div>
 
         {session.status === "completed" && session.report && (
-          <div className={`panel ${styles.panelCard}`}>
+          <div className={`panel ${styles.panelCard} bp-slide-up`}>
             <div className={styles.sectionHeader}>
               <div>
                 <span className="section-label">Post-game report</span>
@@ -774,13 +792,13 @@ export function PracticeGameView({
               <div>
                 <span className="section-label">Correct moves</span>
                 <div className={styles.metricValue}>
-                  {session.report.correct_opening_moves}
+                  <CountUpValue value={session.report.correct_opening_moves} />
                 </div>
               </div>
               <div>
                 <span className="section-label">Deviations</span>
                 <div className={styles.metricValue}>
-                  {session.report.deviation_count}
+                  <CountUpValue value={session.report.deviation_count} />
                 </div>
               </div>
             </div>

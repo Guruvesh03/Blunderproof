@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -9,6 +10,7 @@ import {
 } from "recharts";
 import type { GameClockSummary } from "../lib/api";
 import { formatClockMs } from "../lib/chessFormat";
+import { useReducedMotion } from "../lib/motion";
 import styles from "./ClockGraph.module.css";
 
 interface ClockGraphProps {
@@ -72,42 +74,48 @@ export function ClockGraph({
   selectedPly,
   onSelectPly,
 }: ClockGraphProps) {
+  const reducedMotion = useReducedMotion();
+
+  const data: ClockPoint[] = useMemo(() => {
+    if (!clockSummary.has_clock_data) return [];
+    const byPly = new Map(clockSummary.series.map((p) => [p.ply, p]));
+    const rows: ClockPoint[] = [];
+
+    for (let ply = 0; ply <= totalPlies; ply += 1) {
+      const pt = byPly.get(ply);
+      const whiteMs = pt?.white_remaining_ms ?? null;
+      const blackMs = pt?.black_remaining_ms ?? null;
+      const moveNum = Math.ceil(ply / 2);
+      const moveLabel =
+        ply === 0
+          ? "Start"
+          : pt?.san
+            ? `${moveNum}${pt.color === "white" ? "." : "..."} ${pt.san}`
+            : `Ply ${ply}`;
+
+      rows.push({
+        ply,
+        whiteSec: whiteMs !== null ? Math.round(whiteMs / 1000) : null,
+        blackSec: blackMs !== null ? Math.round(blackMs / 1000) : null,
+        whiteLabel: formatClockMs(whiteMs),
+        blackLabel: formatClockMs(blackMs),
+        moveLabel,
+      });
+    }
+    return rows;
+  }, [clockSummary, totalPlies]);
+
   if (!clockSummary.has_clock_data) {
     return null;
-  }
-
-  const byPly = new Map(clockSummary.series.map((p) => [p.ply, p]));
-  const data: ClockPoint[] = [];
-
-  for (let ply = 0; ply <= totalPlies; ply += 1) {
-    const pt = byPly.get(ply);
-    const whiteMs = pt?.white_remaining_ms ?? null;
-    const blackMs = pt?.black_remaining_ms ?? null;
-    const moveNum = Math.ceil(ply / 2);
-    const moveLabel =
-      ply === 0
-        ? "Start"
-        : pt?.san
-          ? `${moveNum}${pt.color === "white" ? "." : "..."} ${pt.san}`
-          : `Ply ${ply}`;
-
-    data.push({
-      ply,
-      whiteSec: whiteMs !== null ? Math.round(whiteMs / 1000) : null,
-      blackSec: blackMs !== null ? Math.round(blackMs / 1000) : null,
-      whiteLabel: formatClockMs(whiteMs),
-      blackLabel: formatClockMs(blackMs),
-      moveLabel,
-    });
   }
 
   const caption = buildCaption(clockSummary);
 
   return (
-    <div className={`panel ${styles.container}`}>
+    <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Remaining Clock</span>
-        <div className={styles.legend}>
+        <div className={`${styles.legend} bp-fade-in`}>
           <span>Solid: White</span>
           <span>Dashed: Black</span>
         </div>
@@ -157,7 +165,9 @@ export function ClockGraph({
               fillOpacity={0.08}
               dot={false}
               connectNulls
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
             <Area
               type="stepAfter"
@@ -168,7 +178,9 @@ export function ClockGraph({
               strokeDasharray="4 2"
               dot={false}
               connectNulls
-              isAnimationActive={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={380}
+              animationEasing="ease-out"
             />
           </AreaChart>
         </ResponsiveContainer>

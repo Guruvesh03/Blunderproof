@@ -375,6 +375,12 @@
   color: var(--ink-muted);
 }
 
+.inlineStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .errorWrap {
   display: flex;
   flex-direction: column;

@@ -6,6 +6,10 @@ import { ChessBoardView } from "../components/ChessBoardView";
 import { CatalogBrowseView } from "../components/CatalogBrowseView";
 import { CatalogFamilyDetail } from "../components/CatalogFamilyDetail";
 import {
+  SkeletonTable,
+  SkeletonWorkspace,
+} from "../components/MotionPrimitives";
+import {
   StepFirstIcon,
   StepLastIcon,
   StepNextIcon,
@@ -792,11 +796,11 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
 
       {activeTab === "report" ? (
         reportLoading ? (
-          <p className={styles.muted}>Building your opening report.</p>
+          <SkeletonTable rows={5} />
         ) : reportError ? (
-          <p className={styles.errorText}>{reportError}</p>
+          <p className={`${styles.errorText} bp-slide-down`}>{reportError}</p>
         ) : !report || report.total_games === 0 ? (
-          <div className={`panel ${styles.emptyCard}`}>
+          <div className={`panel ${styles.emptyCard} bp-slide-up`}>
             <h2>No stored games yet</h2>
             <p className={styles.bodyText}>
               Sync recent games from Chess.com or import PGN files to compile your
@@ -809,7 +813,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             </div>
           </div>
         ) : (
-          <div className={styles.flow}>
+          <div className={`${styles.flow} bp-fade-in`}>
             {report.summary_lines.length > 0 && (
               <div className={styles.readingBlock}>
                 <span className="section-label">
@@ -831,9 +835,9 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
         )
       ) : courseParam ? (
         detailLoading ? (
-          <p className={styles.muted}>Loading course.</p>
+          <SkeletonWorkspace />
         ) : detailError || !courseDetail ? (
-          <div className={`panel ${styles.emptyCard}`}>
+          <div className={`panel ${styles.emptyCard} bp-slide-up`}>
             <p className={styles.errorText}>{detailError || "Course not found."}</p>
             <div>
               <button
@@ -846,7 +850,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             </div>
           </div>
         ) : (
-          <div className={styles.courseDetail}>
+          <div className={`${styles.courseDetail} bp-fade-in`}>
             <div className={styles.courseHeader}>
               <button
                 type="button"
@@ -898,7 +902,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             </div>
 
             {section === "overview" && (
-              <div className={styles.overviewFlow}>
+              <div className={`${styles.overviewFlow} bp-fade-in`}>
                 <p className={styles.leadText}>{courseDetail.summary}</p>
 
                 <div className={styles.twoCol}>
@@ -949,7 +953,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "learn" && activeLearnLine && (
-              <div className={styles.boardWorkspace}>
+              <div className={`${styles.boardWorkspace} bp-fade-in`}>
                 <div className={styles.boardColumn}>
                   <div className={styles.boardFrame}>
                     <ChessBoardView
@@ -1072,7 +1076,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "variations" && (
-              <div className={styles.variationsList}>
+              <div className={`${styles.variationsList} bp-fade-in`}>
                 {courseDetail.lines.map((ln) => {
                   const prog = progressByLine[ln.id];
                   return (
@@ -1135,7 +1139,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
               trapLines.length === 0 || !activeTrapLine ? (
                 <p className={styles.muted}>No trap lines included in this course yet.</p>
               ) : (
-                <div className={styles.boardWorkspace}>
+                <div className={`${styles.boardWorkspace} bp-fade-in`}>
                   <div className={styles.boardColumn}>
                     <div className={styles.boardFrame}>
                       <ChessBoardView
@@ -1236,7 +1240,7 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
             )}
 
             {section === "drill" && activeDrillLine && (
-              <div className={styles.boardWorkspace}>
+              <div className={`${styles.boardWorkspace} bp-fade-in`}>
                 <div className={styles.boardColumn}>
                   <div className={styles.boardFrame}>
                     <ChessBoardView

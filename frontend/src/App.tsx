@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+import { SkeletonRouteView } from "./components/MotionPrimitives";
 import { applyTheme, getInitialTheme, type ThemeMode } from "./lib/theme";
 
 const GamesPage = lazy(() =>
@@ -27,9 +28,9 @@ const SettingsPage = lazy(() =>
 
 function RouteLoadingFallback() {
   return (
-    <p style={{ fontSize: "var(--text-13)", color: "var(--ink-muted)" }}>
-      Loading view.
-    </p>
+    <div style={{ padding: "24px" }}>
+      <SkeletonRouteView />
+    </div>
   );
 }
 

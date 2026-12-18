@@ -180,6 +180,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transition: background-color var(--duration-ui) var(--ease-study);
+}
+
+.evidenceItem:hover {
+  background-color: var(--surface);
 }
 
 .evidenceLink {
@@ -187,6 +192,14 @@
   grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--space-3);
+}
+
+.evidenceAction {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--duration-ui) var(--ease-study);
 }
 
 .evidenceLink:hover .evidenceAction {
@@ -202,13 +215,6 @@
 .evidenceMeta {
   font-size: var(--text-13);
   color: var(--ink-muted);
-}
-
-.evidenceAction {
-  font-size: var(--text-12);
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .evidenceTemplate {
@@ -387,6 +393,7 @@
   flex-direction: column;
   gap: 2px;
   font-size: var(--text-12);
+  animation: bp-fade-in var(--duration-micro) var(--ease-study) both;
 }
 
 .tooltipMuted {

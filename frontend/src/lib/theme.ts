@@ -1,6 +1,9 @@
+import { prefersReducedMotion } from "./motion";
+
 export type ThemeMode = "midnight" | "frost";
 
 const THEME_STORAGE_KEY = "blunderproof.theme";
+let themeSwitchTimer: number | null = null;
 
 const LEGACY_THEME_MAP: Record<string, ThemeMode> = {
   midnight: "midnight",
@@ -27,10 +30,27 @@ export function getInitialTheme(): ThemeMode {
 }
 
 export function applyTheme(theme: ThemeMode): void {
-  document.documentElement.setAttribute("data-theme", theme);
+  const root = document.documentElement;
+  const previous = root.getAttribute("data-theme");
+  const isSwitch = previous !== null && previous !== theme;
+
+  if (isSwitch && !prefersReducedMotion()) {
+    root.setAttribute("data-theme-switching", "true");
+    if (themeSwitchTimer !== null) {
+      window.clearTimeout(themeSwitchTimer);
+    }
+    themeSwitchTimer = window.setTimeout(() => {
+      root.removeAttribute("data-theme-switching");
+      themeSwitchTimer = null;
+    }, 220);
+  } else {
+    root.removeAttribute("data-theme-switching");
+  }
+
+  root.setAttribute("data-theme", theme);
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) {
-    const computedBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    const computedBg = getComputedStyle(root).getPropertyValue("--bg").trim();
     if (computedBg) {
       meta.setAttribute("content", computedBg);
     } else {

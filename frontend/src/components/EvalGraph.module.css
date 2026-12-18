@@ -33,4 +33,5 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono-xs);
   color: var(--ink);
+  animation: bp-fade-in var(--duration-micro) var(--ease-study) both;
 }
