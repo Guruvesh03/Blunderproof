@@ -27,7 +27,7 @@
 }
 
 .count {
-  font-size: var(--text-13);
+  font-size: var(--text-mono);
   color: var(--ink-muted);
 }
 
@@ -79,7 +79,7 @@
 }
 
 .jobItem {
-  font-size: var(--text-12);
+  font-size: var(--text-mono-sm);
   color: var(--accent);
 }
 
@@ -154,15 +154,17 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-13);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
 }
 
 .table th {
   text-align: left;
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   color: var(--ink-muted);
   padding: 10px 12px;
   border-bottom: 1px solid var(--line-strong);
@@ -194,12 +196,13 @@
 }
 
 .opponentName {
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-medium);
   color: var(--ink);
 }
 
 .rating {
-  font-size: var(--text-12);
+  font-size: var(--text-mono-sm);
   color: var(--ink-muted);
 }
 
@@ -232,12 +235,13 @@
 }
 
 .ecoCode {
-  font-size: var(--text-12);
+  font-size: var(--text-mono-sm);
   color: var(--ink-muted);
   flex-shrink: 0;
 }
 
 .openingName {
+  font-family: var(--font-ui);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -247,7 +251,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-12);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   color: var(--ink-muted);
   white-space: nowrap;
 }

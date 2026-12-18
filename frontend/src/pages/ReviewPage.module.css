@@ -106,20 +106,21 @@
 }
 
 .playerName {
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .playerRating {
-  font-size: var(--text-12);
+  font-size: var(--text-mono-sm);
   color: var(--ink-muted);
 }
 
 .clock {
-  font-size: var(--text-13);
+  font-size: var(--text-mono);
   color: var(--ink);
   flex-shrink: 0;
 }
@@ -228,17 +229,21 @@
 .sanText {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-13);
+  font-size: var(--text-mono);
+  font-weight: var(--weight-medium);
   color: var(--ink);
 }
 
 .moveMarker {
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  font-weight: var(--weight-semibold);
 }
 
 .bookMarker {
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   color: var(--class-book-text);
 }
 
@@ -260,9 +265,10 @@
 
 .moveHeading {
   font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-22);
-  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-heading-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
 }
 
 .tagRow {
@@ -302,18 +308,20 @@
 }
 
 .taxonomyLabel {
-  font-size: var(--text-12);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  text-transform: lowercase;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
   color: var(--class-mistake-text);
 }
 
 .timePressureLabel {
-  font-size: var(--text-12);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  text-transform: lowercase;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
   color: var(--class-inaccuracy-text);
 }
 
@@ -322,7 +330,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--space-3);
-  font-size: var(--text-13);
+  font-size: var(--text-body-sm);
 }
 
 .enginePref {
@@ -336,29 +344,34 @@
 }
 
 .prefLabel {
-  font-size: var(--text-13);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
   color: var(--ink);
 }
 
 .prefSan {
   font-family: var(--font-mono);
-  font-weight: 500;
+  font-weight: var(--weight-semibold);
   color: var(--accent);
 }
 
 .pvLine {
-  font-size: var(--text-12);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
   color: var(--ink-muted);
 }
 
 .explainBody {
-  font-size: var(--text-15);
-  line-height: 1.55;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-relaxed);
   color: var(--ink);
 }
 
 .muted {
-  font-size: var(--text-12);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
   color: var(--ink-muted);
 }
 
@@ -387,15 +400,18 @@
 }
 
 .summaryLine {
-  font-size: var(--text-13);
-  line-height: 1.5;
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-relaxed);
   color: var(--ink);
 }
 
 .summaryList {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-relaxed);
   color: var(--ink-muted);
   display: flex;
   flex-direction: column;
@@ -406,9 +422,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   color: var(--ink-muted);
 }
 
@@ -435,13 +453,18 @@
 }
 
 .coachText {
-  font-size: var(--text-13);
-  line-height: 1.55;
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-relaxed);
   color: var(--ink);
 }
 
 .coachLesson {
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
   color: var(--ink-muted);
 }
 

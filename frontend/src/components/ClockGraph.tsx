@@ -107,7 +107,7 @@ export function ClockGraph({
     <div className={`panel ${styles.container}`}>
       <div className={styles.header}>
         <span className="section-label">Remaining Clock</span>
-        <div className={`mono ${styles.legend}`}>
+        <div className={styles.legend}>
           <span>Solid: White</span>
           <span>Dashed: Black</span>
         </div>

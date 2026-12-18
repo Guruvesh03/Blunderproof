@@ -34,8 +34,9 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
   color: var(--ink-muted);
   transition: color var(--duration-ui) var(--ease-study),
     border-color var(--duration-ui) var(--ease-study);
@@ -83,8 +84,11 @@
 }
 
 .readingSentence {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-relaxed);
   color: var(--ink);
+  max-width: 66ch;
 }
 
 .reportSection,
@@ -115,15 +119,17 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-13);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
 }
 
 .table th {
   text-align: left;
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   color: var(--ink-muted);
   padding: 8px 10px 8px 0;
   border-bottom: 1px solid var(--line-strong);
@@ -211,8 +217,10 @@
   border: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: var(--text-22);
-  font-weight: 500;
+  font-size: var(--text-heading-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
   color: var(--ink);
   text-align: left;
 }
@@ -249,10 +257,11 @@
 
 .courseSummary,
 .leadText {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body-lg);
   color: var(--ink-muted);
-  line-height: 1.6;
-  max-width: 780px;
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .courseHeader {
@@ -292,8 +301,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-15);
-  line-height: 1.55;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .structuresList {
@@ -408,14 +419,18 @@
 }
 
 .bodyText {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink);
-  line-height: 1.55;
+  line-height: var(--leading-relaxed);
+  max-width: 66ch;
 }
 
 .muted {
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink-muted);
+  line-height: var(--leading-normal);
 }
 
 .errorText {
@@ -450,7 +465,9 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: transparent;
-  font-size: var(--text-12);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   color: var(--ink-muted);
   transition: border-color var(--duration-ui) var(--ease-study),
     color var(--duration-ui) var(--ease-study),
@@ -506,8 +523,10 @@
   border: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: var(--text-17);
-  font-weight: 500;
+  font-size: var(--text-heading-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
   color: var(--ink);
   text-align: left;
 }
@@ -525,9 +544,10 @@
 }
 
 .slotReason {
-  font-size: var(--text-12);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink-muted);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .slotBackup {
@@ -618,8 +638,11 @@
 }
 
 .catalogReason {
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink-muted);
+  line-height: var(--leading-normal);
+  max-width: 66ch;
 }
 
 .catalogRowRight {
@@ -631,23 +654,26 @@
 }
 
 .fitNumber {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-22);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-mono-lg);
+  font-weight: var(--weight-medium);
   line-height: 1;
   color: var(--ink);
 }
 
 .roleLabel {
-  font-size: 11px;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   color: var(--accent);
 }
 
 .statusLabel {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
   color: var(--ink-faint);
 }
 
@@ -682,10 +708,11 @@
 }
 
 .statNum {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-22);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-mono-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
   color: var(--ink);
 }
 

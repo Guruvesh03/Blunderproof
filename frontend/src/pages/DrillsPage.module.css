@@ -57,7 +57,9 @@
   background: transparent;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  font-size: var(--text-12);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   color: var(--ink-muted);
   transition: color var(--duration-ui) var(--ease-study),
     border-color var(--duration-ui) var(--ease-study),
@@ -106,11 +108,12 @@
 }
 
 .metricNumber {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
-  font-size: var(--text-30);
-  font-weight: 500;
-  line-height: 1.1;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-mono-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-mono);
 }
 
 .missedSection {
@@ -190,14 +193,17 @@
 }
 
 .turnLabel {
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
 }
 
 .catLabel {
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   color: var(--accent);
 }
 
@@ -271,15 +277,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink);
-  line-height: 1.5;
+  line-height: var(--leading-relaxed);
 }
 
 .bodyText {
-  font-size: var(--text-15);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
   color: var(--ink-muted);
-  line-height: 1.55;
+  line-height: var(--leading-relaxed);
+  max-width: 62ch;
 }
 
 .verdictRow {
@@ -305,9 +314,9 @@
 }
 
 .verdictHeading {
-  font-family: var(--font-display);
-  font-size: var(--text-17);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--text-heading-sm);
+  font-weight: var(--weight-semibold);
 }
 
 .answerGrid {
@@ -385,13 +394,16 @@
 }
 
 .coachText {
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink);
-  line-height: 1.5;
+  line-height: var(--leading-relaxed);
 }
 
 .coachLesson {
-  font-size: var(--text-12);
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   color: var(--ink-muted);
 }
 

@@ -1,7 +1,7 @@
 .layout {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
+  grid-template-columns: 208px minmax(0, 1fr);
 }
 
 .rail {
@@ -28,11 +28,17 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-family: var(--font-display);
-  font-size: var(--text-22);
-  font-weight: 500;
-  letter-spacing: 0.01em;
   color: var(--ink);
+}
+
+.wordmarkText {
+  font-family: var(--font-brand);
+  font-size: clamp(1.7rem, 2vw, 1.92rem);
+  font-weight: var(--weight-regular);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-synthesis-weight: none;
+  padding-top: 2px;
 }
 
 .brandMark {
@@ -48,10 +54,10 @@
 .navLink {
   display: block;
   padding: 7px 10px;
-  font-size: var(--text-12);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  text-transform: lowercase;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.01em;
   color: var(--ink-muted);
   border-left: 2px solid transparent;
   transition: color var(--duration-ui) var(--ease-study),
@@ -103,9 +109,13 @@
 
   .brand {
     flex-direction: row;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     padding-bottom: var(--space-2);
+  }
+
+  .wordmarkText {
+    font-size: 1.65rem;
   }
 
   .nav {
@@ -178,9 +188,10 @@
 }
 
 .authText {
-  font-size: var(--text-13);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
   color: var(--ink-muted);
-  line-height: 1.5;
+  line-height: var(--leading-relaxed);
 }
 
 .authActions {
