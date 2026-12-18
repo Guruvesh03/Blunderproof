@@ -714,17 +714,37 @@ export function OpeningsPage({ theme }: OpeningsPageProps) {
                         : "—"}
                     </td>
                     <td>
-                      {row.matching_course_id ? (
-                        <button
-                          type="button"
-                          className={styles.linkBtn}
-                          onClick={() => openCourse(row.matching_course_id!)}
-                        >
-                          Open course
-                        </button>
-                      ) : (
-                        <span className={styles.muted}>—</span>
-                      )}
+                      <div className={styles.variationActions}>
+                        {row.matching_course_id && (
+                          <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => openCourse(row.matching_course_id!)}
+                          >
+                            Course
+                          </button>
+                        )}
+                        {row.matching_family_id && (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.linkBtn}
+                              onClick={() => openFamily(row.matching_family_id!)}
+                            >
+                              Catalog
+                            </button>
+                            <Link
+                              to={`/practice?family=${encodeURIComponent(row.matching_family_id)}`}
+                              className={styles.linkBtn}
+                            >
+                              Practice
+                            </Link>
+                          </>
+                        )}
+                        {!row.matching_course_id && !row.matching_family_id && (
+                          <span className={styles.muted}>—</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

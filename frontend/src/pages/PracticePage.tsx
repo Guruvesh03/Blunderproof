@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { PracticeGameView } from "../components/PracticeGameView";
 import {
   api,
@@ -55,6 +55,7 @@ export function PracticePage({ theme }: PracticePageProps) {
   const [mode, setMode] = useState<"guided" | "challenge">("guided");
   const [startingGame, setStartingGame] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
+  const lastDefaultSideFamilyRef = useRef<string | null>(null);
 
   // Active game session state
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
@@ -125,10 +126,10 @@ export function PracticePage({ theme }: PracticePageProps) {
       api
         .getOpeningsCatalog({
           tab: chooserFilter === "white" ? "white" : "for_you",
-          q: (query.trim() || ecoPrefix.trim()) || undefined,
+          q: query.trim() || undefined,
           level: levelFilter || undefined,
           sort: "fit",
-          limit: 200,
+          limit: 500,
         })
         .then((res) => {
           if (!active) return;
@@ -181,20 +182,24 @@ export function PracticePage({ theme }: PracticePageProps) {
         if (active) setVariationsLoading(false);
       });
 
-    const catRow = catalog.find((c) => c.family_id === selectedFamilyId);
-    if (catRow && !familyParam) {
-      setUserSide(catRow.chooser);
-    }
-
     return () => {
       active = false;
     };
-  }, [selectedFamilyId, catalog, familyParam]);
+  }, [selectedFamilyId]);
+
+  useEffect(() => {
+    const catRow = catalog.find((c) => c.family_id === selectedFamilyId);
+    if (catRow && lastDefaultSideFamilyRef.current !== selectedFamilyId) {
+      lastDefaultSideFamilyRef.current = selectedFamilyId;
+      setUserSide(catRow.chooser);
+    }
+  }, [selectedFamilyId, catalog]);
 
   function selectFamilyForPractice(familyId: string, preferredSide?: "white" | "black") {
     setSelectedFamilyId(familyId);
     setSelectedVariationId("");
     if (preferredSide) {
+      lastDefaultSideFamilyRef.current = familyId;
       setUserSide(preferredSide);
     }
     setConfigError(null);
@@ -500,7 +505,14 @@ export function PracticePage({ theme }: PracticePageProps) {
                     <tbody>
                       {history.sessions.map((s) => (
                         <tr key={s.id}>
-                          <td>{s.opening_name}</td>
+                          <td>
+                            <Link
+                              to={`/openings?family=${encodeURIComponent(s.family_id)}`}
+                              className={styles.linkBtn}
+                            >
+                              {s.opening_name}
+                            </Link>
+                          </td>
                           <td className={styles.muted}>{s.variation_name}</td>
                           <td>{s.user_side}</td>
                           <td>{s.difficulty}</td>

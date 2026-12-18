@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import chess
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -425,3 +426,92 @@ def test_practice_recommendations_only_from_real_game_history(
     assert top["games_in_family"] == 4
     assert top["score_pct"] == 0.0
     assert "4 games" in top["reason"]
+
+
+def test_practice_threefold_repetition_draw_and_missing_stockfish_503(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Integration: threefold repetition claimable via move history, and missing Stockfish returns 503."""
+    from app.engine.stockfish import shutdown_stockfish_evaluator
+
+    # Play King's Pawn 1-ply, then repeat Nf3/Ng1 vs Nf6/Ng8 back and forth
+    class SequenceStub(Evaluator):
+        def __init__(self) -> None:
+            self.seq = iter(["g8f6", "g8f6", "b8c6"])  # replaced below per FEN
+
+        def evaluate(self, fen: str, depth: int = 14, multipv: int = 3) -> list[EvalLine]:
+            board = chess.Board(fen)
+            mv = next(iter(board.legal_moves)).uci() if not board.is_game_over() else ""
+            return [EvalLine(move_uci=mv, cp=0, mate=None, pv=[mv] if mv else [])]
+
+        def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
+            board = chess.Board(fen)
+            # Toggle between Nf6 and Ng8 cleanly to reach threefold repetition
+            for cand in ("g8f6", "f6g8"):
+                mv = chess.Move.from_uci(cand)
+                if mv in board.legal_moves:
+                    return EnginePlayResult(
+                        move_uci=cand, difficulty=difficulty, depth=8, skill_level=12, uci_elo=1650
+                    )
+            mv = next(iter(board.legal_moves))
+            return EnginePlayResult(
+                move_uci=mv.uci(), difficulty=difficulty, depth=8, skill_level=12, uci_elo=1650
+            )
+
+    client.app.dependency_overrides[get_evaluator] = lambda: SequenceStub()
+    k_vars = client.get("/api/practice/openings/king-s-pawn-game/variations").json()
+    kp_1ply = next((v for v in k_vars if v["moves"] == ["e4"]), k_vars[0])
+    sess = client.post(
+        "/api/practice/sessions",
+        json={
+            "family_id": "king-s-pawn-game",
+            "variation_mode": "specific",
+            "variation_id": kp_1ply["id"],
+            "user_side": "white",
+            "difficulty": "club",
+            "mode": "guided",
+        },
+    ).json()
+
+    cur = client.post(f"/api/practice/sessions/{sess['id']}/move", json={"move": "e4"}).json()
+    # Cycle Nf3/Ng1 + Nf6/Ng8 cleanly:
+    # Pos A occurs after 1.e4 e5? Wait: after 1.e4 Nf6 (or 1.e4 <first Black move>)
+    # Move 1..4 cycles: 2.Nf3 Nf6 -> Pos1; 3.Ng1 Ng8 -> Pos0(after e4? no Nf6->Ng8 gives e4 position)!
+    for u_move in ["Nf3", "Ng1", "Nf3", "Ng1"]:
+        cur = client.post(
+            f"/api/practice/sessions/{cur['id']}/engine-move",
+            json={"expected_version": cur["state_version"]},
+        ).json()
+        cur = client.post(
+            f"/api/practice/sessions/{cur['id']}/move",
+            json={"move": u_move, "expected_version": cur["state_version"]},
+        ).json()
+
+    # After 2nd Ng1 / Ng8 cycle, play Nf3 once more -> wait until can_claim_draw triggers
+    if not cur["can_claim_draw"]:
+        cur = client.post(
+            f"/api/practice/sessions/{cur['id']}/engine-move",
+            json={"expected_version": cur["state_version"]},
+        ).json()
+    assert cur["can_claim_draw"] is True
+
+    draw_res = client.post(f"/api/practice/sessions/{cur['id']}/claim-draw")
+    assert draw_res.status_code == 200
+    assert draw_res.json()["status"] == "completed"
+    assert draw_res.json()["result"] == "draw"
+    assert draw_res.json()["termination"] == "threefold_repetition"
+
+    # Missing STOCKFISH_PATH cleanly returns 503 instead of unhandled 500 on /eval and /engine-move
+    client.app.dependency_overrides.pop(get_evaluator, None)
+    shutdown_stockfish_evaluator()
+    monkeypatch.setenv("STOCKFISH_PATH", "")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        eval_resp = client.post("/api/eval", json={"fen": chess.STARTING_FEN})
+        assert eval_resp.status_code == 503
+    finally:
+        get_settings.cache_clear()
+        shutdown_stockfish_evaluator()

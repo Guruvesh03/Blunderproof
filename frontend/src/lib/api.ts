@@ -890,6 +890,7 @@ export interface OpeningReportRow {
   common_leave_book: OpeningBookDeparture | null;
   opponent_replies: OpeningOpponentReply[];
   matching_course_id: string | null;
+  matching_family_id?: string | null;
 }
 
 export interface OpeningsReportResponse {

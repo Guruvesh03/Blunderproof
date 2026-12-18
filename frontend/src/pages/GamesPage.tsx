@@ -240,8 +240,15 @@ export function GamesPage() {
     setError(null);
     if (ENGINE_MODE === "browser") {
       try {
-        const list = await api.listGames({ limit: Math.max(1, recentCount), offset: 0 });
-        const targets = list.items.filter((g) => g.analysis_status !== "done");
+        const wantTotal = Math.max(1, recentCount);
+        const collected: GameSummary[] = [];
+        for (let pageOffset = 0; collected.length < wantTotal; pageOffset += 100) {
+          const batchLimit = Math.min(100, wantTotal - collected.length);
+          const list = await api.listGames({ limit: batchLimit, offset: pageOffset });
+          collected.push(...list.items);
+          if (list.items.length < batchLimit) break;
+        }
+        const targets = collected.filter((g) => g.analysis_status !== "done");
         let completedGames = 0;
         for (const g of targets) {
           setBrowserProgress({ gameId: g.id, completed: 0, total: 1 });

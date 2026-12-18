@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analysis.classify import eval_to_mover_win_pct
-from app.analysis.service import store_precomputed_position
+from app.analysis.service import _best_pv_from_move, store_precomputed_position
 from app.core.config import Settings, get_settings
 from app.core.settings_store import read_runtime_settings
 from app.db.models import Drill, DrillReview, Explanation, Game, Move, Position
@@ -92,12 +92,15 @@ def _cached_top_lines(db: Session, fen: str) -> list[dict[str, Any]]:
 
 
 def _parse_best_line(move: Move) -> list[str]:
+    """Extract PV UCI moves from Move.best_line_json, supporting dict or flat-list JSON."""
     if not move.best_line_json:
         return [move.best_uci] if move.best_uci else []
     try:
         parsed = json.loads(move.best_line_json)
         if isinstance(parsed, list) and parsed:
-            return [str(u) for u in parsed if u]
+            if isinstance(parsed[0], dict):
+                return _best_pv_from_move(move)
+            return [str(u) for u in parsed if isinstance(u, str) and u]
     except (json.JSONDecodeError, TypeError):
         pass
     return [move.best_uci] if move.best_uci else []

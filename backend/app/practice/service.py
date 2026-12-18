@@ -87,10 +87,9 @@ def list_family_variations(db: Session, family_id: str) -> list[dict[str, Any]]:
             or bool(node.get("eco_code"))
         )
         if is_branch_or_named:
-            try:
-                canonical_sans, final_fen = _validate_and_replay_san_line(node["moves"])
-            except PracticeValidationError:
-                return
+            # tree.py already validated and canonicalized node["moves"] & node["fen"] via python-chess
+            canonical_sans = list(node["moves"])
+            final_fen = str(node["fen"])
             vid = node["id"]
             label = node.get("eco_name") or f"{entry.name}: {_format_moves_pgn(canonical_sans)}"
             prog = progress_rows.get(vid)
@@ -174,6 +173,25 @@ def _board_terminal_outcome(board: chess.Board, user_side: str) -> tuple[str, st
 
 def _side_to_move(board: chess.Board) -> str:
     return "white" if board.turn == chess.WHITE else "black"
+
+
+def _board_from_moves(
+    moves_list: list[dict[str, Any]],
+    fallback_fen: str = chess.STARTING_FEN,
+) -> chess.Board:
+    """Reconstruct a chess.Board preserving full move_stack and repetition history."""
+    if not moves_list:
+        return chess.Board(fallback_fen)
+    board = chess.Board()
+    for mv_rec in moves_list:
+        uci = mv_rec.get("uci")
+        if not uci:
+            return chess.Board(fallback_fen)
+        try:
+            board.push_uci(str(uci))
+        except ValueError:
+            return chess.Board(fallback_fen)
+    return board
 
 
 def _advance_forced_opening_if_computer_turn(
@@ -266,7 +284,7 @@ def _serialize_session(
     moves: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
     deviations: list[dict[str, Any]] = json.loads(session.deviations_json or "[]")
     queue: list[str] = json.loads(session.variation_queue_json or "[]") if session.variation_queue_json else []
-    board = chess.Board(session.current_fen)
+    board = _board_from_moves(moves, session.current_fen)
     side_to_move = _side_to_move(board)
 
     next_expected_san: str | None = None
@@ -505,13 +523,13 @@ def submit_user_move(
             "Resolve the current deviation (retry, continue free play, or restart) before playing."
         )
 
-    board = chess.Board(session.current_fen)
+    moves_list: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
+    board = _board_from_moves(moves_list, session.current_fen)
     expected_turn = chess.WHITE if session.user_side == "white" else chess.BLACK
     if board.turn != expected_turn:
         raise PracticeStateConflictError("It is currently the computer's turn.")
 
     played_move = _parse_user_move(board, move_str)
-    moves_list: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
     opening_moves: list[str] = json.loads(session.opening_moves_json or "[]")
     deviations: list[dict[str, Any]] = json.loads(session.deviations_json or "[]")
 
@@ -692,7 +710,8 @@ def apply_engine_move_to_session(
             f"Engine move not allowed while status is '{session.status}'."
         )
 
-    board = chess.Board(session.current_fen)
+    moves_list: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
+    board = _board_from_moves(moves_list, session.current_fen)
     user_color = chess.WHITE if session.user_side == "white" else chess.BLACK
     if board.turn == user_color:
         raise PracticeStateConflictError("It is currently the user's turn.")
@@ -914,7 +933,8 @@ def claim_draw_practice_session(
     if session.status == "completed":
         return _serialize_session(db, session)
 
-    board = chess.Board(session.current_fen)
+    moves_list: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
+    board = _board_from_moves(moves_list, session.current_fen)
     if not board.can_claim_draw():
         raise PracticeStateConflictError("Draw cannot be claimed in the current position.")
 

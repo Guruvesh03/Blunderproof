@@ -95,6 +95,7 @@ def _attribute_games_to_families(
         for row in db.scalars(select(OpeningsCatalogEco)).all()
     }
     name_to_family: dict[str, str] = {row.name.lower(): row.family_id for row in catalog_rows}
+    chooser_by_family: dict[str, str] = {row.family_id: row.chooser for row in catalog_rows}
 
     games = list(
         db.scalars(
@@ -124,7 +125,7 @@ def _attribute_games_to_families(
         if family_id is None:
             continue
 
-        chooser = next((r.chooser for r in catalog_rows if r.family_id == family_id), None)
+        chooser = chooser_by_family.get(family_id)
         if chooser is None:
             continue
 
@@ -292,6 +293,7 @@ def score_all_catalog_entries(
     env_settings: Settings,
     *,
     runtime: RuntimeSettings | None = None,
+    courses_by_family: dict[str, list[Any]] | None = None,
 ) -> tuple[
     list[tuple[OpeningsCatalog, FitScoreResult, list[str], dict[str, list[Game]]]],
     RuntimeSettings,
@@ -306,8 +308,9 @@ def score_all_catalog_entries(
         db.scalars(select(OpeningsCatalog).order_by(OpeningsCatalog.name.asc())).all()
     )
     stats_by_family, games_by_family = _attribute_games_to_families(db, catalog_rows)
-    courses = load_all_courses(include_drafts=True)
-    courses_by_family = map_courses_by_family_id(courses)
+    if courses_by_family is None:
+        courses = load_all_courses(include_drafts=True)
+        courses_by_family = map_courses_by_family_id(courses)
 
     scored: list[tuple[OpeningsCatalog, FitScoreResult, list[str], dict[str, list[Game]]]] = []
     for entry in catalog_rows:

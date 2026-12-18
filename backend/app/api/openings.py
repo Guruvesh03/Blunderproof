@@ -192,8 +192,10 @@ def get_openings_catalog(
     env_settings: Settings = Depends(get_app_settings),
 ) -> CatalogListResponse:
     """List ECO opening families ranked by fit score with tabs, search, and filters."""
-    scored, runtime_cfg, rating_band = score_all_catalog_entries(db, env_settings)
     courses_by_family = map_courses_by_family_id(load_all_courses(include_drafts=False))
+    scored, runtime_cfg, rating_band = score_all_catalog_entries(
+        db, env_settings, courses_by_family=courses_by_family
+    )
     trap_families = _families_with_traps(db, courses_by_family)
 
     entries = [
@@ -288,8 +290,10 @@ def get_openings_suggestion(
     env_settings: Settings = Depends(get_app_settings),
 ) -> SuggestedRepertoireOut:
     """Return suggested main + backup openings across the four repertoire slots."""
-    scored, runtime_cfg, rating_band = score_all_catalog_entries(db, env_settings)
     courses_by_family = map_courses_by_family_id(load_all_courses(include_drafts=False))
+    scored, runtime_cfg, rating_band = score_all_catalog_entries(
+        db, env_settings, courses_by_family=courses_by_family
+    )
     trap_families = _families_with_traps(db, courses_by_family)
     raw_slots = compute_suggested_repertoire(scored)
 
@@ -325,8 +329,10 @@ def get_catalog_family_detail(
     env_settings: Settings = Depends(get_app_settings),
 ) -> CatalogDetailOut:
     """Return detailed fit breakdown, primer, linked courses, and personal games for one family."""
-    scored, _, _ = score_all_catalog_entries(db, env_settings)
     courses_by_family = map_courses_by_family_id(load_all_courses(include_drafts=False))
+    scored, _, _ = score_all_catalog_entries(
+        db, env_settings, courses_by_family=courses_by_family
+    )
     trap_families = _families_with_traps(db, courses_by_family)
 
     match = next((item for item in scored if item[0].family_id == family_id), None)

@@ -512,6 +512,11 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     }
   }
 
+  const bestArrowColor = useMemo(
+    () => resolveCssColor("--cls-best") || "var(--cls-best)",
+    [theme]
+  );
+
   if (loading) {
     return <p className={styles.muted}>Loading game.</p>;
   }
@@ -561,10 +566,6 @@ export function ReviewPage({ theme }: ReviewPageProps) {
         ? selectedMove.uci
         : null;
 
-  const bestArrowColor = useMemo(
-    () => resolveCssColor("--cls-best") || "var(--cls-best)",
-    [theme]
-  );
   const exploreTopLine = exploreEval?.lines?.[0] ?? null;
 
   const showBestArrow =

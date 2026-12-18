@@ -15,7 +15,11 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import InMemoryRateLimiter, verify_bearer_token
 from app.db.session import get_engine, get_session_factory
-from app.engine.stockfish import shutdown_stockfish_evaluator
+from app.engine.stockfish import (
+    StockfishError,
+    StockfishNotConfiguredError,
+    shutdown_stockfish_evaluator,
+)
 from app.explain.queue import get_explanation_worker
 from app.openings.catalog import ensure_catalog_built
 from app.openings.eco import ensure_eco_loaded
@@ -104,6 +108,17 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(api_router)
+
+    @application.exception_handler(StockfishNotConfiguredError)
+    async def handle_stockfish_not_configured(
+        _request: Request, exc: StockfishNotConfiguredError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+    @application.exception_handler(StockfishError)
+    async def handle_stockfish_error(_request: Request, exc: StockfishError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
     return application
 
 

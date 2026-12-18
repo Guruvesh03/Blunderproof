@@ -19,6 +19,9 @@ logger = logging.getLogger(__name__)
 
 def fen_to_epd(fen: str) -> str:
     """Convert a full FEN string into its canonical python-chess EPD string."""
+    parts = fen.split()
+    if len(parts) >= 4 and parts[3] == "-":
+        return f"{parts[0]} {parts[1]} {parts[2]} -"
     return chess.Board(fen).epd()
 
 

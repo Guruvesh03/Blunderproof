@@ -48,6 +48,11 @@ export function PracticeGameView({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const engineAbortRef = useRef<AbortController | null>(null);
+  const difficultiesRef = useRef<PracticeDifficulty[]>(difficulties);
+
+  useEffect(() => {
+    difficultiesRef.current = difficulties;
+  }, [difficulties]);
 
   useEffect(() => {
     setSession(initialSession);
@@ -99,7 +104,7 @@ export function PracticeGameView({
       try {
         let browserMoveUci: string | undefined;
         if (ENGINE_MODE === "browser") {
-          const profile = difficulties.find((d) => d.id === targetSession.difficulty);
+          const profile = difficultiesRef.current.find((d) => d.id === targetSession.difficulty);
           const evalRes = await evaluatePositionUnified(
             targetSession.current_fen,
             profile?.depth ?? 8,
@@ -143,7 +148,7 @@ export function PracticeGameView({
         }
       }
     },
-    [difficulties, updateSession]
+    [updateSession]
   );
 
   useEffect(() => {
@@ -354,6 +359,12 @@ export function PracticeGameView({
       ? session.opening_notes.find((n) => n.ply === session.opening_ply_index + 1)?.text
       : null;
 
+  const minUndoPlies =
+    session.user_side === "black" && session.opening_total_plies > 0 ? 1 : 0;
+  const canUndoMove =
+    session.status !== "completed" &&
+    (session.status === "deviated" || session.moves.length > minUndoPlies);
+
   return (
     <div className={styles.gameWorkspace}>
       <div className={styles.boardColumn}>
@@ -458,7 +469,7 @@ export function PracticeGameView({
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              disabled={session.status === "completed"}
+              disabled={!canUndoMove}
               onClick={handleUndo}
             >
               Undo

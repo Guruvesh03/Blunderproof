@@ -690,6 +690,7 @@ class OpeningReportRowOut(BaseModel):
     common_leave_book: OpeningBookDepartureOut | None
     opponent_replies: list[OpeningOpponentReplyOut]
     matching_course_id: str | None
+    matching_family_id: str | None = None
 
 
 class OpeningsReportOut(BaseModel):

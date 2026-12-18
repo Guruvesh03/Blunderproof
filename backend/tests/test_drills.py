@@ -463,3 +463,27 @@ def test_submit_answer_legality_depth12_grading_and_leitner_updates(
         assert any(depth == 12 for _, depth, _ in evaluator.calls)
     finally:
         client.app.dependency_overrides.pop(get_evaluator, None)
+
+
+def test_parse_best_line_supports_analysis_multipv_dict_json(db_session):
+    """Integration: drill generation parses best_line_json emitted by analysis/service.py."""
+    from app.drills.service import _parse_best_line
+    from app.db.models import Move
+
+    mv = Move(
+        game_id=1,
+        ply=1,
+        san="e4",
+        uci="e2e4",
+        fen_before=chess.STARTING_FEN,
+        fen_after=chess.STARTING_FEN,
+        color="white",
+        best_uci="d2d4",
+        best_line_json=json.dumps(
+            [
+                {"move_uci": "d2d4", "cp": 25, "mate": None, "pv": ["d2d4", "d7d5", "c2c4"]},
+                {"move_uci": "e2e4", "cp": 20, "mate": None, "pv": ["e2e4", "e7e5"]},
+            ]
+        ),
+    )
+    assert _parse_best_line(mv) == ["d2d4", "d7d5", "c2c4"]
