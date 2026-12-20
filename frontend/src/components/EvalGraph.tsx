@@ -8,8 +8,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { MoveRecord } from "../lib/api";
-import { formatEvalWhite, whiteWinPctAfterMove } from "../lib/chessFormat";
+import type { MoveRecord, ReviewKeyMoment } from "../lib/api";
+import { formatEvalWhite, highlightColorVar, whiteWinPctAfterMove } from "../lib/chessFormat";
 import { useReducedMotion } from "../lib/motion";
 import styles from "./EvalGraph.module.css";
 
@@ -17,6 +17,8 @@ interface EvalGraphProps {
   moves: MoveRecord[];
   myColor: "white" | "black" | null;
   selectedPly: number;
+  keyMoments?: ReviewKeyMoment[];
+  showHighlights?: boolean;
   onSelectPly: (ply: number) => void;
 }
 
@@ -26,6 +28,7 @@ interface GraphPoint {
   label: string;
   evalStr: string;
   errorColor: string | null;
+  isKeyMoment: boolean;
 }
 
 interface CustomDotProps {
@@ -35,17 +38,18 @@ interface CustomDotProps {
 }
 
 function ErrorDot({ cx, cy, payload }: CustomDotProps) {
-  if (cx === undefined || cy === undefined || !payload?.errorColor) {
+  if (cx === undefined || cy === undefined || (!payload?.errorColor && !payload?.isKeyMoment)) {
     return null;
   }
+  const fill = payload.errorColor || "var(--accent)";
   return (
     <circle
       cx={cx}
       cy={cy}
-      r={3.5}
-      fill={payload.errorColor}
-      stroke="var(--surface)"
-      strokeWidth={1}
+      r={payload.isKeyMoment ? 4.2 : 3.2}
+      fill={fill}
+      stroke={payload.isKeyMoment ? "var(--ink)" : "var(--surface)"}
+      strokeWidth={payload.isKeyMoment ? 1.2 : 1}
     />
   );
 }
@@ -67,8 +71,20 @@ function GraphTooltip({ active, payload }: TooltipProps) {
   );
 }
 
-export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGraphProps) {
+export function EvalGraph({
+  moves,
+  myColor,
+  selectedPly,
+  keyMoments = [],
+  showHighlights = true,
+  onSelectPly,
+}: EvalGraphProps) {
   const reducedMotion = useReducedMotion();
+
+  const keyMomentPlies = useMemo(
+    () => new Set(keyMoments.map((km) => km.ply)),
+    [keyMoments]
+  );
 
   const data: GraphPoint[] = useMemo(
     () => [
@@ -78,14 +94,20 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
         label: "Start",
         evalStr: "0.00",
         errorColor: null,
+        isKeyMoment: false,
       },
       ...moves.map((m) => {
         const isTrackedSide = myColor ? m.color === myColor : true;
+        const isKeyMoment = keyMomentPlies.has(m.ply);
         let errorColor: string | null = null;
-        if (isTrackedSide && m.classification === "mistake") {
-          errorColor = "var(--cls-mistake)";
-        } else if (isTrackedSide && m.classification === "blunder") {
+        if (showHighlights && m.highlight) {
+          errorColor = highlightColorVar(m.highlight);
+        } else if (m.classification === "blunder" && (isTrackedSide || isKeyMoment)) {
           errorColor = "var(--cls-blunder)";
+        } else if (isTrackedSide && m.classification === "mistake") {
+          errorColor = "var(--cls-mistake)";
+        } else if (isKeyMoment) {
+          errorColor = "var(--accent)";
         }
         const moveNum = Math.ceil(m.ply / 2);
         const prefix = m.color === "white" ? `${moveNum}.` : `${moveNum}...`;
@@ -95,17 +117,18 @@ export function EvalGraph({ moves, myColor, selectedPly, onSelectPly }: EvalGrap
           label: `${prefix} ${m.san}`,
           evalStr: formatEvalWhite(m.eval_after_cp, m.mate_after),
           errorColor,
+          isKeyMoment,
         };
       }),
     ],
-    [moves, myColor]
+    [moves, myColor, keyMomentPlies, showHighlights]
   );
 
   return (
     <div className={`panel ${styles.container} bp-fade-in`}>
       <div className={styles.header}>
         <span className="section-label">Evaluation (White win %)</span>
-        <span className={`${styles.legend} bp-fade-in`}>Mistakes & blunders marked</span>
+        <span className={`${styles.legend} bp-fade-in`}>Key moments & highlights marked</span>
       </div>
       <div className={styles.chartBox}>
         <ResponsiveContainer width="100%" height={132}>

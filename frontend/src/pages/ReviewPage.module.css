@@ -527,6 +527,273 @@
   gap: var(--space-1);
 }
 
+/* Review parity additions (hairlines, small caps, tabular mono — no card grid) */
+
+.autoPlayRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.autoPlayControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.speedSelect {
+  height: 28px;
+  padding: 2px 6px;
+  font-size: var(--text-mono-sm);
+}
+
+.inlineCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-label);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.shortcutHint {
+  font-size: var(--text-mono-xs);
+  color: var(--ink-faint);
+}
+
+.summaryTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-mono-sm);
+}
+
+.summaryTable th {
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 5px 6px 5px 0;
+  border-bottom: 1px solid var(--line-strong);
+  font-weight: var(--weight-medium);
+}
+
+.summaryTable td {
+  padding: 5px 6px 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryTable th.numCol,
+.summaryTable td.numCol {
+  text-align: right;
+  padding-right: 0;
+}
+
+.summaryMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.swingList {
+  display: flex;
+  flex-direction: column;
+}
+
+.swingBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: var(--text-mono-sm);
+  cursor: pointer;
+}
+
+.swingBtn:hover {
+  color: var(--accent);
+}
+
+.swingBtn:last-child {
+  border-bottom: none;
+}
+
+.chipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chipTab {
+  padding: 2px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.chipTabActive {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.keyMomentList {
+  max-height: 156px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.keyMomentBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 5px 6px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.keyMomentBtn:hover {
+  background-color: var(--surface-2);
+}
+
+.keyMomentBtnActive {
+  background-color: var(--surface-2);
+  border-left-color: var(--accent);
+}
+
+.keyMomentReason {
+  font-family: var(--font-ui);
+  font-size: var(--text-overline);
+  color: var(--ink-muted);
+}
+
+.engineLinesBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-2);
+}
+
+.engineLineBtn {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.engineLineBtn:last-child {
+  border-bottom: none;
+}
+
+.engineLineBtn:hover {
+  background-color: var(--surface);
+}
+
+.engineLineBtnActive {
+  background-color: var(--surface);
+  border-left-color: var(--accent);
+}
+
+.engineLineEval {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.engineLineSan {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  background-color: var(--surface-2);
+  border-left: 2px solid var(--accent);
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-label);
+}
+
+.subSectionLabel {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.highlightRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keyNavGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);

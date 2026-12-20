@@ -12,11 +12,12 @@ from app.analysis.classify import (
     classify_move,
     compute_game_accuracy,
     compute_move_accuracy,
+    detect_move_highlight,
     detect_phase,
     eval_to_mover_win_pct,
     is_missed_win,
 )
-from app.analysis.facts import _material_balance, extract_move_facts
+from app.analysis.facts import _best_line_material_gain, _material_balance, extract_move_facts
 from app.analysis.taxonomy import classify_blunder_category
 from app.analysis.templates import render_move_template
 from app.db.models import Game, Move, Position
@@ -183,6 +184,42 @@ def _apply_stage2_classification(db: Session, game: Game, moves: list[Move]) -> 
             move.missed_win = is_missed_win(win_before, win_after, is_book=move.is_book)
             loss = win_before - win_after
             move.accuracy = None if move.is_book else round(compute_move_accuracy(loss), 2)
+
+            second_win_pct: float | None = None
+            mat_delta_3ply: int | None = None
+            if move.best_line_json:
+                try:
+                    raw_lines = json.loads(move.best_line_json)
+                    if isinstance(raw_lines, list) and raw_lines:
+                        if len(raw_lines) >= 2 and isinstance(raw_lines[1], dict):
+                            ln2 = raw_lines[1]
+                            second_win_pct = eval_to_mover_win_pct(
+                                ln2.get("cp"),
+                                ln2.get("mate"),
+                                mover_color=move.color,
+                                turn_after_is_white=turn_before_is_white,
+                            )
+                        pv0 = raw_lines[0].get("pv") if isinstance(raw_lines[0], dict) else None
+                        if pv0 and isinstance(pv0, list):
+                            mover_chess = chess.WHITE if turn_before_is_white else chess.BLACK
+                            mat_delta_3ply = _best_line_material_gain(
+                                chess.Board(move.fen_before),
+                                mover_chess,
+                                [str(u) for u in pv0],
+                                plies=3,
+                            )
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    pass
+
+            move.highlight = detect_move_highlight(
+                is_book=move.is_book,
+                played_uci=move.uci,
+                top_uci=move.best_uci,
+                win_pct_before=win_before,
+                win_pct_after=win_after,
+                second_best_win_pct=second_win_pct,
+                best_line_material_delta_3ply=mat_delta_3ply,
+            )
 
         move.phase = detect_phase(move.fen_before, move.ply)
 

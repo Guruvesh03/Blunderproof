@@ -14,3 +14,4 @@
 - [x] Phase 10: Opening content pipeline (generate + validate courses)
 - [x] Phase 11: Free-tier deployment mode
 - [x] Phase 12: Stabilization and cleanup
+- [x] Review Parity: summary, key moments, auto-play, engine lines preview, try again, Great/Brilliant highlights

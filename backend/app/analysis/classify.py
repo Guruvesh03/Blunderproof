@@ -117,6 +117,64 @@ def non_pawn_material(fen: str) -> int:
     return total
 
 
+GREAT_SECOND_BEST_GAP_WIN_PCT = 15.0
+GREAT_MIN_WIN_PCT_BEFORE = 20.0
+GREAT_MAX_WIN_PCT_BEFORE = 80.0
+
+BRILLIANT_MAX_LOSS_WIN_PCT = 2.0
+BRILLIANT_MAX_WIN_PCT_BEFORE = 80.0
+BRILLIANT_MIN_WIN_PCT_AFTER = 45.0
+BRILLIANT_MIN_SACRIFICE_MATERIAL = 2
+
+
+def detect_move_highlight(
+    *,
+    is_book: bool,
+    played_uci: str | None,
+    top_uci: str | None,
+    win_pct_before: float | None,
+    win_pct_after: float | None,
+    second_best_win_pct: float | None,
+    best_line_material_delta_3ply: int | None,
+) -> str | None:
+    """Return 'brilliant', 'great', or None using conservative Stage 2 thresholds.
+
+    Never alters base classification or accuracy. Checked for both sides.
+    """
+    if (
+        is_book
+        or not played_uci
+        or not top_uci
+        or win_pct_before is None
+        or win_pct_after is None
+    ):
+        return None
+
+    is_top = played_uci == top_uci
+    loss = win_pct_before - win_pct_after
+
+    # Brilliant: top move or within 2 win%, win% before <= 80, after >= 45, real sacrifice (<= -2 over 3 plies)
+    if (
+        (is_top or loss <= BRILLIANT_MAX_LOSS_WIN_PCT)
+        and win_pct_before <= BRILLIANT_MAX_WIN_PCT_BEFORE
+        and win_pct_after >= BRILLIANT_MIN_WIN_PCT_AFTER
+        and best_line_material_delta_3ply is not None
+        and best_line_material_delta_3ply <= -BRILLIANT_MIN_SACRIFICE_MATERIAL
+    ):
+        return "brilliant"
+
+    # Great: exact engine top move, 2nd-best at least 15 win% worse, win% before in [20, 80]
+    if (
+        is_top
+        and second_best_win_pct is not None
+        and (win_pct_before - second_best_win_pct) >= GREAT_SECOND_BEST_GAP_WIN_PCT
+        and GREAT_MIN_WIN_PCT_BEFORE <= win_pct_before <= GREAT_MAX_WIN_PCT_BEFORE
+    ):
+        return "great"
+
+    return None
+
+
 def detect_phase(fen_before: str, ply: int) -> str:
     """Classify game phase into opening, middlegame, or endgame."""
     if non_pawn_material(fen_before) <= 24:

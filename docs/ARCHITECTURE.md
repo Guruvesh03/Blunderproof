@@ -26,7 +26,7 @@ games(id, source[chesscom|pgn], external_id UNIQUE, url, played_at, time_class, 
   analysis_status[not_analyzed|queued|running|done|failed], accuracy_me, accuracy_opp, created_at)
 moves(id, game_id, ply, san, uci, fen_before, fen_after, color, clock_remaining_ms, time_spent_ms,
   is_book, eval_before_cp, eval_after_cp, mate_before, mate_after, win_pct_before, win_pct_after,
-  best_uci, best_san, best_line_json, classification, missed_win, accuracy, phase, blunder_category,
+  best_uci, best_san, best_line_json, classification, highlight[null|great|brilliant], missed_win, accuracy, phase, blunder_category,
   facts_json, template_text)
 positions(fen, depth, multipv_json, created_at) PRIMARY KEY (fen, depth)
 explanations(id, game_id, ply, kind[move|game|ask], provider, model, prompt_version, input_hash UNIQUE,
@@ -50,8 +50,9 @@ practice_sessions(id, family_id, variation_id, variation_name, opening_moves_jso
 ## API (all under /api)
 GET /health; GET,PUT /settings; POST /sync {limit?, time_class?}; POST /games/import-pgn {pgn};
 GET /games (filters: time_class,color,result,status,limit,offset); GET /games/{id};
+GET /games/{id}/review-summary; POST /games/{id}/moves/{ply}/try-again {move_uci};
 POST /games/{id}/analyze {quick?}; POST /games/{id}/analysis-upload {depth, positions}; POST /analyze/recent {n}; GET /jobs;
-POST /eval {fen, depth?} (what-if); GET /games/{id}/export.pgn;
+POST /eval {fen, depth?, multipv? (1-3)} (what-if); GET /games/{id}/export.pgn;
 POST /moves/{game_id}/{ply}/explain {deep?}; POST /ask {fen, question}; GET /llm/usage;
 GET /stats/patterns?last=N; GET /stats/clock?last=N; GET /stats/openings; GET /stats/focus?last=N;
 GET /drills/next?category=; POST /drills/generate; POST /drills/{id}/answer {move_uci,time_ms};
@@ -72,6 +73,9 @@ win% (mover's view) = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1). Mate scor
 loss = win% before - win% after (mover's perspective).
 Classification: book (position found in ECO data and still on book) | best (played == engine top move
 or loss < 0.5) | excellent (loss < 2) | good (< 5) | inaccuracy (< 10) | mistake (< 20) | blunder (>= 20).
+Highlights (stored in `moves.highlight`, never altering base classification or accuracy, checked for both sides):
+- `great` (`!`): played move equals top engine move, 2nd-best move >= 15 win% worse, mover win% before in [20, 80].
+- `brilliant` (`!!`): played move is top move or within 2 win%, win% before <= 80, win% after >= 45, and best line loses >= 2 material over first 3 plies.
 missed_win flag: mover win% before >= 80 and after <= 60.
 Move accuracy = clamp(103.1668 * exp(-0.04354 * loss) - 3.1669, 0, 100). Game accuracy = mean of a
 player's non-book move accuracies.

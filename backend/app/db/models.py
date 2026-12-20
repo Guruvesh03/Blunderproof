@@ -104,6 +104,7 @@ class Move(Base):
     best_san: Mapped[str | None] = mapped_column(String(32), nullable=True)
     best_line_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     classification: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    highlight: Mapped[str | None] = mapped_column(String(16), nullable=True)
     missed_win: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     accuracy: Mapped[float | None] = mapped_column(Float, nullable=True)
     phase: Mapped[str | None] = mapped_column(String(16), nullable=True)

@@ -23,6 +23,7 @@ class SettingsOut(BaseModel):
     preferred_style: str = "none"
     theory_tolerance: str = "medium"
     rating_band: str = "intermediate"
+    show_highlights: bool = True
 
 
 class SettingsUpdate(BaseModel):
@@ -35,6 +36,7 @@ class SettingsUpdate(BaseModel):
     drill_time_seconds: int | None = Field(default=None, ge=0, le=300)
     preferred_style: str | None = None
     theory_tolerance: str | None = None
+    show_highlights: bool | None = None
 
 
 class OpeningPreferencesOut(BaseModel):
@@ -101,6 +103,7 @@ class MoveOut(BaseModel):
     best_san: str | None
     best_line_json: str | None
     classification: str | None
+    highlight: str | None = None
     missed_win: bool
     accuracy: float | None
     phase: str | None
@@ -230,7 +233,7 @@ class EvalRequest(BaseModel):
 
     fen: str = Field(..., min_length=1)
     depth: int | None = Field(default=None, ge=1, le=30)
-    multipv: int = Field(default=3, ge=1, le=5)
+    multipv: int = Field(default=3, ge=1, le=3)
 
 
 class EvalLineOut(BaseModel):
@@ -344,6 +347,94 @@ class GameClockSummaryOut(BaseModel):
     my_avg_time_by_phase_ms: dict[str, float | None]
     opp_avg_time_by_phase_ms: dict[str, float | None]
     series: list[ClockSeriesPoint]
+
+
+class ReviewPlayerSummaryOut(BaseModel):
+    """Per-player accuracy, counts, and phase breakdown for GET /games/{id}/review-summary."""
+
+    color: str
+    username: str | None = None
+    rating: int | None = None
+    accuracy: float | None = None
+    counts: dict[str, int]
+    phase_accuracy: dict[str, float | None]
+    total_moves: int
+
+
+class ReviewSwingOut(BaseModel):
+    """One of the five biggest evaluation swings in a game."""
+
+    ply: int
+    move_number: int
+    color: str
+    is_mine: bool
+    san: str
+    label: str
+    classification: str | None = None
+    highlight: str | None = None
+    win_pct_delta_white: float
+    abs_swing: float
+    eval_before_cp: int | None = None
+    eval_after_cp: int | None = None
+    mate_before: int | None = None
+    mate_after: int | None = None
+
+
+class ReviewKeyMomentOut(BaseModel):
+    """Key moment entry used for navigation and graph markers."""
+
+    ply: int
+    move_number: int
+    color: str
+    owner: str
+    san: str
+    label: str
+    classification: str | None = None
+    highlight: str | None = None
+    missed_win: bool = False
+    abs_swing: float = 0.0
+    reasons: list[str]
+    best_san: str | None = None
+
+
+class ReviewSummaryOut(BaseModel):
+    """Pure game review summary returned by GET /api/games/{id}/review-summary."""
+
+    game_id: int
+    analysis_status: str
+    my_color: str | None = None
+    opening_name: str | None = None
+    eco: str | None = None
+    book_ended_ply: int | None = None
+    total_plies: int
+    me: ReviewPlayerSummaryOut
+    opponent: ReviewPlayerSummaryOut
+    biggest_swings: list[ReviewSwingOut]
+    key_moments: list[ReviewKeyMomentOut]
+
+
+class TryAgainRequest(BaseModel):
+    """Candidate move submitted from Review screen 'Try again' mode."""
+
+    move_uci: str = Field(..., min_length=4, max_length=5)
+    evaluations: list[PositionEvalUploadItem] | None = None
+
+
+class TryAgainOut(BaseModel):
+    """Drill-style grading result for a retried game mistake."""
+
+    game_id: int
+    ply: int
+    accepted: bool
+    played_uci: str
+    played_san: str
+    best_uci: str | None = None
+    best_san: str | None = None
+    best_line: list[str]
+    win_pct_loss: float
+    played_win_pct: float
+    best_win_pct: float
+    reason: str
 
 
 class GameDetail(GameSummary):

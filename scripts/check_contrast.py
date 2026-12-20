@@ -96,6 +96,8 @@ def evaluate_theme(name: str, tokens: dict[str, str]) -> tuple[list[tuple[str, s
         "mistake",
         "blunder",
         "missed-win",
+        "great",
+        "brilliant",
     ):
         check(f"--class-{cls_name}-text", "--surface", 4.5)
 
@@ -109,6 +111,8 @@ def evaluate_theme(name: str, tokens: dict[str, str]) -> tuple[list[tuple[str, s
         "mistake",
         "blunder",
         "missed-win",
+        "great",
+        "brilliant",
     ):
         check(f"--cls-{cls_name}", "--surface", 3.0)
 

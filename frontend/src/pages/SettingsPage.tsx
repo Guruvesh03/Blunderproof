@@ -23,6 +23,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [preferredStyle, setPreferredStyle] = useState<"none" | "solid" | "balanced" | "sharp">("none");
   const [theoryTolerance, setTheoryTolerance] = useState<"low" | "medium" | "high">("medium");
   const [ratingBand, setRatingBand] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
+  const [showHighlights, setShowHighlights] = useState(true);
   const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,6 +43,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         setPreferredStyle(data.preferred_style ?? "none");
         setTheoryTolerance(data.theory_tolerance ?? "medium");
         setRatingBand(data.rating_band ?? "intermediate");
+        setShowHighlights(data.show_highlights ?? true);
         if (llmData) setUsage(llmData);
       })
       .catch((err) => {
@@ -70,6 +72,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         drill_time_seconds: Math.max(0, Number(drillTimeSeconds) || 0),
         preferred_style: preferredStyle,
         theory_tolerance: theoryTolerance,
+        show_highlights: showHighlights,
       });
       setUsername(updated.username);
       setRecentLimit(updated.recent_games_limit);
@@ -79,6 +82,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
       setPreferredStyle(updated.preferred_style);
       setTheoryTolerance(updated.theory_tolerance);
       setRatingBand(updated.rating_band);
+      setShowHighlights(updated.show_highlights);
       setNotice("Settings saved.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to save settings.");
@@ -231,6 +235,22 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
                 Derived rating band from label: {ratingBand}.
               </span>
             </div>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="show-highlights" className={styles.label}>
+              <input
+                id="show-highlights"
+                type="checkbox"
+                checked={showHighlights}
+                onChange={(e) => setShowHighlights(e.target.checked)}
+                style={{ marginRight: "8px" }}
+              />
+              Show Great and Brilliant
+            </label>
+            <span className={styles.hint}>
+              Display ! and !! markers for conservative Great and Brilliant moves on the Review screen.
+            </span>
           </div>
 
           <div className={styles.field}>
