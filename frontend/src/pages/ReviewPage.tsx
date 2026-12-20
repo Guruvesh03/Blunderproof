@@ -6,8 +6,15 @@ import { ChessBoardView } from "../components/ChessBoardView";
 import { ClockGraph } from "../components/ClockGraph";
 import { EvalBar } from "../components/EvalBar";
 import { EvalGraph } from "../components/EvalGraph";
+import { FocusShell } from "../components/FocusShell";
 import { SkeletonWorkspace, SpinnerIcon } from "../components/MotionPrimitives";
-import { useReducedMotion } from "../lib/motion";
+import {
+  consumeFocusHintShouldShow,
+  readInitialFocusMode,
+  toggleDocumentFullscreen,
+  writeStoredFocusMode,
+} from "../lib/focusMode";
+import { handleReviewKeyDown, scrollRowWithin } from "../lib/scroll";
 import { analyzeGameInBrowser, ENGINE_MODE, evaluatePositionUnified } from "../engine";
 import {
   FlipIcon,
@@ -76,6 +83,8 @@ interface PreviewState {
 }
 
 type KeyMomentFilter = "all" | "mine" | "opponent";
+type FocusTab = "moves" | "keys" | "lines" | "summary";
+type FocusGraphMode = "eval" | "clock";
 
 function parseFacts(factsJson: string | null): ParsedFacts {
   if (!factsJson) return {};
@@ -206,9 +215,8 @@ function formatKeyMomentReason(reasons: string[]): string {
 }
 
 export function ReviewPage({ theme }: ReviewPageProps) {
-  const reducedMotion = useReducedMotion();
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const gameId = Number(id);
   const requestedPlyRaw = searchParams.get("ply");
 
@@ -224,8 +232,34 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [queuing, setQueuing] = useState(false);
   const [browserProgress, setBrowserProgress] = useState<number | null>(null);
 
-  // Key-moment filter
+  // Key-moment filter & Focus mode state
   const [keyFilter, setKeyFilter] = useState<KeyMomentFilter>("all");
+  const [focusMode, setFocusMode] = useState<boolean>(() => readInitialFocusMode(searchParams));
+  const [focusTab, setFocusTab] = useState<FocusTab>("moves");
+  const [focusGraphMode, setFocusGraphMode] = useState<FocusGraphMode>("eval");
+  const [showHintsPopover, setShowHintsPopover] = useState(false);
+  const [showEscHint, setShowEscHint] = useState(false);
+
+  const setFocusEnabled = useCallback(
+    (next: boolean) => {
+      setFocusMode(next);
+      writeStoredFocusMode(next);
+      setShowHintsPopover(false);
+      if (next) {
+        setShowEscHint(consumeFocusHintShouldShow());
+      }
+      setSearchParams(
+        (prev) => {
+          const copy = new URLSearchParams(prev);
+          if (next) copy.set("focus", "1");
+          else copy.delete("focus");
+          return copy;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   // Auto-play state
   const [autoPlaying, setAutoPlaying] = useState(false);
@@ -261,6 +295,8 @@ export function ReviewPage({ theme }: ReviewPageProps) {
   const [askError, setAskError] = useState<string | null>(null);
 
   const selectedCellRef = useRef<HTMLButtonElement | null>(null);
+  const moveListScrollRef = useRef<HTMLDivElement | null>(null);
+  const focusContainerRef = useRef<HTMLDivElement | null>(null);
   const plyInitKeyRef = useRef<string | null>(null);
 
   const loadGame = useCallback(async () => {
@@ -482,87 +518,72 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     };
   }, [exploreMode, exploreFen]);
 
-  // Keyboard navigation (supports Preview stepping, Space auto-play, P/N key moments)
+  // Keyboard navigation (delegated to shared helper; never double-handles Space on buttons)
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (event.key === "f" || event.key === "F") {
-        event.preventDefault();
-        setFlipped((prev) => !prev);
-        return;
-      }
-
-      if (preview) {
-        if (event.key === "ArrowLeft") {
-          event.preventDefault();
-          setPreview((prev) => (prev ? { ...prev, step: Math.max(0, prev.step - 1) } : null));
-        } else if (event.key === "ArrowRight") {
-          event.preventDefault();
+    function onKeyDown(event: KeyboardEvent) {
+      handleReviewKeyDown(event, {
+        disabledForExplore: exploreMode,
+        isPreview: Boolean(preview),
+        isFocusMode: focusMode,
+        isFullscreen: Boolean(document.fullscreenElement),
+        onFlip: () => setFlipped((prev) => !prev),
+        onToggleFocus: () => setFocusEnabled(!focusMode),
+        onExitFullscreen: () => {
+          void document.exitFullscreen?.().catch(() => {});
+        },
+        onExitFocus: () => setFocusEnabled(false),
+        onExitPreview: () => setPreview(null),
+        onPreviewPrev: () =>
+          setPreview((prev) => (prev ? { ...prev, step: Math.max(0, prev.step - 1) } : null)),
+        onPreviewNext: () =>
           setPreview((prev) =>
             prev ? { ...prev, step: Math.min(prev.pvUcis.length, prev.step + 1) } : null
-          );
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          setPreview(null);
-        }
-        return;
-      }
-
-      if (exploreMode) return;
-
-      if (event.key === " ") {
-        event.preventDefault();
-        setAutoPlaying((prev) => {
-          if (!prev && selectedPly >= moves.length) {
-            setSelectedPly(0);
-          }
-          return !prev;
-        });
-      } else if (event.key === "n" || event.key === "N") {
-        event.preventDefault();
-        jumpNextKeyMoment();
-      } else if (event.key === "p" || event.key === "P") {
-        event.preventDefault();
-        jumpPrevKeyMoment();
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        setAutoPlaying(false);
-        setSelectedPly((p) => Math.max(0, p - 1));
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        setAutoPlaying(false);
-        setSelectedPly((p) => Math.min(moves.length, p + 1));
-      } else if (event.key === "Home") {
-        event.preventDefault();
-        setAutoPlaying(false);
-        setSelectedPly(0);
-      } else if (event.key === "End") {
-        event.preventDefault();
-        setAutoPlaying(false);
-        setSelectedPly(moves.length);
-      }
+          ),
+        onToggleAutoPlay: () =>
+          setAutoPlaying((prev) => {
+            if (!prev && selectedPly >= moves.length) {
+              setSelectedPly(0);
+            }
+            return !prev;
+          }),
+        onPrevPly: () => {
+          setAutoPlaying(false);
+          setSelectedPly((p) => Math.max(0, p - 1));
+        },
+        onNextPly: () => {
+          setAutoPlaying(false);
+          setSelectedPly((p) => Math.min(moves.length, p + 1));
+        },
+        onFirstPly: () => {
+          setAutoPlaying(false);
+          setSelectedPly(0);
+        },
+        onLastPly: () => {
+          setAutoPlaying(false);
+          setSelectedPly(moves.length);
+        },
+        onPrevKeyMoment: jumpPrevKeyMoment,
+        onNextKeyMoment: jumpNextKeyMoment,
+      });
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [moves.length, exploreMode, preview, selectedPly, jumpNextKeyMoment, jumpPrevKeyMoment]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    moves.length,
+    exploreMode,
+    preview,
+    focusMode,
+    selectedPly,
+    jumpNextKeyMoment,
+    jumpPrevKeyMoment,
+    setFocusEnabled,
+  ]);
 
+  // Keep selected move visible inside ONLY the move-list container (never scrolls the window).
   useEffect(() => {
-    selectedCellRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: reducedMotion ? "auto" : "smooth",
-    });
-  }, [selectedPly, reducedMotion]);
+    scrollRowWithin(moveListScrollRef.current, selectedCellRef.current);
+  }, [selectedPly, focusMode, focusTab]);
 
   function enterExploreMode() {
     setAutoPlaying(false);
@@ -935,6 +956,672 @@ export function ReviewPage({ theme }: ReviewPageProps) {
     { key: "missed_win", label: "Missed win", colorVar: "var(--class-missed-win-text)" },
   ];
 
+  const gameDateStr = game.played_at
+    ? new Date(game.played_at).toLocaleDateString()
+    : null;
+  const oppLabel = game.opponent_username
+    ? `vs ${game.opponent_username}`
+    : `${topPlayer.name} vs ${bottomPlayer.name}`;
+
+  const renderMoveTable = (scrollClassName?: string) => (
+    <div ref={moveListScrollRef} className={scrollClassName || styles.moveListScroll} style={scrollClassName ? { flex: 1, minHeight: 0, overflowY: "auto" } : undefined}>
+      <table className={styles.moveTable}>
+        <tbody>
+          {moveRows.map((row) => (
+            <tr key={row.moveNum}>
+              <td className={`mono ${styles.moveNumCell}`}>{row.moveNum}.</td>
+              {[row.white, row.black].map((mv, idx) => {
+                if (!mv) {
+                  return <td key={idx} className={styles.moveCell} />;
+                }
+                const isSelected = !exploreMode && !preview && mv.ply === selectedPly;
+                const hlMarker = showHighlights ? highlightMarker(mv.highlight) : "";
+                const marker = classificationMarker(mv.classification);
+                const showQuietMarker =
+                  !hlMarker && (marker === "?!" || marker === "?" || marker === "??");
+                const isBook = !hlMarker && marker === "book";
+
+                return (
+                  <td key={mv.ply} className={styles.moveCell}>
+                    <button
+                      ref={isSelected ? selectedCellRef : null}
+                      type="button"
+                      className={
+                        isSelected
+                          ? `${styles.moveBtn} ${styles.moveBtnSelected}`
+                          : styles.moveBtn
+                      }
+                      onClick={() => {
+                        setAutoPlaying(false);
+                        setPreview(null);
+                        if (exploreMode) exitExploreMode();
+                        setSelectedPly(mv.ply);
+                      }}
+                    >
+                      <span className={styles.sanText}>{mv.san}</span>
+                      {hlMarker && (
+                        <span
+                          className={`mono ${styles.moveMarker}`}
+                          style={{ color: highlightTextColorVar(mv.highlight) }}
+                        >
+                          {hlMarker}
+                        </span>
+                      )}
+                      {showQuietMarker && (
+                        <span
+                          className={`mono ${styles.moveMarker}`}
+                          style={{ color: classificationTextColorVar(mv.classification) }}
+                        >
+                          {marker}
+                        </span>
+                      )}
+                      {isBook && <span className={styles.bookMarker}>book</span>}
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const renderKeyMomentsContent = () => (
+    <>
+      <div className={styles.chipRow} role="tablist" aria-label="Filter key moments">
+        {(["all", "mine", "opponent"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={keyFilter === tab}
+            className={
+              keyFilter === tab
+                ? `${styles.chipTab} ${styles.chipTabActive}`
+                : styles.chipTab
+            }
+            onClick={() => setKeyFilter(tab)}
+          >
+            {tab === "all" ? "All" : tab === "mine" ? "Mine" : "Opponent"}
+          </button>
+        ))}
+      </div>
+      {filteredKeyMoments.length === 0 ? (
+        <p className={styles.muted} style={{ marginTop: "8px" }}>
+          No key moments match this filter.
+        </p>
+      ) : (
+        <div className={styles.keyMomentList} style={{ maxHeight: "none" }}>
+          {filteredKeyMoments.map((km) => (
+            <button
+              key={km.ply}
+              type="button"
+              className={
+                km.ply === selectedPly && !exploreMode
+                  ? `${styles.keyMomentBtn} ${styles.keyMomentBtnActive}`
+                  : styles.keyMomentBtn
+              }
+              onClick={() => {
+                setAutoPlaying(false);
+                setPreview(null);
+                if (exploreMode) exitExploreMode();
+                setSelectedPly(km.ply);
+              }}
+            >
+              <span className="mono">{km.label}</span>
+              <span className={styles.keyMomentReason}>
+                {formatKeyMomentReason(km.reasons)} · {km.abs_swing.toFixed(0)}%
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  const renderEngineLinesContent = () => {
+    if (!selectedMove || topLines.length === 0) {
+      return (
+        <p className={styles.muted}>
+          {isAnalyzed
+            ? "Select a move to inspect the top 3 cached engine lines before it."
+            : "Analyze this game to view engine lines."}
+        </p>
+      );
+    }
+    return (
+      <div className={styles.engineLinesBox}>
+        {topLines.map((ln, idx) => {
+          const pvMoves = ln.pv?.length ? ln.pv : ln.move_uci ? [ln.move_uci] : [];
+          const sanLine = uciLineToSan(selectedMove.fen_before, pvMoves, 6);
+          const isActive = Boolean(preview && !preview.fromExplore && preview.lineIndex === idx);
+          return (
+            <button
+              key={`${ln.move_uci}-${idx}`}
+              type="button"
+              className={
+                isActive
+                  ? `${styles.engineLineBtn} ${styles.engineLineBtnActive}`
+                  : styles.engineLineBtn
+              }
+              onClick={() => enterLinePreview(selectedMove.fen_before, ln, idx, false)}
+            >
+              <span className={styles.engineLineEval}>{formatEvalWhite(ln.cp, ln.mate)}</span>
+              <span className={styles.engineLineSan}>{sanLine || ln.move_uci}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderSummaryTableContent = () => {
+    if (!reviewSummary || !isAnalyzed) {
+      return <p className={styles.muted}>Analyze this game to see the full review summary.</p>;
+    }
+    return (
+      <div>
+        {reviewSummary.opening_name && (
+          <div className={styles.summaryMetaRow}>
+            <span>{reviewSummary.opening_name}</span>
+            {reviewSummary.eco && <span className="mono">{reviewSummary.eco}</span>}
+          </div>
+        )}
+        <table className={styles.summaryTable}>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th className={styles.numCol}>Me</th>
+              <th className={styles.numCol}>Opponent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Accuracy</td>
+              <td className={`mono ${styles.numCol}`}>{fmtPhaseAcc(reviewSummary.me.accuracy)}</td>
+              <td className={`mono ${styles.numCol}`}>{fmtPhaseAcc(reviewSummary.opponent.accuracy)}</td>
+            </tr>
+            {(["opening", "middlegame", "endgame"] as const).map((ph) => (
+              <tr key={ph}>
+                <td className={styles.muted} style={{ textTransform: "capitalize" }}>{ph}</td>
+                <td className={`mono ${styles.numCol}`}>{fmtPhaseAcc(reviewSummary.me.phase_accuracy[ph])}</td>
+                <td className={`mono ${styles.numCol}`}>{fmtPhaseAcc(reviewSummary.opponent.phase_accuracy[ph])}</td>
+              </tr>
+            ))}
+            {summaryRows.map((row) => (
+              <tr key={row.key}>
+                <td style={row.colorVar ? { color: row.colorVar } : undefined}>{row.label}</td>
+                <td className={`mono ${styles.numCol}`}>{reviewSummary.me.counts[row.key] ?? 0}</td>
+                <td className={`mono ${styles.numCol}`}>{reviewSummary.opponent.counts[row.key] ?? 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {reviewSummary.biggest_swings.length > 0 && (
+          <div>
+            <span className={styles.subSectionLabel}>Biggest eval swings</span>
+            <div className={styles.swingList}>
+              {reviewSummary.biggest_swings.map((sw) => (
+                <button
+                  key={sw.ply}
+                  type="button"
+                  className={styles.swingBtn}
+                  onClick={() => {
+                    setAutoPlaying(false);
+                    setPreview(null);
+                    if (exploreMode) exitExploreMode();
+                    setSelectedPly(sw.ply);
+                  }}
+                >
+                  <span className="mono">{sw.label}</span>
+                  <span className={`mono ${styles.muted}`}>
+                    {formatEvalWhite(sw.eval_before_cp, sw.mate_before)} →{" "}
+                    {formatEvalWhite(sw.eval_after_cp, sw.mate_after)} ({sw.abs_swing.toFixed(1)}%)
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderPlayerStrip = (color: "white" | "black", player: PlayerInfo, clockMs: number | null) => (
+    <div className={styles.playerStrip}>
+      <div className={styles.playerIdentity}>
+        <span className={color === "white" ? styles.colorSquareWhite : styles.colorSquareBlack} />
+        <span className={styles.playerName}>{player.name}</span>
+        {player.rating !== null && (
+          <span className={`mono ${styles.playerRating}`}>{player.rating}</span>
+        )}
+      </div>
+      <span className={`mono ${styles.clock}`}>{formatClockMs(clockMs)}</span>
+    </div>
+  );
+
+  if (focusMode) {
+    const coachOverride = selectedMove ? coachOverrides[selectedMove.ply] : undefined;
+    const focusCoach =
+      coachOverride && coachOverride.source === "coach"
+        ? coachOverride
+        : selectedMove?.coach_explanation;
+
+    return (
+      <FocusShell
+        containerRef={focusContainerRef}
+        ariaLabel="Game Review Focus mode"
+        showEscHint={showEscHint}
+        headerLeft={
+          <div className={styles.focusHeaderMeta}>
+            <span>{oppLabel}</span>
+            {game.result && (
+              <>
+                <span className={styles.focusHeaderSep}>·</span>
+                <span className="mono">{game.result}</span>
+              </>
+            )}
+            {game.opening_name && (
+              <>
+                <span className={styles.focusHeaderSep}>·</span>
+                <span>{game.opening_name}</span>
+              </>
+            )}
+            {gameDateStr && (
+              <>
+                <span className={styles.focusHeaderSep}>·</span>
+                <span className="mono">{gameDateStr}</span>
+              </>
+            )}
+          </div>
+        }
+        headerRight={
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => toggleDocumentFullscreen(focusContainerRef.current)}
+            >
+              Fullscreen
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setFocusEnabled(false)}
+            >
+              Exit
+            </button>
+          </>
+        }
+        boardTop={renderPlayerStrip(topColor, topPlayer, topClock)}
+        board={
+          <>
+            <EvalBar whiteWinPct={whiteWinPct} evalLabel={evalLabel} orientation={orientation} />
+            <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
+              <ChessBoardView
+                id={`review-focus-board-${game.id}`}
+                fen={displayFen}
+                orientation={orientation}
+                lastMoveUci={lastMoveUci}
+                bestMoveArrowUci={bestMoveArrowUci}
+                accentColor={bestArrowColor}
+                allowDragging={!preview && (exploreMode || hiddenForFindMove)}
+                isCapture={Boolean(
+                  !preview && !exploreMode && !hiddenForFindMove && selectedMove?.san.includes("x")
+                )}
+                onPieceDrop={exploreMode ? handleExploreDrop : handleFindMoveDrop}
+              />
+            </div>
+          </>
+        }
+        boardBottom={renderPlayerStrip(bottomColor, bottomPlayer, bottomClock)}
+        controls={
+          <>
+            <div className={styles.transportGroup}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setAutoPlaying(false);
+                  setSelectedPly(0);
+                }}
+                disabled={exploreMode || Boolean(preview) || selectedPly === 0}
+                aria-label="First position (Home)"
+              >
+                <StepFirstIcon />
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setAutoPlaying(false);
+                  setSelectedPly((p) => Math.max(0, p - 1));
+                }}
+                disabled={exploreMode || Boolean(preview) || selectedPly === 0}
+                aria-label="Previous move (Left arrow)"
+              >
+                <StepPrevIcon />
+              </button>
+              <button
+                type="button"
+                className={autoPlaying ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                disabled={exploreMode || Boolean(preview) || moves.length === 0}
+                onClick={() => {
+                  if (!autoPlaying && selectedPly >= moves.length) setSelectedPly(0);
+                  setAutoPlaying((v) => !v);
+                }}
+                aria-label="Auto-play (Space)"
+              >
+                {autoPlaying ? "Pause" : "Play"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setAutoPlaying(false);
+                  setSelectedPly((p) => Math.min(moves.length, p + 1));
+                }}
+                disabled={exploreMode || Boolean(preview) || selectedPly >= moves.length}
+                aria-label="Next move (Right arrow)"
+              >
+                <StepNextIcon />
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setAutoPlaying(false);
+                  setSelectedPly(moves.length);
+                }}
+                disabled={exploreMode || Boolean(preview) || selectedPly >= moves.length}
+                aria-label="Final position (End)"
+              >
+                <StepLastIcon />
+              </button>
+            </div>
+
+            <div className={styles.autoPlayControls}>
+              <select
+                aria-label="Auto-play speed"
+                className={`select ${styles.speedSelect} mono`}
+                value={autoPlaySpeedMs}
+                onChange={(e) => setAutoPlaySpeedMs(Number(e.target.value))}
+              >
+                <option value={500}>0.5 s</option>
+                <option value={1000}>1 s</option>
+                <option value={2000}>2 s</option>
+                <option value={3000}>3 s</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setFlipped((f) => !f)}
+                title="Flip board (F)"
+              >
+                <FlipIcon />
+              </button>
+              {preview && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setPreview(null)}
+                >
+                  Return to game
+                </button>
+              )}
+              <div className={styles.hintsWrap}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm mono"
+                  aria-label="Keyboard shortcuts"
+                  onClick={() => setShowHintsPopover((v) => !v)}
+                >
+                  ?
+                </button>
+                {showHintsPopover && (
+                  <div className={styles.hintsPopover} role="dialog" aria-label="Keyboard shortcuts">
+                    <div className={styles.hintRow}><span>Step move</span><span className={styles.hintKey}>← / →</span></div>
+                    <div className={styles.hintRow}><span>Start / end</span><span className={styles.hintKey}>Home / End</span></div>
+                    <div className={styles.hintRow}><span>Auto-play</span><span className={styles.hintKey}>Space</span></div>
+                    <div className={styles.hintRow}><span>Prev / next key</span><span className={styles.hintKey}>P / N</span></div>
+                    <div className={styles.hintRow}><span>Flip board</span><span className={styles.hintKey}>F</span></div>
+                    <div className={styles.hintRow}><span>Toggle Focus</span><span className={styles.hintKey}>Z</span></div>
+                    <div className={styles.hintRow}><span>Exit</span><span className={styles.hintKey}>Esc</span></div>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setFocusEnabled(false)}
+              >
+                Exit
+              </button>
+            </div>
+          </>
+        }
+        sideTop={
+          <div className={styles.focusExplainWrap}>
+            <div className={styles.explainTop} style={{ paddingBottom: "6px" }}>
+              <h2 className={styles.focusExplainHeading}>
+                {hiddenForFindMove && selectedMove ? `Before ${moveTitle}` : moveTitle}
+              </h2>
+              {!preview && !hiddenForFindMove && selectedMove && (
+                <div className={styles.tagRow}>
+                  {showHighlights && selectedMove.highlight && (
+                    <span
+                      className={styles.clsTag}
+                      style={{ color: highlightTextColorVar(selectedMove.highlight) }}
+                    >
+                      <span
+                        className={styles.clsDot}
+                        style={{ backgroundColor: highlightColorVar(selectedMove.highlight) }}
+                      />
+                      <span>
+                        {selectedMove.highlight} ({highlightMarker(selectedMove.highlight)})
+                      </span>
+                    </span>
+                  )}
+                  {selectedMove.classification && (
+                    <span
+                      className={styles.clsTag}
+                      style={{ color: classificationTextColorVar(selectedMove.classification) }}
+                    >
+                      <span
+                        className={styles.clsDot}
+                        style={{ backgroundColor: classificationColorVar(selectedMove.classification) }}
+                      />
+                      <span>{selectedMove.classification}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {selectedMove && !hiddenForFindMove && !preview ? (
+              <>
+                <div className={styles.evalDiffRow}>
+                  <span className="mono">
+                    {formatEvalWhite(selectedMove.eval_before_cp, selectedMove.mate_before)}
+                    {" → "}
+                    {formatEvalWhite(selectedMove.eval_after_cp, selectedMove.mate_after)}
+                  </span>
+                  {selectedMove.best_san && (
+                    <span className={styles.muted}>
+                      Best: <strong className={styles.prefSan}>{selectedMove.best_san}</strong>
+                    </span>
+                  )}
+                </div>
+                <p className={styles.coachText}>
+                  {selectedMove.template_text || buildFallbackSentence(selectedMove)}
+                </p>
+                {focusCoach && (
+                  <p className={styles.muted}>{focusCoach.explanation}</p>
+                )}
+                <div className={styles.coachActions}>
+                  {llmUsage?.configured && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={explainingDeep}
+                      onClick={handleGoDeeper}
+                    >
+                      {explainingDeep ? "Thinking..." : "Go deeper"}
+                    </button>
+                  )}
+                  {isMyMistake && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => activateFindMoveForPly(selectedMove.ply)}
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : hiddenForFindMove && selectedMove ? (
+              <div className={styles.findMoveBox}>
+                <p className={styles.coachText}>
+                  Play a move within 5 win% of best on the board.
+                </p>
+                {findAttemptNote[selectedMove.ply] && (
+                  <p className={`mono ${styles.findFeedback}`}>{findAttemptNote[selectedMove.ply]}</p>
+                )}
+                <div className={styles.coachActions}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      setRevealedPlies((prev) => ({ ...prev, [selectedMove.ply]: true }))
+                    }
+                  >
+                    Reveal best line
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setFindMoveMode(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className={styles.muted}>
+                {preview
+                  ? `Previewing line ${preview.lineIndex + 1} (${preview.evalStr}) · step ${preview.step}/${preview.pvUcis.length}`
+                  : "Step through the game with ←/→ or press Space to auto-play."}
+              </p>
+            )}
+          </div>
+        }
+        sideMiddle={
+          <>
+            <div className={styles.focusTabBar} role="tablist" aria-label="Review panels">
+              {(
+                [
+                  ["moves", "Moves"],
+                  ["keys", "Key moments"],
+                  ["lines", "Lines"],
+                  ["summary", "Summary"],
+                ] as const
+              ).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={focusTab === tabId}
+                  className={
+                    focusTab === tabId
+                      ? `${styles.focusTab} ${styles.focusTabActive}`
+                      : styles.focusTab
+                  }
+                  onClick={() => setFocusTab(tabId)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className={styles.focusTabBody}>
+              {focusTab === "moves" && renderMoveTable(styles.focusMoveListScroll)}
+              {focusTab === "keys" && renderKeyMomentsContent()}
+              {focusTab === "lines" && renderEngineLinesContent()}
+              {focusTab === "summary" && renderSummaryTableContent()}
+            </div>
+          </>
+        }
+        sideBottom={
+          <>
+            <div className={styles.focusGraphHeader}>
+              <span className="section-label">
+                {focusGraphMode === "eval" ? "Evaluation" : "Clock"}
+              </span>
+              <div className={styles.chipRow}>
+                <button
+                  type="button"
+                  className={
+                    focusGraphMode === "eval"
+                      ? `${styles.chipTab} ${styles.chipTabActive}`
+                      : styles.chipTab
+                  }
+                  onClick={() => setFocusGraphMode("eval")}
+                >
+                  Eval
+                </button>
+                {game.clock_summary.has_clock_data && (
+                  <button
+                    type="button"
+                    className={
+                      focusGraphMode === "clock"
+                        ? `${styles.chipTab} ${styles.chipTabActive}`
+                        : styles.chipTab
+                    }
+                    onClick={() => setFocusGraphMode("clock")}
+                  >
+                    Clock
+                  </button>
+                )}
+              </div>
+            </div>
+            {focusGraphMode === "eval" || !game.clock_summary.has_clock_data ? (
+              <EvalGraph
+                moves={moves}
+                myColor={game.my_color}
+                selectedPly={selectedPly}
+                keyMoments={allKeyMoments}
+                showHighlights={showHighlights}
+                height={116}
+                compact
+                onSelectPly={(ply) => {
+                  setAutoPlaying(false);
+                  setPreview(null);
+                  if (exploreMode) exitExploreMode();
+                  setSelectedPly(ply);
+                }}
+              />
+            ) : (
+              <ClockGraph
+                clockSummary={game.clock_summary}
+                totalPlies={moves.length}
+                selectedPly={selectedPly}
+                height={116}
+                compact
+                onSelectPly={(ply) => {
+                  setAutoPlaying(false);
+                  setPreview(null);
+                  if (exploreMode) exitExploreMode();
+                  setSelectedPly(ply);
+                }}
+              />
+            )}
+          </>
+        }
+      />
+    );
+  }
+
   return (
     <section className={styles.page}>
       <header className={styles.header}>
@@ -1000,6 +1687,14 @@ export function ReviewPage({ theme }: ReviewPageProps) {
             onClick={() => void api.downloadExportPgn(game.id)}
           >
             Export PGN
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setFocusEnabled(true)}
+            title="Enter Focus mode (Z)"
+          >
+            Focus
           </button>
           <button
             type="button"
@@ -1459,7 +2154,7 @@ export function ReviewPage({ theme }: ReviewPageProps) {
               <span className="section-label">Moves</span>
               <span className={`mono ${styles.muted}`}>{moves.length} plies</span>
             </div>
-            <div className={styles.moveListScroll}>
+            <div ref={moveListScrollRef} className={styles.moveListScroll}>
               <table className={styles.moveTable}>
                 <tbody>
                   {moveRows.map((row) => (

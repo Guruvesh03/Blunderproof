@@ -15,3 +15,4 @@
 - [x] Phase 11: Free-tier deployment mode
 - [x] Phase 12: Stabilization and cleanup
 - [x] Review Parity: summary, key moments, auto-play, engine lines preview, try again, Great/Brilliant highlights
+- [x] Review Focus Mode: auto-play scroll fix, sticky board, reusable FocusShell (Review, Drills, Practice)

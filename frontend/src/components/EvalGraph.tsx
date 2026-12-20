@@ -19,6 +19,8 @@ interface EvalGraphProps {
   selectedPly: number;
   keyMoments?: ReviewKeyMoment[];
   showHighlights?: boolean;
+  height?: number;
+  compact?: boolean;
   onSelectPly: (ply: number) => void;
 }
 
@@ -77,6 +79,8 @@ export function EvalGraph({
   selectedPly,
   keyMoments = [],
   showHighlights = true,
+  height = 132,
+  compact = false,
   onSelectPly,
 }: EvalGraphProps) {
   const reducedMotion = useReducedMotion();
@@ -125,13 +129,15 @@ export function EvalGraph({
   );
 
   return (
-    <div className={`panel ${styles.container} bp-fade-in`}>
-      <div className={styles.header}>
-        <span className="section-label">Evaluation (White win %)</span>
-        <span className={`${styles.legend} bp-fade-in`}>Key moments & highlights marked</span>
-      </div>
+    <div className={compact ? styles.containerCompact : `panel ${styles.container} bp-fade-in`}>
+      {!compact && (
+        <div className={styles.header}>
+          <span className="section-label">Evaluation (White win %)</span>
+          <span className={`${styles.legend} bp-fade-in`}>Key moments & highlights marked</span>
+        </div>
+      )}
       <div className={styles.chartBox}>
-        <ResponsiveContainer width="100%" height={132}>
+        <ResponsiveContainer width="100%" height={height}>
           <AreaChart
             data={data}
             margin={{ top: 8, right: 12, bottom: 4, left: -16 }}
