@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_app_settings, get_db, get_evaluator
 from app.api.schemas import (
+    PracticeCoachMoveOut,
+    PracticeCoachMoveRequest,
     PracticeCreateRequest,
     PracticeDeviationResolveRequest,
     PracticeDifficultyOut,
@@ -17,8 +19,14 @@ from app.api.schemas import (
     PracticeVariationOut,
 )
 from app.core.config import Settings
-from app.engine.base import DIFFICULTY_PROFILES, Evaluator
+from app.engine.base import (
+    DIFFICULTY_PROFILES,
+    STOCKFISH_UCI_ELO_MAX,
+    STOCKFISH_UCI_ELO_MIN,
+    Evaluator,
+)
 from app.engine.stockfish import StockfishError, StockfishNotConfiguredError
+from app.practice.coaching import coach_practice_move
 from app.practice.service import (
     PracticeStateConflictError,
     PracticeValidationError,
@@ -51,8 +59,17 @@ def _optional_report_evaluator(settings: Settings) -> Evaluator | None:
 
 
 @router.get("/difficulties", response_model=list[PracticeDifficultyOut])
-def get_practice_difficulties() -> list[PracticeDifficultyOut]:
-    """List available engine difficulty profiles."""
+def get_practice_difficulties(
+    settings: Settings = Depends(get_app_settings),
+) -> list[PracticeDifficultyOut]:
+    """List available engine difficulty profiles and supported custom UCI_Elo bounds."""
+    elo_min, elo_max = STOCKFISH_UCI_ELO_MIN, STOCKFISH_UCI_ELO_MAX
+    ev = _optional_report_evaluator(settings)
+    if ev is not None:
+        try:
+            elo_min, elo_max = ev.get_elo_range()
+        except Exception:
+            pass
     return [
         PracticeDifficultyOut(
             id=p.id,
@@ -60,6 +77,8 @@ def get_practice_difficulties() -> list[PracticeDifficultyOut]:
             depth=p.depth,
             skill_level=p.skill_level,
             uci_elo=p.uci_elo,
+            elo_min=elo_min,
+            elo_max=elo_max,
         )
         for p in DIFFICULTY_PROFILES.values()
     ]
@@ -114,6 +133,7 @@ def post_create_session(
             variation_id=payload.variation_id,
             user_side=payload.user_side,
             difficulty=payload.difficulty,
+            opponent_elo=payload.opponent_elo,
             mode=payload.mode,
         )
     except LookupError as exc:
@@ -296,3 +316,29 @@ def post_next_variation(
     except PracticeStateConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return PracticeSessionOut(**data)
+
+
+@router.post("/sessions/{session_id}/coach-move", response_model=PracticeCoachMoveOut)
+def post_coach_move(
+    session_id: int,
+    payload: PracticeCoachMoveRequest | None = Body(default=None),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> PracticeCoachMoveOut:
+    """Evaluate a user move and return structured beginner-friendly coaching if warranted."""
+    req = payload or PracticeCoachMoveRequest()
+    try:
+        data = coach_practice_move(
+            db,
+            session_id,
+            ply=req.ply,
+            use_llm=req.use_llm,
+            evaluator=_optional_report_evaluator(settings),
+            browser_evaluations=req.evaluations,
+            env_settings=settings,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except PracticeValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return PracticeCoachMoveOut(**data)

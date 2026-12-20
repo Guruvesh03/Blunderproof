@@ -7,6 +7,10 @@ from typing import Any
 import chess
 
 
+STOCKFISH_UCI_ELO_MIN = 1320
+STOCKFISH_UCI_ELO_MAX = 3190
+
+
 @dataclass(frozen=True, slots=True)
 class DifficultyProfile:
     """Engine playing strength settings backed by real UCI options and search limits."""
@@ -41,7 +45,7 @@ DIFFICULTY_PROFILES: dict[str, DifficultyProfile] = {
     ),
     "club": DifficultyProfile(
         id="club",
-        label="Club (~1650)",
+        label="Intermediate (~1650)",
         skill_level=12,
         limit_strength=True,
         uci_elo=1650,
@@ -50,7 +54,7 @@ DIFFICULTY_PROFILES: dict[str, DifficultyProfile] = {
     ),
     "strong": DifficultyProfile(
         id="strong",
-        label="Strong (~2000)",
+        label="Advanced (~2000)",
         skill_level=16,
         limit_strength=True,
         uci_elo=2000,
@@ -59,7 +63,7 @@ DIFFICULTY_PROFILES: dict[str, DifficultyProfile] = {
     ),
     "master": DifficultyProfile(
         id="master",
-        label="Master (Full)",
+        label="Expert (Full)",
         skill_level=20,
         limit_strength=False,
         uci_elo=None,
@@ -77,6 +81,43 @@ def resolve_difficulty(raw: str | None) -> DifficultyProfile:
     raise ValueError(
         f"Unknown difficulty '{raw}'. Valid options: {', '.join(DIFFICULTY_PROFILES.keys())}"
     )
+
+
+def validate_custom_elo(
+    raw_elo: int | None,
+    *,
+    min_elo: int = STOCKFISH_UCI_ELO_MIN,
+    max_elo: int = STOCKFISH_UCI_ELO_MAX,
+) -> int | None:
+    """Validate optional custom UCI_Elo strictly against Stockfish's supported range."""
+    if raw_elo is None:
+        return None
+    val = int(raw_elo)
+    if val < min_elo or val > max_elo:
+        raise ValueError(
+            f"Custom ELO {val} is outside Stockfish's supported UCI_Elo range ({min_elo}-{max_elo})."
+        )
+    return val
+
+
+def resolve_strength_label(difficulty: str, opponent_elo: int | None = None) -> str:
+    """Format a human-readable opponent strength label for UI and reports."""
+    if opponent_elo is not None:
+        return f"Custom ({opponent_elo} ELO)"
+    return resolve_difficulty(difficulty).label
+
+
+def search_limits_for_elo(uci_elo: int) -> tuple[int, float]:
+    """Return sensible (depth, time_s) limits matching a custom Stockfish UCI_Elo."""
+    if uci_elo < 1500:
+        return (6, 0.25)
+    if uci_elo < 1850:
+        return (8, 0.40)
+    if uci_elo < 2200:
+        return (10, 0.60)
+    if uci_elo < 2600:
+        return (12, 0.80)
+    return (14, 1.00)
 
 
 @dataclass(slots=True)
@@ -131,13 +172,25 @@ class Evaluator(ABC):
     ) -> list[EvalLine]:
         """Evaluate a position at the given depth and return up to multipv lines."""
 
-    def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
+    def get_elo_range(self) -> tuple[int, int]:
+        """Return supported (min_elo, max_elo) range for UCI_Elo."""
+        return (STOCKFISH_UCI_ELO_MIN, STOCKFISH_UCI_ELO_MAX)
+
+    def play_move(
+        self,
+        fen: str,
+        difficulty: str = "club",
+        *,
+        uci_elo: int | None = None,
+    ) -> EnginePlayResult:
         """Select a legal engine move using configured strength profile (fallback uses evaluate)."""
         profile = resolve_difficulty(difficulty)
+        validated_elo = validate_custom_elo(uci_elo)
+        depth = search_limits_for_elo(validated_elo)[0] if validated_elo is not None else profile.depth
         board = chess.Board(fen)
         if board.is_game_over(claim_draw=False):
             raise ValueError("Cannot play engine move on a finished position.")
-        lines = self.evaluate(fen, depth=profile.depth, multipv=1)
+        lines = self.evaluate(fen, depth=depth, multipv=1)
         move_uci = lines[0].move_uci if lines and lines[0].move_uci else ""
         if not move_uci:
             first_legal = next(iter(board.legal_moves), None)
@@ -147,9 +200,9 @@ class Evaluator(ABC):
         return EnginePlayResult(
             move_uci=move_uci,
             difficulty=profile.id,
-            depth=profile.depth,
+            depth=depth,
             skill_level=profile.skill_level,
-            uci_elo=profile.uci_elo,
+            uci_elo=validated_elo if validated_elo is not None else profile.uci_elo,
         )
 
     def close(self) -> None:

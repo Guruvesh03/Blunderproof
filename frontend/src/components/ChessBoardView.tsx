@@ -18,6 +18,7 @@ interface ChessBoardViewProps {
   orientation: "white" | "black";
   lastMoveUci: string | null;
   selectedSquare?: string | null;
+  highlightSquares?: string[];
   bestMoveArrowUci: string | null;
   accentColor?: string;
   allowDragging?: boolean;
@@ -31,6 +32,7 @@ export function ChessBoardView({
   orientation,
   lastMoveUci,
   selectedSquare = null,
+  highlightSquares,
   bestMoveArrowUci,
   accentColor,
   allowDragging = false,
@@ -121,6 +123,18 @@ export function ChessBoardView({
       ...existing,
       boxShadow: "inset 0 0 0 3px var(--cls-blunder)",
     };
+  }
+
+  if (highlightSquares && highlightSquares.length > 0) {
+    for (const sq of highlightSquares) {
+      if (sq && sq.length === 2) {
+        const existing = squareStyles[sq] ?? {};
+        squareStyles[sq] = {
+          ...existing,
+          boxShadow: "inset 0 0 0 2px var(--cls-mistake)",
+        };
+      }
+    }
   }
 
   if (activeSelected) {

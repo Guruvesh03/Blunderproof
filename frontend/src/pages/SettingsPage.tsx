@@ -4,7 +4,8 @@ import {
   SpinnerIcon,
   StatusBanner,
 } from "../components/MotionPrimitives";
-import { api, ApiError, type LlmUsageResponse } from "../lib/api";
+import { OpponentStrengthSelector } from "../components/OpponentStrengthSelector";
+import { api, ApiError, type LlmUsageResponse, type PracticeDifficulty } from "../lib/api";
 import { staggerStyle } from "../lib/motion";
 import type { ThemeMode } from "../lib/theme";
 import styles from "./SettingsPage.module.css";
@@ -23,6 +24,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const [preferredStyle, setPreferredStyle] = useState<"none" | "solid" | "balanced" | "sharp">("none");
   const [theoryTolerance, setTheoryTolerance] = useState<"low" | "medium" | "high">("medium");
   const [ratingBand, setRatingBand] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
+  const [defaultPracticeDifficulty, setDefaultPracticeDifficulty] = useState("club");
+  const [defaultPracticeElo, setDefaultPracticeElo] = useState<number | null>(null);
+  const [difficulties, setDifficulties] = useState<PracticeDifficulty[]>([]);
   const [usage, setUsage] = useState<LlmUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -31,8 +35,12 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getSettings(), api.getLlmUsage().catch(() => null)])
-      .then(([data, llmData]) => {
+    Promise.all([
+      api.getSettings(),
+      api.getLlmUsage().catch(() => null),
+      api.getPracticeDifficulties().catch(() => []),
+    ])
+      .then(([data, llmData, diffs]) => {
         if (!active) return;
         setUsername(data.username);
         setRecentLimit(data.recent_games_limit);
@@ -42,6 +50,9 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         setPreferredStyle(data.preferred_style ?? "none");
         setTheoryTolerance(data.theory_tolerance ?? "medium");
         setRatingBand(data.rating_band ?? "intermediate");
+        setDefaultPracticeDifficulty(data.default_practice_difficulty ?? "club");
+        setDefaultPracticeElo(data.default_practice_elo ?? null);
+        setDifficulties(diffs);
         if (llmData) setUsage(llmData);
       })
       .catch((err) => {
@@ -70,6 +81,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
         drill_time_seconds: Math.max(0, Number(drillTimeSeconds) || 0),
         preferred_style: preferredStyle,
         theory_tolerance: theoryTolerance,
+        default_practice_difficulty: defaultPracticeDifficulty,
+        default_practice_elo: defaultPracticeElo,
       });
       setUsername(updated.username);
       setRecentLimit(updated.recent_games_limit);
@@ -79,6 +92,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
       setPreferredStyle(updated.preferred_style);
       setTheoryTolerance(updated.theory_tolerance);
       setRatingBand(updated.rating_band);
+      setDefaultPracticeDifficulty(updated.default_practice_difficulty);
+      setDefaultPracticeElo(updated.default_practice_elo);
       setNotice("Settings saved.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to save settings.");
@@ -231,6 +246,23 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
                 Derived rating band from label: {ratingBand}.
               </span>
             </div>
+          </div>
+
+          <div className={styles.field}>
+            <span className={styles.label}>Default computer opponent strength</span>
+            <OpponentStrengthSelector
+              idPrefix="settings-opponent"
+              difficulties={difficulties}
+              difficulty={defaultPracticeDifficulty}
+              customElo={defaultPracticeElo}
+              onChange={(nextDiff, nextElo) => {
+                setDefaultPracticeDifficulty(nextDiff);
+                setDefaultPracticeElo(nextElo);
+              }}
+            />
+            <span className={styles.hint}>
+              Pre-selected when starting new Opening Practice games. Existing active games keep their original strength.
+            </span>
           </div>
 
           <div className={styles.field}>

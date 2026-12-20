@@ -57,6 +57,8 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "preferred_style": "none",
         "theory_tolerance": "medium",
         "rating_band": "intermediate",
+        "default_practice_difficulty": "club",
+        "default_practice_elo": None,
     }
 
     updated = client.put(
@@ -81,6 +83,8 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "preferred_style": "sharp",
         "theory_tolerance": "high",
         "rating_band": "advanced",
+        "default_practice_difficulty": "club",
+        "default_practice_elo": None,
     }
 
     fetched_again = client.get("/api/settings")

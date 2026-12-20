@@ -301,6 +301,7 @@ class PracticeSession(Base):
     variation_queue_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     user_side: Mapped[str] = mapped_column(String(5), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="club")
+    opponent_elo: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mode: Mapped[str] = mapped_column(String(16), nullable=False, default="guided")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="in_opening", index=True)
     phase: Mapped[str] = mapped_column(String(16), nullable=False, default="opening")

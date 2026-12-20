@@ -9,7 +9,16 @@ import chess
 import chess.engine
 
 from app.core.config import Settings, get_settings
-from app.engine.base import EnginePlayResult, EvalLine, Evaluator, resolve_difficulty
+from app.engine.base import (
+    STOCKFISH_UCI_ELO_MAX,
+    STOCKFISH_UCI_ELO_MIN,
+    EnginePlayResult,
+    EvalLine,
+    Evaluator,
+    resolve_difficulty,
+    search_limits_for_elo,
+    validate_custom_elo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -160,8 +169,24 @@ class StockfishEvaluator(Evaluator):
             )
         return lines
 
-    def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
-        """Play one legal move at the specified difficulty without leaking strength state to evals."""
+    def get_elo_range(self) -> tuple[int, int]:
+        """Return live Stockfish UCI_Elo bounds when started, else documented defaults."""
+        with self._lock:
+            if self._engine is not None and "UCI_Elo" in self._engine.options:
+                opt = self._engine.options["UCI_Elo"]
+                min_elo = int(opt.min if opt.min is not None else STOCKFISH_UCI_ELO_MIN)
+                max_elo = int(opt.max if opt.max is not None else STOCKFISH_UCI_ELO_MAX)
+                return (min_elo, max_elo)
+        return (STOCKFISH_UCI_ELO_MIN, STOCKFISH_UCI_ELO_MAX)
+
+    def play_move(
+        self,
+        fen: str,
+        difficulty: str = "club",
+        *,
+        uci_elo: int | None = None,
+    ) -> EnginePlayResult:
+        """Play one legal move at the specified strength without leaking state to evals."""
         profile = resolve_difficulty(difficulty)
         board = chess.Board(fen)
         if board.is_game_over(claim_draw=False):
@@ -169,16 +194,31 @@ class StockfishEvaluator(Evaluator):
 
         with self._lock:
             engine = self._ensure_started()
+            min_elo = STOCKFISH_UCI_ELO_MIN
+            max_elo = STOCKFISH_UCI_ELO_MAX
+            if "UCI_Elo" in engine.options:
+                opt = engine.options["UCI_Elo"]
+                min_elo = int(opt.min if opt.min is not None else STOCKFISH_UCI_ELO_MIN)
+                max_elo = int(opt.max if opt.max is not None else STOCKFISH_UCI_ELO_MAX)
+
+            validated_custom_elo = validate_custom_elo(
+                uci_elo, min_elo=min_elo, max_elo=max_elo
+            )
+            use_limit_strength = validated_custom_elo is not None or profile.limit_strength
+            target_elo = validated_custom_elo if validated_custom_elo is not None else profile.uci_elo
+            if validated_custom_elo is not None:
+                depth, time_s = search_limits_for_elo(validated_custom_elo)
+            else:
+                depth, time_s = profile.depth, profile.time_s
+
             applied: dict[str, int | bool] = {}
             restore: dict[str, int | bool] = {}
             if "UCI_LimitStrength" in engine.options:
-                applied["UCI_LimitStrength"] = profile.limit_strength
+                applied["UCI_LimitStrength"] = use_limit_strength
                 restore["UCI_LimitStrength"] = False
-            if profile.limit_strength and profile.uci_elo is not None and "UCI_Elo" in engine.options:
-                min_elo = int(engine.options["UCI_Elo"].min or 1320)
-                max_elo = int(engine.options["UCI_Elo"].max or 3190)
-                applied["UCI_Elo"] = max(min_elo, min(max_elo, profile.uci_elo))
-            if "Skill Level" in engine.options:
+            if use_limit_strength and target_elo is not None and "UCI_Elo" in engine.options:
+                applied["UCI_Elo"] = max(min_elo, min(max_elo, int(target_elo)))
+            if validated_custom_elo is None and "Skill Level" in engine.options:
                 applied["Skill Level"] = profile.skill_level
                 restore["Skill Level"] = 20
 
@@ -187,7 +227,7 @@ class StockfishEvaluator(Evaluator):
                     engine.configure(applied)
                 play_result = engine.play(
                     board,
-                    chess.engine.Limit(depth=profile.depth, time=profile.time_s),
+                    chess.engine.Limit(depth=depth, time=time_s),
                 )
                 if play_result.move is None or play_result.move not in board.legal_moves:
                     raise StockfishError("Stockfish returned no legal move.")
@@ -205,9 +245,9 @@ class StockfishEvaluator(Evaluator):
         return EnginePlayResult(
             move_uci=move_uci,
             difficulty=profile.id,
-            depth=profile.depth,
+            depth=depth,
             skill_level=profile.skill_level,
-            uci_elo=applied.get("UCI_Elo") if profile.limit_strength else None,
+            uci_elo=applied.get("UCI_Elo") if use_limit_strength else None,
         )
 
     def close(self) -> None:

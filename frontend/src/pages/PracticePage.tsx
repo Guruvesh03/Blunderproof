@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PracticeGameView } from "../components/PracticeGameView";
+import { OpponentStrengthSelector } from "../components/OpponentStrengthSelector";
 import {
   SkeletonTable,
   SkeletonWorkspace,
@@ -58,10 +59,12 @@ export function PracticePage({ theme }: PracticePageProps) {
   );
   const [userSide, setUserSide] = useState<"white" | "black" | "random">("white");
   const [difficulty, setDifficulty] = useState<string>("club");
+  const [customElo, setCustomElo] = useState<number | null>(null);
   const [mode, setMode] = useState<"guided" | "challenge">("guided");
   const [startingGame, setStartingGame] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
   const lastDefaultSideFamilyRef = useRef<string | null>(null);
+  const loadedDefaultsRef = useRef(false);
 
   // Active game session state
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
@@ -83,10 +86,18 @@ export function PracticePage({ theme }: PracticePageProps) {
       api.getPracticeDifficulties().catch(() => []),
       api.getPracticeRecommendations(6).catch(() => null),
       api.getPracticeHistory().catch(() => null),
-    ]).then(([diffs, recs, hist]) => {
+      api.getSettings().catch(() => null),
+    ]).then(([diffs, recs, hist, userSettings]) => {
       setDifficulties(diffs);
       if (recs) setRecommendations(recs);
       if (hist) setHistory(hist);
+      if (userSettings && !loadedDefaultsRef.current) {
+        loadedDefaultsRef.current = true;
+        if (userSettings.default_practice_difficulty) {
+          setDifficulty(userSettings.default_practice_difficulty);
+        }
+        setCustomElo(userSettings.default_practice_elo ?? null);
+      }
     });
   }, [sessionParam]);
 
@@ -213,6 +224,14 @@ export function PracticePage({ theme }: PracticePageProps) {
 
   async function handleStartSession() {
     if (!selectedFamilyId) return;
+    const eloMin = difficulties[0]?.elo_min ?? 1320;
+    const eloMax = difficulties[0]?.elo_max ?? 3190;
+    if (customElo !== null && (customElo < eloMin || customElo > eloMax)) {
+      setConfigError(
+        `Custom ELO ${customElo} is outside Stockfish's supported range (${eloMin}–${eloMax}).`
+      );
+      return;
+    }
     setStartingGame(true);
     setConfigError(null);
     try {
@@ -222,8 +241,16 @@ export function PracticePage({ theme }: PracticePageProps) {
         variation_id: variationMode === "specific" ? selectedVariationId || null : null,
         user_side: userSide,
         difficulty,
+        opponent_elo: customElo,
         mode,
       });
+      // Persist last selected opponent strength in user settings (best-effort)
+      void api
+        .updateSettings({
+          default_practice_difficulty: difficulty,
+          default_practice_elo: customElo,
+        })
+        .catch(() => {});
       setActiveSession(created);
       const next = new URLSearchParams();
       next.set("session", String(created.id));
@@ -526,7 +553,7 @@ export function PracticePage({ theme }: PracticePageProps) {
                           </td>
                           <td className={styles.muted}>{s.variation_name}</td>
                           <td>{s.user_side}</td>
-                          <td>{s.difficulty}</td>
+                          <td className="mono">{s.opponent_elo ? `${s.opponent_elo}` : s.difficulty}</td>
                           <td>{s.opening_completed ? "Yes" : "No"}</td>
                           <td>{s.result || s.status}</td>
                           <td className={`mono ${styles.numCol}`}>{s.total_plies}</td>
@@ -631,30 +658,21 @@ export function PracticePage({ theme }: PracticePageProps) {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="practice-difficulty" className={styles.fieldLabel}>
-                  Computer difficulty
-                </label>
-                <select
-                  id="practice-difficulty"
-                  className="select"
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value)}
-                >
-                  {(difficulties.length > 0
-                    ? difficulties
-                    : [
-                        { id: "beginner", label: "Beginner (~900)" },
-                        { id: "casual", label: "Casual (~1350)" },
-                        { id: "club", label: "Club (~1650)" },
-                        { id: "strong", label: "Strong (~2000)" },
-                        { id: "master", label: "Master (Full)" },
-                      ]
-                  ).map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
+                <span className={styles.fieldLabel}>Computer opponent strength</span>
+                <OpponentStrengthSelector
+                  idPrefix="practice-setup"
+                  difficulties={difficulties}
+                  difficulty={difficulty}
+                  customElo={customElo}
+                  onChange={(nextDiff, nextElo) => {
+                    setDifficulty(nextDiff);
+                    setCustomElo(nextElo);
+                    setConfigError(null);
+                  }}
+                />
+                <span className={styles.muted}>
+                  Applies after any forced opening variation moves finish.
+                </span>
               </div>
 
               <div className={styles.field}>

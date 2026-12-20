@@ -1,12 +1,13 @@
 """Settings GET/PUT endpoints."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_app_settings, get_db
 from app.api.schemas import SettingsOut, SettingsUpdate
 from app.core.config import Settings
 from app.core.settings_store import (
+    _UNSET,
     rating_band_from_label,
     read_runtime_settings,
     update_runtime_settings,
@@ -25,6 +26,8 @@ def _to_settings_out(current) -> SettingsOut:
         preferred_style=current.preferred_style,
         theory_tolerance=current.theory_tolerance,
         rating_band=rating_band_from_label(current.my_rating_label),
+        default_practice_difficulty=current.default_practice_difficulty,
+        default_practice_elo=current.default_practice_elo,
     )
 
 
@@ -44,15 +47,25 @@ def put_user_settings(
     env_settings: Settings = Depends(get_app_settings),
 ) -> SettingsOut:
     """Update persisted user settings."""
-    updated = update_runtime_settings(
-        db,
-        env_settings,
-        username=payload.username,
-        recent_games_limit=payload.recent_games_limit,
-        time_class=payload.time_class,
-        my_rating_label=payload.my_rating_label,
-        drill_time_seconds=payload.drill_time_seconds,
-        preferred_style=payload.preferred_style,
-        theory_tolerance=payload.theory_tolerance,
+    elo_arg = (
+        payload.default_practice_elo
+        if "default_practice_elo" in payload.model_fields_set
+        else _UNSET
     )
+    try:
+        updated = update_runtime_settings(
+            db,
+            env_settings,
+            username=payload.username,
+            recent_games_limit=payload.recent_games_limit,
+            time_class=payload.time_class,
+            my_rating_label=payload.my_rating_label,
+            drill_time_seconds=payload.drill_time_seconds,
+            preferred_style=payload.preferred_style,
+            theory_tolerance=payload.theory_tolerance,
+            default_practice_difficulty=payload.default_practice_difficulty,
+            default_practice_elo=elo_arg,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return _to_settings_out(updated)

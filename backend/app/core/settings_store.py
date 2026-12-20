@@ -8,9 +8,15 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.db.models import Setting
+from app.engine.base import (
+    DIFFICULTY_PROFILES,
+    resolve_difficulty,
+    validate_custom_elo,
+)
 
 VALID_PREFERRED_STYLES = ("none", "solid", "balanced", "sharp")
 VALID_THEORY_TOLERANCES = ("low", "medium", "high")
+_UNSET = object()
 
 
 @dataclass(slots=True)
@@ -24,6 +30,8 @@ class RuntimeSettings:
     drill_time_seconds: int
     preferred_style: str = "none"
     theory_tolerance: str = "medium"
+    default_practice_difficulty: str = "club"
+    default_practice_elo: int | None = None
 
 
 def rating_band_from_label(label: str | None) -> str:
@@ -92,6 +100,17 @@ def read_runtime_settings(db: Session, env_settings: Settings) -> RuntimeSetting
     preferred_style = _normalize_style(kv.get("preferred_style"))
     theory_tolerance = _normalize_theory(kv.get("theory_tolerance"))
 
+    raw_diff = (kv.get("default_practice_difficulty") or "club").strip().lower()
+    default_practice_difficulty = raw_diff if raw_diff in DIFFICULTY_PROFILES else "club"
+
+    raw_elo = (kv.get("default_practice_elo") or "").strip()
+    default_practice_elo: int | None = None
+    if raw_elo.isdigit():
+        try:
+            default_practice_elo = validate_custom_elo(int(raw_elo))
+        except ValueError:
+            default_practice_elo = None
+
     return RuntimeSettings(
         username=username,
         recent_games_limit=limit,
@@ -100,6 +119,8 @@ def read_runtime_settings(db: Session, env_settings: Settings) -> RuntimeSetting
         drill_time_seconds=drill_time_seconds,
         preferred_style=preferred_style,
         theory_tolerance=theory_tolerance,
+        default_practice_difficulty=default_practice_difficulty,
+        default_practice_elo=default_practice_elo,
     )
 
 
@@ -123,6 +144,8 @@ def update_runtime_settings(
     drill_time_seconds: int | None = None,
     preferred_style: str | None = None,
     theory_tolerance: str | None = None,
+    default_practice_difficulty: str | None = None,
+    default_practice_elo: int | None | object = _UNSET,
 ) -> RuntimeSettings:
     """Persist provided settings fields to the database and return the full view."""
     if username is not None:
@@ -139,6 +162,15 @@ def update_runtime_settings(
         upsert_setting(db, "preferred_style", _normalize_style(preferred_style))
     if theory_tolerance is not None:
         upsert_setting(db, "theory_tolerance", _normalize_theory(theory_tolerance))
+    if default_practice_difficulty is not None:
+        resolved = resolve_difficulty(default_practice_difficulty)
+        upsert_setting(db, "default_practice_difficulty", resolved.id)
+    if default_practice_elo is not _UNSET:
+        if default_practice_elo is None:
+            upsert_setting(db, "default_practice_elo", "")
+        else:
+            validated_elo = validate_custom_elo(int(default_practice_elo))  # type: ignore[arg-type]
+            upsert_setting(db, "default_practice_elo", str(validated_elo))
 
     db.commit()
     return read_runtime_settings(db, env_settings)

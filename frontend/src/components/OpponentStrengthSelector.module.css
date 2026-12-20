@@ -1,0 +1,85 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+.presetBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-ui) var(--ease-study),
+    border-color var(--duration-ui) var(--ease-study),
+    color var(--duration-ui) var(--ease-study);
+}
+
+.presetBtn:hover:not(:disabled) {
+  background-color: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.presetBtnActive {
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.presetName {
+  font-size: var(--text-12);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.presetElo {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.presetBtnActive .presetElo {
+  color: var(--accent);
+}
+
+.customRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.customControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.customInput {
+  width: 96px;
+}
+
+.hint {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.errorText {
+  font-size: var(--text-12);
+  color: var(--class-blunder-text);
+}

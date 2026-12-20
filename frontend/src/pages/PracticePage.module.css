@@ -444,6 +444,147 @@
   color: var(--ink-muted);
 }
 
+/* Practice mistake coaching panel */
+
+.coachPanel {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-left: 3px solid var(--accent);
+}
+
+.coachBlunder {
+  border-left-color: var(--cls-blunder);
+}
+
+.coachMistake {
+  border-left-color: var(--cls-mistake);
+}
+
+.coachInaccuracy {
+  border-left-color: var(--cls-inaccuracy);
+}
+
+.coachDeviation {
+  border-left-color: var(--accent);
+}
+
+.coachHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.coachMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coachBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-control);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+.coachBadgeBlunder {
+  color: var(--class-blunder-text);
+  border-color: var(--cls-blunder);
+}
+
+.coachBadgeMistake {
+  color: var(--class-mistake-text);
+  border-color: var(--cls-mistake);
+}
+
+.coachBadgeInaccuracy {
+  color: var(--class-inaccuracy-text);
+  border-color: var(--cls-inaccuracy);
+}
+
+.coachHeadline {
+  margin: 0;
+  font-size: var(--text-15);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coachHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.coachSections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.coachItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coachItemLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.coachItemText {
+  margin: 0;
+  font-size: var(--text-13);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.coachTakeaway {
+  padding: 8px 10px;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.coachFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.coachPv {
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.thinkingStrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-12);
+  color: var(--accent);
+}
+
 @media (max-width: 1080px) {
   .hubGrid,
   .gameWorkspace {

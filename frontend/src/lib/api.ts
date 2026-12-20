@@ -12,6 +12,8 @@ export interface UserSettings {
   preferred_style: "none" | "solid" | "balanced" | "sharp";
   theory_tolerance: "low" | "medium" | "high";
   rating_band: "beginner" | "intermediate" | "advanced";
+  default_practice_difficulty: string;
+  default_practice_elo: number | null;
 }
 
 export interface SettingsUpdate {
@@ -22,6 +24,8 @@ export interface SettingsUpdate {
   drill_time_seconds?: number;
   preferred_style?: "none" | "solid" | "balanced" | "sharp";
   theory_tolerance?: "low" | "medium" | "high";
+  default_practice_difficulty?: string;
+  default_practice_elo?: number | null;
 }
 
 export interface OpeningPreferencesResponse {
@@ -859,6 +863,26 @@ export const api = {
       method: "POST",
     });
   },
+
+  coachPracticeMove(
+    sessionId: number,
+    options: {
+      ply?: number;
+      use_llm?: boolean;
+      evaluations?: PrecomputedEvalUpload[];
+      signal?: AbortSignal;
+    } = {}
+  ): Promise<PracticeCoachMove> {
+    return request<PracticeCoachMove>(`/practice/sessions/${sessionId}/coach-move`, {
+      method: "POST",
+      body: JSON.stringify({
+        ply: options.ply ?? null,
+        use_llm: options.use_llm ?? false,
+        evaluations: options.evaluations ?? null,
+      }),
+      signal: options.signal,
+    });
+  },
 };
 
 export interface OpeningBookDeparture {
@@ -1102,6 +1126,8 @@ export interface PracticeDifficulty {
   depth: number;
   skill_level: number;
   uci_elo: number | null;
+  elo_min?: number;
+  elo_max?: number;
 }
 
 export interface PracticeVariation {
@@ -1124,6 +1150,7 @@ export interface PracticeCreatePayload {
   variation_id?: string | null;
   user_side: "white" | "black" | "random";
   difficulty: string;
+  opponent_elo?: number | null;
   mode: "guided" | "challenge";
 }
 
@@ -1209,6 +1236,7 @@ export interface PracticeSession {
   opening_completed_at_ply: number | null;
   user_side: "white" | "black";
   difficulty: string;
+  opponent_elo?: number | null;
   difficulty_label: string;
   mode: "guided" | "challenge";
   status: "in_opening" | "deviated" | "free_play" | "completed";
@@ -1246,6 +1274,7 @@ export interface PracticeSessionSummary {
   variation_name: string;
   user_side: string;
   difficulty: string;
+  opponent_elo?: number | null;
   mode: string;
   status: string;
   opening_completed: boolean;
@@ -1288,6 +1317,38 @@ export interface PracticeRecommendation {
   error_rate_pct: number | null;
   practice_sessions_count: number;
   reason: string;
+}
+
+export interface PracticeCoachMove {
+  session_id: number;
+  ply: number;
+  should_coach: boolean;
+  analysis_available: boolean;
+  classification: string;
+  is_deviation: boolean;
+  expected_san: string | null;
+  played_san: string;
+  played_uci: string;
+  best_san: string | null;
+  best_uci: string | null;
+  pv_san: string[];
+  win_pct_loss: number;
+  cp_loss: number | null;
+  eval_before_str: string | null;
+  eval_after_str: string | null;
+  blunder_category: string | null;
+  tactic_subtype: string | null;
+  source: "template" | "book" | "coach";
+  headline: string;
+  what_happened: string;
+  why_mistake: string;
+  what_missed: string;
+  better_move: string;
+  takeaway: string;
+  highlight_squares: string[];
+  provider: string | null;
+  model: string | null;
+  llm_available: boolean;
 }
 
 export interface PracticeRecommendationsResponse {

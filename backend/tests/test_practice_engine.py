@@ -31,7 +31,13 @@ class StubPracticeEvaluator(Evaluator):
         legal = next(iter(board.legal_moves)).uci()
         return [EvalLine(move_uci=legal, cp=25, mate=None, pv=[legal])]
 
-    def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
+    def play_move(
+        self,
+        fen: str,
+        difficulty: str = "club",
+        *,
+        uci_elo: int | None = None,
+    ) -> EnginePlayResult:
         if self.fail:
             raise StockfishError("Simulated Stockfish failure")
         self.play_calls.append((fen, difficulty))
@@ -46,7 +52,7 @@ class StubPracticeEvaluator(Evaluator):
                         difficulty=profile.id,
                         depth=profile.depth,
                         skill_level=profile.skill_level,
-                        uci_elo=profile.uci_elo,
+                        uci_elo=uci_elo if uci_elo is not None else profile.uci_elo,
                     )
             except ValueError:
                 continue
@@ -56,7 +62,7 @@ class StubPracticeEvaluator(Evaluator):
             difficulty=profile.id,
             depth=profile.depth,
             skill_level=profile.skill_level,
-            uci_elo=profile.uci_elo,
+            uci_elo=uci_elo if uci_elo is not None else profile.uci_elo,
         )
 
 
@@ -445,7 +451,13 @@ def test_practice_threefold_repetition_draw_and_missing_stockfish_503(
             mv = next(iter(board.legal_moves)).uci() if not board.is_game_over() else ""
             return [EvalLine(move_uci=mv, cp=0, mate=None, pv=[mv] if mv else [])]
 
-        def play_move(self, fen: str, difficulty: str = "club") -> EnginePlayResult:
+        def play_move(
+            self,
+            fen: str,
+            difficulty: str = "club",
+            *,
+            uci_elo: int | None = None,
+        ) -> EnginePlayResult:
             board = chess.Board(fen)
             # Toggle between Nf6 and Ng8 cleanly to reach threefold repetition
             for cand in ("g8f6", "f6g8"):

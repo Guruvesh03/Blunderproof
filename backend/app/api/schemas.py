@@ -23,6 +23,8 @@ class SettingsOut(BaseModel):
     preferred_style: str = "none"
     theory_tolerance: str = "medium"
     rating_band: str = "intermediate"
+    default_practice_difficulty: str = "club"
+    default_practice_elo: int | None = None
 
 
 class SettingsUpdate(BaseModel):
@@ -35,6 +37,8 @@ class SettingsUpdate(BaseModel):
     drill_time_seconds: int | None = Field(default=None, ge=0, le=300)
     preferred_style: str | None = None
     theory_tolerance: str | None = None
+    default_practice_difficulty: str | None = None
+    default_practice_elo: int | None = None
 
 
 class OpeningPreferencesOut(BaseModel):
@@ -942,6 +946,8 @@ class PracticeDifficultyOut(BaseModel):
     depth: int
     skill_level: int
     uci_elo: int | None = None
+    elo_min: int = 1320
+    elo_max: int = 3190
 
 
 class PracticeVariationNoteOut(BaseModel):
@@ -975,6 +981,7 @@ class PracticeCreateRequest(BaseModel):
     variation_id: str | None = None
     user_side: str = "white"
     difficulty: str = "club"
+    opponent_elo: int | None = None
     mode: str = "guided"
 
 
@@ -1069,6 +1076,7 @@ class PracticeReportOut(BaseModel):
     variation_name: str
     user_side: str
     difficulty: str
+    opponent_elo: int | None = None
     mode: str
     opening_completed: bool
     opening_total_plies: int
@@ -1101,6 +1109,7 @@ class PracticeSessionOut(BaseModel):
     opening_completed_at_ply: int | None = None
     user_side: str
     difficulty: str
+    opponent_elo: int | None = None
     difficulty_label: str
     mode: str
     status: str
@@ -1140,6 +1149,7 @@ class PracticeSessionSummaryOut(BaseModel):
     variation_name: str
     user_side: str
     difficulty: str
+    opponent_elo: int | None = None
     mode: str
     status: str
     opening_completed: bool
@@ -1188,6 +1198,48 @@ class PracticeRecommendationOut(BaseModel):
     error_rate_pct: float | None = None
     practice_sessions_count: int
     reason: str
+
+
+class PracticeCoachMoveRequest(BaseModel):
+    """Request coaching feedback for a user move inside a practice session."""
+
+    ply: int | None = Field(default=None, ge=1)
+    use_llm: bool = False
+    evaluations: list[PositionEvalUploadItem] | None = None
+
+
+class PracticeCoachMoveOut(BaseModel):
+    """Structured beginner-friendly coaching explanation for a practice move."""
+
+    session_id: int
+    ply: int
+    should_coach: bool
+    analysis_available: bool
+    classification: str
+    is_deviation: bool = False
+    expected_san: str | None = None
+    played_san: str
+    played_uci: str
+    best_san: str | None = None
+    best_uci: str | None = None
+    pv_san: list[str] = Field(default_factory=list)
+    win_pct_loss: float = 0.0
+    cp_loss: int | None = None
+    eval_before_str: str | None = None
+    eval_after_str: str | None = None
+    blunder_category: str | None = None
+    tactic_subtype: str | None = None
+    source: str = "template"
+    headline: str = ""
+    what_happened: str = ""
+    why_mistake: str = ""
+    what_missed: str = ""
+    better_move: str = ""
+    takeaway: str = ""
+    highlight_squares: list[str] = Field(default_factory=list)
+    provider: str | None = None
+    model: str | None = None
+    llm_available: bool = False
 
 
 class PracticeRecommendationsResponse(BaseModel):

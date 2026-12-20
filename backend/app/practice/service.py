@@ -14,7 +14,13 @@ from sqlalchemy.orm import Session
 from app.analysis.classify import classify_move, eval_to_mover_win_pct
 from app.core.config import Settings
 from app.db.models import OpeningProgress, OpeningsCatalog, PracticeSession, utc_now
-from app.engine.base import DIFFICULTY_PROFILES, Evaluator, resolve_difficulty
+from app.engine.base import (
+    DIFFICULTY_PROFILES,
+    Evaluator,
+    resolve_difficulty,
+    resolve_strength_label,
+    validate_custom_elo,
+)
 from app.engine.cache import evaluate_with_cache
 from app.engine.stockfish import StockfishError
 from app.openings.courses import load_all_courses, map_courses_by_family_id
@@ -323,6 +329,7 @@ def _serialize_session(
 
     report = json.loads(session.report_json) if session.report_json else None
     diff_profile = resolve_difficulty(session.difficulty)
+    strength_label = resolve_strength_label(session.difficulty, session.opponent_elo)
 
     queue_index = queue.index(session.variation_id) if session.variation_id in queue else 0
     has_next_in_queue = bool(queue and queue_index + 1 < len(queue))
@@ -353,7 +360,8 @@ def _serialize_session(
         "opening_completed_at_ply": session.opening_completed_at_ply,
         "user_side": session.user_side,
         "difficulty": session.difficulty,
-        "difficulty_label": diff_profile.label,
+        "opponent_elo": session.opponent_elo,
+        "difficulty_label": strength_label,
         "mode": session.mode,
         "status": session.status,
         "phase": session.phase,
@@ -390,6 +398,7 @@ def create_practice_session(
     variation_id: str | None = None,
     user_side: str = "white",
     difficulty: str = "club",
+    opponent_elo: int | None = None,
     mode: str = "guided",
 ) -> dict[str, Any]:
     """Create a new full-game Opening Practice session cleanly from the ECO catalog."""
@@ -407,6 +416,7 @@ def create_practice_session(
     resolved_side = secrets.choice(["white", "black"]) if side_raw == "random" else side_raw
 
     resolved_diff = resolve_difficulty(difficulty).id
+    resolved_elo = validate_custom_elo(opponent_elo)
     mode_norm = mode.strip().lower()
     if mode_norm not in VALID_MODES:
         raise PracticeValidationError(f"Invalid practice mode '{mode}'.")
@@ -445,6 +455,7 @@ def create_practice_session(
         variation_queue_json=json.dumps(queue_ids) if queue_ids else None,
         user_side=resolved_side,
         difficulty=resolved_diff,
+        opponent_elo=resolved_elo,
         mode=mode_norm,
         status="in_opening",
         phase="opening",
@@ -728,7 +739,11 @@ def apply_engine_move_to_session(
     else:
         if evaluator is None:
             raise StockfishError("Engine evaluator is unavailable.")
-        play_res = evaluator.play_move(session.current_fen, difficulty=session.difficulty)
+        play_res = evaluator.play_move(
+            session.current_fen,
+            difficulty=session.difficulty,
+            uci_elo=session.opponent_elo,
+        )
         move_uci = play_res.move_uci
 
     # Reload/re-check version to guarantee engine latency never overwrites newer state
@@ -987,6 +1002,7 @@ def next_queue_session(db: Session, session_id: int) -> dict[str, Any]:
         variation_queue_json=json.dumps(queue),
         user_side=prev.user_side,
         difficulty=prev.difficulty,
+        opponent_elo=prev.opponent_elo,
         mode=prev.mode,
         status="in_opening",
         phase="opening",
@@ -1156,6 +1172,7 @@ def build_practice_report(
         "variation_name": session.variation_name,
         "user_side": session.user_side,
         "difficulty": session.difficulty,
+        "opponent_elo": session.opponent_elo,
         "mode": session.mode,
         "opening_completed": session.opening_completed,
         "opening_total_plies": len(opening_moves),
@@ -1206,6 +1223,7 @@ def list_practice_history(
                 "variation_name": sess.variation_name,
                 "user_side": sess.user_side,
                 "difficulty": sess.difficulty,
+                "opponent_elo": sess.opponent_elo,
                 "mode": sess.mode,
                 "status": sess.status,
                 "opening_completed": sess.opening_completed,
