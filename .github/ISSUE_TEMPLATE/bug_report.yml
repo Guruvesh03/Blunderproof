@@ -1,0 +1,50 @@
+name: Bug report
+description: Report reproducible unexpected behavior in Blunderproof.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and concisely.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `DEMO=1 python scripts/dev.py`
+        2. Open `/games/1`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Run mode
+      options:
+        - Demo mode (DEMO=1, no Stockfish)
+        - Local native Stockfish
+        - Experimental hosted mode (WASM + Postgres)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python, and Node versions
+      placeholder: "Windows 11 / Python 3.12 / Node 22"
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or traceback
+      description: Remove API keys, tokens, or personal PGN headers before pasting.
+      render: text
