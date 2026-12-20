@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOKENS_PATH = REPO_ROOT / "frontend" / "src" / "styles" / "tokens.css"
@@ -53,11 +53,15 @@ def parse_themes(css_text: str) -> dict[str, dict[str, str]]:
     midnight_match = re.search(
         r':root,\s*\[data-theme="midnight"\]\s*\{([^}]*)\}', css_text, re.DOTALL
     )
-    frost_match = re.search(r'\[data-theme="frost"\]\s*\{([^}]*)\}', css_text, re.DOTALL)
-    root_match = re.search(r'\n:root\s*\{([^}]*)\}', css_text, re.DOTALL)
+    frost_match = re.search(
+        r'\[data-theme="frost"\]\s*\{([^}]*)\}', css_text, re.DOTALL
+    )
+    root_match = re.search(r"\n:root\s*\{([^}]*)\}", css_text, re.DOTALL)
 
     if not midnight_match or not frost_match:
-        raise RuntimeError("Could not locate [data-theme='midnight'] and [data-theme='frost'] blocks.")
+        raise RuntimeError(
+            "Could not locate [data-theme='midnight'] and [data-theme='frost'] blocks."
+        )
 
     shared = _parse_block_vars(root_match.group(1)) if root_match else {}
     return {
@@ -66,7 +70,9 @@ def parse_themes(css_text: str) -> dict[str, dict[str, str]]:
     }
 
 
-def evaluate_theme(name: str, tokens: dict[str, str]) -> tuple[list[tuple[str, str, str, float, float, bool]], bool]:
+def evaluate_theme(
+    name: str, tokens: dict[str, str]
+) -> tuple[list[tuple[str, str, str, float, float, bool]], bool]:
     rows: list[tuple[str, str, str, float, float, bool]] = []
     all_ok = True
 
@@ -131,15 +137,21 @@ def main() -> int:
         rows, theme_ok = evaluate_theme(theme_name, themes[theme_name])
         overall_ok = overall_ok and theme_ok
         print(f"\n=== Theme: {theme_name} ===")
-        print(f"{'Foreground':<24} {'Background':<12} {'Pair':<20} {'Ratio':>7} {'Min':>5} {'Status'}")
+        print(
+            f"{'Foreground':<24} {'Background':<12} {'Pair':<20} {'Ratio':>7} {'Min':>5} {'Status'}"
+        )
         print("-" * 80)
         for fg_key, bg_key, pair_hex, ratio, minimum, passed in rows:
             status = "PASS" if passed else "FAIL"
-            print(f"{fg_key:<24} {bg_key:<12} {pair_hex:<20} {ratio:>7.2f} {minimum:>5.1f} {status}")
+            print(
+                f"{fg_key:<24} {bg_key:<12} {pair_hex:<20} {ratio:>7.2f} {minimum:>5.1f} {status}"
+            )
 
     print()
     if not overall_ok:
-        print("Contrast check FAILED: adjust failing tokens minimally.", file=sys.stderr)
+        print(
+            "Contrast check FAILED: adjust failing tokens minimally.", file=sys.stderr
+        )
         return 1
     print("Contrast check PASSED for both themes.")
     return 0

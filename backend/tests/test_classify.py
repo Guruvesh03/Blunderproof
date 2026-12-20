@@ -43,13 +43,9 @@ def test_eval_to_mover_win_pct_colors_and_mates() -> None:
     assert eval_to_mover_win_pct(None, -3, mover_color="black") == 100.0
 
     # Terminal checkmate (mate == 0) where Black is to move -> White delivered checkmate
-    assert (
-        eval_to_mover_win_pct(None, 0, mover_color="white", turn_after_is_white=False) == 100.0
-    )
+    assert eval_to_mover_win_pct(None, 0, mover_color="white", turn_after_is_white=False) == 100.0
     # Terminal checkmate (mate == 0) where White is to move -> Black delivered checkmate
-    assert (
-        eval_to_mover_win_pct(None, 0, mover_color="black", turn_after_is_white=True) == 100.0
-    )
+    assert eval_to_mover_win_pct(None, 0, mover_color="black", turn_after_is_white=True) == 100.0
 
 
 @pytest.mark.parametrize(

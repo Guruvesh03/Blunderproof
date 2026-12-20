@@ -5,7 +5,6 @@ import json
 import chess
 from fastapi.testclient import TestClient
 import httpx
-import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +14,6 @@ from app.core.config import Settings
 from app.db.models import Explanation, Game, LlmUsage, Move
 from app.explain.service import generate_game_explanations
 from app.explain.validator import build_allowed_moves_for_position, validate_text_moves
-from app.fetcher.ingest import ingest_pgn
 from app.llm.client import LlmGateway, utc_day_str
 from app.llm.config import ProviderConfig, load_provider_configs
 from tests.conftest import FIXTURES_DIR
@@ -66,7 +64,9 @@ def test_example_providers_toml_has_empty_models_and_disabled() -> None:
 def test_validator_rejects_hallucinated_move_and_allows_square_refs() -> None:
     """Validator allows legal moves and square refs like 'on c3', rejects illegal moves."""
     fen = chess.STARTING_FEN
-    allowed = build_allowed_moves_for_position(fen, played_uci="e2e4", extra_lines_ucis=[["e7e5", "g1f3"]])
+    allowed = build_allowed_moves_for_position(
+        fen, played_uci="e2e4", extra_lines_ucis=[["e7e5", "g1f3"]]
+    )
 
     assert validate_text_moves("You played e4, and Black can answer e5 or Nf6.", allowed) is True
     assert validate_text_moves("Your knight on c3 would block the c-pawn.", allowed) is True
@@ -165,12 +165,15 @@ def test_explain_endpoint_cache_hit_and_fallback_when_unconfigured(
 ) -> None:
     """Caching prevents duplicate network calls; unconfigured providers fall back to templates."""
     opera_pgn = (FIXTURES_DIR / "opera_game.pgn").read_text(encoding="utf-8")
-    imp = client.post("/api/games/import-pgn", json={"pgn": opera_pgn, "my_username": "Paul Morphy"})
+    imp = client.post(
+        "/api/games/import-pgn", json={"pgn": opera_pgn, "my_username": "Paul Morphy"}
+    )
     game_id = imp.json()["game_ids"][0]
 
     # Analyze game using FakeEvaluator
-    from app.db.session import create_db_engine
     from sqlalchemy.orm import sessionmaker
+
+    from app.db.session import create_db_engine
 
     engine = create_db_engine(db_url)
     factory = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)

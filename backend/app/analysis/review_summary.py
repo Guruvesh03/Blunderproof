@@ -25,7 +25,13 @@ def _mean_accuracy(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 2)
 
 
-def _player_stats(moves: list[Move], color: str, username: str | None, rating: int | None, stored_acc: float | None) -> dict[str, Any]:
+def _player_stats(
+    moves: list[Move],
+    color: str,
+    username: str | None,
+    rating: int | None,
+    stored_acc: float | None,
+) -> dict[str, Any]:
     side_moves = [m for m in moves if m.color == color]
     counts: dict[str, int] = {key: 0 for key in CLASSIFICATION_KEYS}
     counts["missed_win"] = 0
@@ -64,9 +70,7 @@ def _player_stats(moves: list[Move], color: str, username: str | None, rating: i
         "rating": rating,
         "accuracy": round(float(computed_acc), 2) if computed_acc is not None else None,
         "counts": counts,
-        "phase_accuracy": {
-            phase: _mean_accuracy(vals) for phase, vals in phase_acc_raw.items()
-        },
+        "phase_accuracy": {phase: _mean_accuracy(vals) for phase, vals in phase_acc_raw.items()},
         "total_moves": len(side_moves),
     }
 

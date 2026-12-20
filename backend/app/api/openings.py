@@ -83,9 +83,7 @@ def _families_with_traps(
             trap_families.add(fam_id)
 
     rows = db.execute(
-        select(OpeningsCatalogEco.family_id, Eco.name).join(
-            Eco, Eco.epd == OpeningsCatalogEco.epd
-        )
+        select(OpeningsCatalogEco.family_id, Eco.name).join(Eco, Eco.epd == OpeningsCatalogEco.epd)
     ).all()
     for fam_id, eco_name in rows:
         low = (eco_name or "").lower()
@@ -207,19 +205,11 @@ def get_openings_catalog(
     if tab_norm == "white":
         entries = [e for e in entries if e.chooser == "white"]
     elif tab_norm == "vs_e4":
-        entries = [
-            e for e in entries if e.chooser == "black" and e.first_move_group == "1.e4"
-        ]
+        entries = [e for e in entries if e.chooser == "black" and e.first_move_group == "1.e4"]
     elif tab_norm == "vs_d4":
-        entries = [
-            e for e in entries if e.chooser == "black" and e.first_move_group == "1.d4"
-        ]
+        entries = [e for e in entries if e.chooser == "black" and e.first_move_group == "1.d4"]
     elif tab_norm == "other":
-        entries = [
-            e
-            for e in entries
-            if e.first_move_group in ("1.c4", "1.Nf3", "other")
-        ]
+        entries = [e for e in entries if e.first_move_group in ("1.c4", "1.Nf3", "other")]
     elif tab_norm == "gambits":
         entries = [e for e in entries if e.has_gambit]
     elif tab_norm == "traps":
@@ -330,9 +320,7 @@ def get_catalog_family_detail(
 ) -> CatalogDetailOut:
     """Return detailed fit breakdown, primer, linked courses, and personal games for one family."""
     courses_by_family = map_courses_by_family_id(load_all_courses(include_drafts=False))
-    scored, _, _ = score_all_catalog_entries(
-        db, env_settings, courses_by_family=courses_by_family
-    )
+    scored, _, _ = score_all_catalog_entries(db, env_settings, courses_by_family=courses_by_family)
     trap_families = _families_with_traps(db, courses_by_family)
 
     match = next((item for item in scored if item[0].family_id == family_id), None)
@@ -362,9 +350,7 @@ def get_catalog_family_detail(
         plans=list(raw_primer.get("plans", [])) if raw_primer else [],
         structures=list(raw_primer.get("structures", [])) if raw_primer else [],
         mistakes=list(raw_primer.get("mistakes", [])) if raw_primer else [],
-        traps=[
-            PrimerTrapOut(**t) for t in (raw_primer.get("traps", []) if raw_primer else [])
-        ],
+        traps=[PrimerTrapOut(**t) for t in (raw_primer.get("traps", []) if raw_primer else [])],
     )
 
     fam_games = games_by_family.get(family_id, [])

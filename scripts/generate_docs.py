@@ -8,16 +8,16 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.db.models import Base  # noqa: E402
-from app.main import app  # noqa: E402
+from app.db.models import Base
+from app.main import app
 
 API_MD_PATH = REPO_ROOT / "docs" / "API.md"
 DATA_MODEL_MD_PATH = REPO_ROOT / "docs" / "DATA_MODEL.md"
@@ -104,8 +104,12 @@ def render_data_model_md() -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate docs/API.md and docs/DATA_MODEL.md")
-    parser.add_argument("--check", action="store_true", help="Exit non-zero if docs are stale")
+    parser = argparse.ArgumentParser(
+        description="Generate docs/API.md and docs/DATA_MODEL.md"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="Exit non-zero if docs are stale"
+    )
     args = parser.parse_args()
 
     api_text = render_api_md()
@@ -113,7 +117,10 @@ def main() -> int:
 
     if args.check:
         stale: list[str] = []
-        if not API_MD_PATH.is_file() or API_MD_PATH.read_text(encoding="utf-8") != api_text:
+        if (
+            not API_MD_PATH.is_file()
+            or API_MD_PATH.read_text(encoding="utf-8") != api_text
+        ):
             stale.append(str(API_MD_PATH.relative_to(REPO_ROOT)))
         if (
             not DATA_MODEL_MD_PATH.is_file()
@@ -129,7 +136,9 @@ def main() -> int:
 
     API_MD_PATH.write_text(api_text, encoding="utf-8", newline="\n")
     DATA_MODEL_MD_PATH.write_text(model_text, encoding="utf-8", newline="\n")
-    print(f"Wrote {API_MD_PATH.relative_to(REPO_ROOT)} and {DATA_MODEL_MD_PATH.relative_to(REPO_ROOT)}")
+    print(
+        f"Wrote {API_MD_PATH.relative_to(REPO_ROOT)} and {DATA_MODEL_MD_PATH.relative_to(REPO_ROOT)}"
+    )
     return 0
 
 

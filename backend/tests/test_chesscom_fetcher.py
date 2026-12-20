@@ -97,7 +97,10 @@ def test_fetcher_sends_user_agent_retries_429_and_filters_games() -> None:
                             "white": {"username": "MorphyFan", "rating": 1500},
                             "black": {"username": "Opponent1", "rating": 1490},
                             "pgn": _sample_pgn(
-                                "MorphyFan", "Opponent1", plies=10, url="https://www.chess.com/game/live/100"
+                                "MorphyFan",
+                                "Opponent1",
+                                plies=10,
+                                url="https://www.chess.com/game/live/100",
                             ),
                         },
                         # Chess960 game -> must be skipped
@@ -138,7 +141,10 @@ def test_fetcher_sends_user_agent_retries_429_and_filters_games() -> None:
                             "white": {"username": "Opponent5", "rating": 1520},
                             "black": {"username": "MorphyFan", "rating": 1510},
                             "pgn": _sample_pgn(
-                                "Opponent5", "MorphyFan", plies=10, url="https://www.chess.com/game/live/104"
+                                "Opponent5",
+                                "MorphyFan",
+                                plies=10,
+                                url="https://www.chess.com/game/live/104",
                             ),
                         },
                     ]
@@ -146,7 +152,9 @@ def test_fetcher_sends_user_agent_retries_429_and_filters_games() -> None:
             )
 
         if request.url.path == "/pub/player/morphyfan/games/2026/01":
-            raise AssertionError("Older month 2026/01 should not be fetched once limit=2 is reached")
+            raise AssertionError(
+                "Older month 2026/01 should not be fetched once limit=2 is reached"
+            )
 
         return httpx.Response(404)
 
@@ -244,6 +252,7 @@ def test_fetcher_walks_into_older_month_only_when_needed_and_skips_existing() ->
 
 def test_fetcher_unknown_user_and_exhausted_retries() -> None:
     """Clear error for unknown user (404) and max 4 tries on persistent 429/5xx."""
+
     def not_found_handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"message": "User not found"})
 

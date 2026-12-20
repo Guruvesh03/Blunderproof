@@ -1,8 +1,8 @@
 """Structured JSON logging setup."""
 
+from datetime import UTC, datetime
 import json
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 _RESERVED_RECORD_ATTRS = frozenset(
@@ -40,7 +40,7 @@ class JsonLogFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         """Serialize a LogRecord to a JSON string."""
         payload: dict[str, Any] = {
-            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+            "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

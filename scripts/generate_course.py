@@ -1,18 +1,18 @@
 """Generate draft Opening Academy JSON courses from data/openings/repertoire.yml."""
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import get_settings  # noqa: E402
-from app.core.logging import configure_logging  # noqa: E402
-from app.db.session import get_session_factory, run_migrations  # noqa: E402
-from app.openings.pipeline import run_generation_batch  # noqa: E402
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.db.session import get_session_factory, run_migrations
+from app.openings.pipeline import run_generation_batch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -22,7 +22,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--only", type=str, help="Generate only the specified course id")
-    group.add_argument("--all", action="store_true", help="Generate all entries from repertoire.yml")
+    group.add_argument(
+        "--all", action="store_true", help="Generate all entries from repertoire.yml"
+    )
     parser.add_argument(
         "--sleep",
         type=float,
@@ -61,7 +63,10 @@ def main(argv: list[str] | None = None) -> int:
         status = item["status"]
         if status == "failed":
             failures += 1
-            print(f"[FAIL] {item['id']}: {item.get('error', 'unknown error')}", file=sys.stderr)
+            print(
+                f"[FAIL] {item['id']}: {item.get('error', 'unknown error')}",
+                file=sys.stderr,
+            )
         else:
             print(f"[{status.upper()}] {item['id']} -> {item.get('path')}")
 

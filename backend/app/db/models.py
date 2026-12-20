@@ -1,6 +1,6 @@
 """SQLAlchemy 2 ORM models covering every table in docs/ARCHITECTURE.md."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -19,7 +19,7 @@ from app.db.base import Base
 
 def utc_now() -> datetime:
     """Return current UTC timestamp."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Setting(Base):
@@ -303,7 +303,9 @@ class PracticeSession(Base):
     user_side: Mapped[str] = mapped_column(String(5), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="club")
     mode: Mapped[str] = mapped_column(String(16), nullable=False, default="guided")
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="in_opening", index=True)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="in_opening", index=True
+    )
     phase: Mapped[str] = mapped_column(String(16), nullable=False, default="opening")
     moves_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     current_fen: Mapped[str] = mapped_column(String(128), nullable=False)

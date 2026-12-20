@@ -35,9 +35,7 @@ def _material_balance(board: chess.Board, perspective: chess.Color) -> int:
     score = 0
     for pt in (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN):
         val = _PIECE_VALUES[pt]
-        score += val * (
-            len(board.pieces(pt, perspective)) - len(board.pieces(pt, not perspective))
-        )
+        score += val * (len(board.pieces(pt, perspective)) - len(board.pieces(pt, not perspective)))
     return score
 
 
@@ -51,7 +49,9 @@ def _center_control_count(board: chess.Board, color: chess.Color) -> int:
     return count
 
 
-def _attackers_info(board: chess.Board, attacker_color: chess.Color, sq: chess.Square) -> list[dict[str, Any]]:
+def _attackers_info(
+    board: chess.Board, attacker_color: chess.Color, sq: chess.Square
+) -> list[dict[str, Any]]:
     """Return attackers of `sq` sorted from lowest to highest piece value."""
     items: list[dict[str, Any]] = []
     for att_sq in board.attackers(attacker_color, sq):
@@ -221,9 +221,7 @@ def _detect_pins_and_skewers(
                             "absolute": back_p.piece_type == chess.KING,
                         }
                     )
-                elif front_p.piece_type == chess.KING or (
-                    front_val > back_val and back_val >= 3
-                ):
+                elif front_p.piece_type == chess.KING or (front_val > back_val and back_val >= 3):
                     skewers.append(
                         {
                             "attacker": _piece_name(piece.piece_type),
@@ -339,9 +337,9 @@ def _detect_tactics_on_reply(
             if tp.piece_type != chess.KING and _PIECE_VALUES[tp.piece_type] < 3:
                 continue
             between = chess.between(slider_sq, target_sq)
-            if (between & chess.BB_SQUARES[opp_move.from_square]) and not board_after.is_attacked_by(
-                opp_color, target_sq
-            ):
+            if (
+                between & chess.BB_SQUARES[opp_move.from_square]
+            ) and not board_after.is_attacked_by(opp_color, target_sq):
                 discovered_attacks.append(
                     {
                         "slider": _piece_name(slider_piece.piece_type),
@@ -490,10 +488,7 @@ def extract_move_facts(
     is_trade = bool(
         is_capture
         and captured_value == moved_val
-        and (
-            captured_value >= 3
-            or board_after.is_attacked_by(not mover_color, move.to_square)
-        )
+        and (captured_value >= 3 or board_after.is_attacked_by(not mover_color, move.to_square))
     )
 
     back_rank = 0 if mover_color == chess.WHITE else 7

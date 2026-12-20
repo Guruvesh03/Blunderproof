@@ -73,8 +73,7 @@ def upload_browser_analysis(
                 detail=f"Invalid FEN '{item.fen}': {exc}",
             ) from exc
         uploaded_map[item.fen] = [
-            EvalLine(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv)
-            for ln in item.lines
+            EvalLine(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv) for ln in item.lines
         ]
 
     try:
@@ -134,9 +133,7 @@ def list_analysis_jobs(
     db: Session = Depends(get_db),
 ) -> list[AnalysisJobOut]:
     """List recent analysis jobs and their progress."""
-    rows = db.scalars(
-        select(AnalysisJob).order_by(AnalysisJob.id.desc()).limit(50)
-    ).all()
+    rows = db.scalars(select(AnalysisJob).order_by(AnalysisJob.id.desc()).limit(50)).all()
     return [AnalysisJobOut.model_validate(r) for r in rows]
 
 
@@ -180,8 +177,5 @@ def evaluate_position(
     return EvalResponse(
         fen=payload.fen,
         depth=depth,
-        lines=[
-            EvalLineOut(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv)
-            for ln in lines
-        ],
+        lines=[EvalLineOut(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv) for ln in lines],
     )

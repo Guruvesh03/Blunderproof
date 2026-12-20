@@ -1,9 +1,9 @@
 """Download Lichess chess-openings TSV files (a.tsv to e.tsv, CC0) into data/eco/."""
 
-from pathlib import Path
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 BASE_URL = "https://raw.githubusercontent.com/lichess-org/chess-openings/master"
 FILES = ("a.tsv", "b.tsv", "c.tsv", "d.tsv", "e.tsv")

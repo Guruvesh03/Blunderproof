@@ -1,19 +1,19 @@
 """Validate Opening Academy course JSON files against schema, legality, and Stockfish."""
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import get_settings  # noqa: E402
-from app.core.logging import configure_logging  # noqa: E402
-from app.db.session import get_session_factory, run_migrations  # noqa: E402
-from app.engine.stockfish import StockfishError, StockfishEvaluator  # noqa: E402
-from app.openings.pipeline import validate_courses_batch  # noqa: E402
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.db.session import get_session_factory, run_migrations
+from app.engine.stockfish import StockfishError, StockfishEvaluator
+from app.openings.pipeline import validate_courses_batch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -23,7 +23,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--only", type=str, help="Validate only data/openings/<id>.json")
-    group.add_argument("--all", action="store_true", help="Validate all *.json courses (default)")
+    group.add_argument(
+        "--all", action="store_true", help="Validate all *.json courses (default)"
+    )
     parser.add_argument(
         "--depth",
         type=int,

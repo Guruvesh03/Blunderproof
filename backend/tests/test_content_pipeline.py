@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from app.cli import main as cli_main
-from app.core.config import PROJECT_ROOT, Settings
+from app.core.config import Settings
 from app.db.models import Eco
 from app.engine.base import EvalLine, Evaluator
 from app.llm.client import LlmGateway
@@ -25,7 +25,9 @@ from app.openings.pipeline import (
 class RuleMappedEvaluator(Evaluator):
     """Deterministic Evaluator mapping FENs to specific centipawn/mate lines."""
 
-    def __init__(self, map_cp_white: dict[str, tuple[int | None, int | None]], default_cp: int = 15) -> None:
+    def __init__(
+        self, map_cp_white: dict[str, tuple[int | None, int | None]], default_cp: int = 15
+    ) -> None:
         self._map = map_cp_white
         self._default_cp = default_cp
 
@@ -38,7 +40,9 @@ class RuleMappedEvaluator(Evaluator):
         if fen in self._map:
             cp, mate = self._map[fen]
             return [EvalLine(move_uci=mv_uci, cp=cp, mate=mate, pv=[mv_uci] if mv_uci else [])]
-        return [EvalLine(move_uci=mv_uci, cp=self._default_cp, mate=None, pv=[mv_uci] if mv_uci else [])]
+        return [
+            EvalLine(move_uci=mv_uci, cp=self._default_cp, mate=None, pv=[mv_uci] if mv_uci else [])
+        ]
 
 
 def test_repertoire_yml_contains_expected_openings_and_traps():
@@ -205,9 +209,9 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
 
     evaluator = RuleMappedEvaluator(
         {
-            before_sucker_fen: (20, None),       # Equal before Black takes queen (~48% Black)
-            after_sucker_fen: (None, 2),       # Mate in 2 for White -> 0% Black (loss >= 15%)
-            main_end_fen: (25, None),          # ~52% White win% -> inside 40-60%
+            before_sucker_fen: (20, None),  # Equal before Black takes queen (~48% Black)
+            after_sucker_fen: (None, 2),  # Mate in 2 for White -> 0% Black (loss >= 15%)
+            main_end_fen: (25, None),  # ~52% White win% -> inside 40-60%
         }
     )
 
@@ -238,8 +242,21 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
                         "name": "Legal's Trap",
                         "kind": "trap",
                         "moves": [
-                            "e4", "e5", "Nf3", "Nc6", "Bc4", "d6", "Nc3", "Bg4",
-                            "h3", "Bh5", "Nxe5", "Bxd1", "Bxf7+", "Ke7", "Nd5#",
+                            "e4",
+                            "e5",
+                            "Nf3",
+                            "Nc6",
+                            "Bc4",
+                            "d6",
+                            "Nc3",
+                            "Bg4",
+                            "h3",
+                            "Bh5",
+                            "Nxe5",
+                            "Bxd1",
+                            "Bxf7+",
+                            "Ke7",
+                            "Nd5#",
                         ],
                         "notes": [{"ply": 11, "text": "Bait move."}],
                         "side_to_benefit": "white",
@@ -276,9 +293,9 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
 
     prac_eval = RuleMappedEvaluator(
         {
-            prac_before: (20, None),       # ~47% Black win%
-            prac_after: (110, None),       # ~36% Black win% -> 11% loss (in 8..15 practical band)
-            prac_ref_end: (180, None),     # ~66% White win% (>= 60%)
+            prac_before: (20, None),  # ~47% Black win%
+            prac_after: (110, None),  # ~36% Black win% -> 11% loss (in 8..15 practical band)
+            prac_ref_end: (180, None),  # ~66% White win% (>= 60%)
         }
     )
     prac_course = tmp_path / "prac-course.json"
@@ -296,8 +313,21 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
                         "name": "Fried Liver",
                         "kind": "trap",
                         "moves": [
-                            "e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5",
-                            "exd5", "Nxd5", "Nxf7", "Kxf7", "Qf3+", "Ke6", "Nc3",
+                            "e4",
+                            "e5",
+                            "Nf3",
+                            "Nc6",
+                            "Bc4",
+                            "Nf6",
+                            "Ng5",
+                            "d5",
+                            "exd5",
+                            "Nxd5",
+                            "Nxf7",
+                            "Kxf7",
+                            "Qf3+",
+                            "Ke6",
+                            "Nc3",
                         ],
                         "notes": [],
                         "side_to_benefit": "white",
@@ -316,7 +346,10 @@ def test_validate_courses_checks_main_bounds_traps_legality_and_hides_failures(
     )
     prac_report = validate_course_file_with_engine(db_session, prac_course, prac_eval, depth=12)
     assert prac_report.valid is True
-    assert json.loads(prac_course.read_text(encoding="utf-8"))["lines"][0]["trap"]["strength"] == "practical"
+    assert (
+        json.loads(prac_course.read_text(encoding="utf-8"))["lines"][0]["trap"]["strength"]
+        == "practical"
+    )
 
     # Course with out-of-range main eval (White +500 -> ~86% outside 40-60%) on a distinct FEN
     b_skew = chess.Board()
@@ -376,7 +409,9 @@ def test_review_course_helper_and_cli_missing_error(tmp_path: Path):
                 "side": "white",
                 "eco": ["C50"],
                 "summary": "Demo",
-                "lines": [{"id": "l1", "name": "L1", "kind": "main", "moves": ["e4", "e5"], "notes": []}],
+                "lines": [
+                    {"id": "l1", "name": "L1", "kind": "main", "moves": ["e4", "e5"], "notes": []}
+                ],
                 "reviewed": False,
                 "validated": True,
             }

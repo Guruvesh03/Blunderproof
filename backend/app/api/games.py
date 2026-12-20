@@ -53,9 +53,7 @@ def import_pgn(
         )
 
     runtime = read_runtime_settings(db, env_settings)
-    username = (
-        payload.my_username if payload.my_username is not None else runtime.username
-    )
+    username = payload.my_username if payload.my_username is not None else runtime.username
     result = ingest_pgn(db, payload.pgn, my_username=username)
     return IngestResponse(
         imported=result.imported,
@@ -113,11 +111,7 @@ def get_game(
     db: Session = Depends(get_db),
 ) -> GameDetail:
     """Return a single game with its ordered moves and clock analytics."""
-    stmt = (
-        select(Game)
-        .options(selectinload(Game.moves))
-        .where(Game.id == game_id)
-    )
+    stmt = select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
     game = db.scalar(stmt)
     if game is None:
         raise HTTPException(
@@ -153,9 +147,7 @@ def get_game(
                 parsed_sum = json.loads(row.text)
                 game_summary_out = GameSummaryCoachOut(
                     strengths=[str(x) for x in parsed_sum.get("strengths", [])],
-                    recurring_problems=[
-                        str(x) for x in parsed_sum.get("recurring_problems", [])
-                    ],
+                    recurring_problems=[str(x) for x in parsed_sum.get("recurring_problems", [])],
                     practice_focus=str(parsed_sum.get("practice_focus") or ""),
                     provider=row.provider,
                     model=row.model,
@@ -195,9 +187,7 @@ def get_game_review_summary(
     db: Session = Depends(get_db),
 ) -> ReviewSummaryOut:
     """Return pure Review summary computed strictly from stored moves."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -215,9 +205,7 @@ def post_try_again_move(
     settings: Settings = Depends(get_app_settings),
 ) -> TryAgainOut:
     """Judge a retried move from fen_before using drill grading (< 5 win% loss via cache)."""
-    move = db.scalar(
-        select(Move).where(Move.game_id == game_id, Move.ply == ply)
-    )
+    move = db.scalar(select(Move).where(Move.game_id == game_id, Move.ply == ply))
     if move is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -335,7 +323,9 @@ def post_try_again_move(
         except ValueError:
             best_win_pct = None
     if best_win_pct is None:
-        best_win_pct = float(move.win_pct_before if move.win_pct_before is not None else played_win_pct)
+        best_win_pct = float(
+            move.win_pct_before if move.win_pct_before is not None else played_win_pct
+        )
 
     win_loss = max(0.0, best_win_pct - played_win_pct)
     accepted = win_loss < ACCEPTED_WIN_PCT_LOSS
@@ -369,9 +359,7 @@ def export_game_pgn(
     db: Session = Depends(get_db),
 ) -> Response:
     """Export an annotated PGN containing per-move evaluations and template comments."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -407,7 +395,5 @@ def export_game_pgn(
     return Response(
         content=pgn_content,
         media_type="application/x-chess-pgn",
-        headers={
-            "Content-Disposition": f'attachment; filename="blunderproof-game-{game_id}.pgn"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="blunderproof-game-{game_id}.pgn"'},
     )

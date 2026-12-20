@@ -8,7 +8,6 @@ import logging
 from pathlib import Path
 import re
 import unicodedata
-from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -175,7 +174,9 @@ def build_catalog(
     overrides_path: Path | None = None,
 ) -> CatalogBuildResult:
     """Group ECO rows into catalog families, assign curated/derived tags, and store idempotently."""
-    eco_rows = list(db.scalars(select(Eco).order_by(Eco.code.asc(), Eco.name.asc(), Eco.epd.asc())).all())
+    eco_rows = list(
+        db.scalars(select(Eco).order_by(Eco.code.asc(), Eco.name.asc(), Eco.epd.asc())).all()
+    )
     if not eco_rows:
         raise ValueError(
             "The eco table is empty. Run `python -m app.cli load-eco` before `build-catalog`."
@@ -214,10 +215,7 @@ def build_catalog(
         grouped.setdefault(assigned_name, []).append(row)
 
     # Preserve existing primers across idempotent catalog rebuilds.
-    existing_rows = {
-        row.family_id: row
-        for row in db.scalars(select(OpeningsCatalog)).all()
-    }
+    existing_rows = {row.family_id: row for row in db.scalars(select(OpeningsCatalog)).all()}
 
     seed_lookup: dict[str, SeedTagRow] = {}
     matched_seed_names: set[str] = set()
@@ -275,9 +273,7 @@ def build_catalog(
             tags_source = "derived"
             derived_count += 1
 
-        has_gambit = ("gambit" in fam_norm) or any(
-            "gambit" in r.name.lower() for r in lines
-        )
+        has_gambit = ("gambit" in fam_norm) or any("gambit" in r.name.lower() for r in lines)
 
         prev = existing_rows.get(family_id)
         catalog_objects.append(

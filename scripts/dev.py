@@ -1,11 +1,11 @@
 """One-command launcher starting the FastAPI backend and Vite frontend together."""
 
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
@@ -27,7 +27,10 @@ def _resolve_npm() -> str:
 def main() -> int:
     py_exe = _resolve_backend_python()
     npm_cmd = _resolve_npm()
-    demo_mode = os.environ.get("DEMO", "").strip().lower() in ("1", "true", "yes") or "--demo" in sys.argv
+    demo_mode = (
+        os.environ.get("DEMO", "").strip().lower() in ("1", "true", "yes")
+        or "--demo" in sys.argv
+    )
 
     backend_env = os.environ.copy()
     if demo_mode:
@@ -35,7 +38,9 @@ def main() -> int:
         backend_env["DATABASE_URL"] = f"sqlite:///{demo_db.as_posix()}"
         backend_env["STOCKFISH_PATH"] = ""
 
-    print("Starting Blunderproof..." + (" (DEMO mode: data/demo.db)" if demo_mode else ""))
+    print(
+        "Starting Blunderproof..." + (" (DEMO mode: data/demo.db)" if demo_mode else "")
+    )
     print("  Backend API : http://127.0.0.1:8000  (docs: http://127.0.0.1:8000/docs)")
     print("  Frontend UI : http://127.0.0.1:5173")
 
@@ -54,10 +59,16 @@ def main() -> int:
             b_rc = backend_proc.poll()
             f_rc = frontend_proc.poll()
             if b_rc is not None:
-                print(f"Backend exited with code {b_rc}. Stopping frontend.", file=sys.stderr)
+                print(
+                    f"Backend exited with code {b_rc}. Stopping frontend.",
+                    file=sys.stderr,
+                )
                 return b_rc
             if f_rc is not None:
-                print(f"Frontend exited with code {f_rc}. Stopping backend.", file=sys.stderr)
+                print(
+                    f"Frontend exited with code {f_rc}. Stopping backend.",
+                    file=sys.stderr,
+                )
                 return f_rc
             time.sleep(0.5)
     except KeyboardInterrupt:

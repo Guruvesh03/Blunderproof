@@ -7,10 +7,10 @@ Starts uvicorn on data/demo.db and Vite dev server, captures every route, then c
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO_ROOT / "docs" / "screenshots"
@@ -19,6 +19,7 @@ FRONTEND_DIR = REPO_ROOT / "frontend"
 
 
 def _wait_for_http(url: str, timeout_s: float = 20.0) -> None:
+    import urllib.error
     import urllib.request
 
     deadline = time.time() + timeout_s
@@ -26,7 +27,7 @@ def _wait_for_http(url: str, timeout_s: float = 20.0) -> None:
         try:
             with urllib.request.urlopen(url, timeout=2):
                 return
-        except Exception:
+        except (urllib.error.URLError, TimeoutError, OSError):
             time.sleep(0.4)
     raise RuntimeError(f"Timed out waiting for {url}")
 
@@ -43,7 +44,10 @@ def main() -> int:
 
     demo_db = REPO_ROOT / "data" / "demo.db"
     if not demo_db.is_file():
-        print("data/demo.db not found. Run: cd backend && python -m app.cli seed-demo", file=sys.stderr)
+        print(
+            "data/demo.db not found. Run: cd backend && python -m app.cli seed-demo",
+            file=sys.stderr,
+        )
         return 1
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)

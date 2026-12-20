@@ -72,7 +72,10 @@ def post_drill_answer(
             (
                 item.fen,
                 item.depth or 12,
-                [EvalLine(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv) for ln in item.lines],
+                [
+                    EvalLine(move_uci=ln.move_uci, cp=ln.cp, mate=ln.mate, pv=ln.pv)
+                    for ln in item.lines
+                ],
             )
             for item in payload.evaluations
         ]

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.settings_store import rating_band_from_label
-from app.db.models import Eco, Game, OpeningsCatalog
+from app.db.models import OpeningsCatalog
 from app.engine.base import EvalLine, Evaluator
 from app.fetcher.ingest import ingest_pgn
 from app.llm.client import LlmGateway
@@ -18,7 +18,7 @@ from app.llm.config import ProviderConfig
 from app.openings.catalog import build_catalog
 from app.openings.eco import load_eco_directory
 from app.openings.primer import generate_or_get_primer, validate_primer_payload
-from app.openings.tree import build_family_tree, line_id_hash
+from app.openings.tree import line_id_hash
 
 
 def _seed_mini_eco(db: Session, tmp_path: Path) -> Path:
@@ -57,24 +57,24 @@ def test_catalog_build_is_deterministic_checks_choosers_and_reports_unmatched_se
     tags_file = tmp_path / "tags.yml"
     tags_file.write_text(
         "tags:\n"
-        "  - name: \"Sicilian Defense\"\n"
+        '  - name: "Sicilian Defense"\n'
         "    aliases: []\n"
-        "    chooser: \"black\"\n"
-        "    theory: \"high\"\n"
-        "    style: \"sharp\"\n"
-        "    level: \"intermediate\"\n"
-        "  - name: \"Two Knights Defense\"\n"
+        '    chooser: "black"\n'
+        '    theory: "high"\n'
+        '    style: "sharp"\n'
+        '    level: "intermediate"\n'
+        '  - name: "Two Knights Defense"\n'
         "    aliases: []\n"
-        "    chooser: \"black\"\n"
-        "    theory: \"medium\"\n"
-        "    style: \"sharp\"\n"
-        "    level: \"intermediate\"\n"
-        "  - name: \"Unseen Fantasy Opening\"\n"
-        "    aliases: [\"No Such Gambit\"]\n"
-        "    chooser: \"white\"\n"
-        "    theory: \"low\"\n"
-        "    style: \"sharp\"\n"
-        "    level: \"beginner\"\n",
+        '    chooser: "black"\n'
+        '    theory: "medium"\n'
+        '    style: "sharp"\n'
+        '    level: "intermediate"\n'
+        '  - name: "Unseen Fantasy Opening"\n'
+        '    aliases: ["No Such Gambit"]\n'
+        '    chooser: "white"\n'
+        '    theory: "low"\n'
+        '    style: "sharp"\n'
+        '    level: "beginner"\n',
         encoding="utf-8",
     )
 
@@ -136,7 +136,9 @@ def test_fit_scoring_ranking_and_four_slot_suggestion(
     # Conftest's TestClient uses the real ECO table on startup if data/eco exists!
     # Ingest 8 losses vs Sicilian Defense (faced often, 0% score) + ensure high-theory Catalan is unseen.
     pgns = [
-        _make_pgn("MorphyFan", f"Opp{i}", "0-1", "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3", i)
+        _make_pgn(
+            "MorphyFan", f"Opp{i}", "0-1", "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3", i
+        )
         for i in range(8)
     ]
     ingest_pgn(db_session, "\n\n".join(pgns), my_username="MorphyFan")
@@ -280,7 +282,23 @@ def test_variation_tree_primer_validation_and_line_drill_scheduling(
                     "traps": [
                         {
                             "name": "Legal Italian trap",
-                            "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "d6", "Nc3", "Bg4", "h3", "Bh5", "Nxe5", "Bxd1", "Bxf7+", "Ke7", "Nd5#"],
+                            "moves": [
+                                "e4",
+                                "e5",
+                                "Nf3",
+                                "Nc6",
+                                "Bc4",
+                                "d6",
+                                "Nc3",
+                                "Bg4",
+                                "h3",
+                                "Bh5",
+                                "Nxe5",
+                                "Bxd1",
+                                "Bxf7+",
+                                "Ke7",
+                                "Nd5#",
+                            ],
                             "sucker_ply": 12,
                             "refutation_moves": ["Bxf7+", "Ke7", "Nd5#"],
                             "explanation": "6...Bxd1 walks into a mating net.",
@@ -305,8 +323,22 @@ def test_variation_tree_primer_validation_and_line_drill_scheduling(
 
     transport = httpx.MockTransport(handler)
     providers = [
-        ProviderConfig(name="p1", base_url="https://p1.test/v1", api_key_env="TEST_P1_KEY", model="m1", daily_request_limit=50, enabled=True),
-        ProviderConfig(name="p2", base_url="https://p2.test/v1", api_key_env="TEST_P2_KEY", model="m2", daily_request_limit=50, enabled=True),
+        ProviderConfig(
+            name="p1",
+            base_url="https://p1.test/v1",
+            api_key_env="TEST_P1_KEY",
+            model="m1",
+            daily_request_limit=50,
+            enabled=True,
+        ),
+        ProviderConfig(
+            name="p2",
+            base_url="https://p2.test/v1",
+            api_key_env="TEST_P2_KEY",
+            model="m2",
+            daily_request_limit=50,
+            enabled=True,
+        ),
     ]
     import os
 
@@ -332,6 +364,8 @@ def test_variation_tree_primer_validation_and_line_drill_scheduling(
     assert res.primer["traps"][0]["name"] == "Legal Italian trap"
 
     # Second call uses DB cache without hitting LLM network
-    res_cached = generate_or_get_primer(db_session, "italian-game", gateway=gw, evaluator=_FakeEval())
+    res_cached = generate_or_get_primer(
+        db_session, "italian-game", gateway=gw, evaluator=_FakeEval()
+    )
     assert res_cached.cached is True
     assert calls["n"] == 2

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import json
 import logging
 from typing import Any
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def utc_day_str() -> str:
     """Return today's UTC date formatted as YYYY-MM-DD."""
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 @dataclass(slots=True)

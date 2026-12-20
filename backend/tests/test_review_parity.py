@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 
-import chess
-from alembic import command
 from alembic.config import Config
+import chess
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.analysis.classify import detect_move_highlight
 from app.analysis.review_summary import compute_review_summary
 from app.db.models import Game, Move, Position
@@ -44,8 +44,34 @@ def _seed_synthetic_game(db: Session) -> Game:
         (1, "e4", True, "book", None, False, None, "opening", 52.0, 52.0, 20, 20),
         (2, "e5", True, "book", None, False, None, "opening", 48.0, 48.0, 20, 20),
         (3, "Nf3", False, "best", "great", False, 100.0, "opening", 52.0, 52.0, 20, 20),
-        (4, "Nc6", False, "blunder", None, False, 15.0, "opening", 48.0, 22.0, 20, 240),  # opp blunder!
-        (5, "Bc4", False, "mistake", None, False, 40.0, "middlegame", 78.0, 62.0, 240, 120),  # failed to punish!
+        (
+            4,
+            "Nc6",
+            False,
+            "blunder",
+            None,
+            False,
+            15.0,
+            "opening",
+            48.0,
+            22.0,
+            20,
+            240,
+        ),  # opp blunder!
+        (
+            5,
+            "Bc4",
+            False,
+            "mistake",
+            None,
+            False,
+            40.0,
+            "middlegame",
+            78.0,
+            62.0,
+            240,
+            120,
+        ),  # failed to punish!
         (6, "Bc5", False, "good", None, False, 90.0, "middlegame", 38.0, 35.0, 120, 140),
         (7, "d3", False, "best", "brilliant", False, 100.0, "endgame", 65.0, 65.0, 140, 140),
         (8, "d6", False, "best", None, False, 100.0, "endgame", 35.0, 35.0, 140, 140),
@@ -76,7 +102,9 @@ def _seed_synthetic_game(db: Session) -> Game:
                 eval_after_cp=cpa,
                 best_uci=mv.uci(),
                 best_san=san,
-                best_line_json=json.dumps([{"move_uci": mv.uci(), "cp": cpb, "mate": None, "pv": [mv.uci()]}]),
+                best_line_json=json.dumps(
+                    [{"move_uci": mv.uci(), "cp": cpb, "mate": None, "pv": [mv.uci()]}]
+                ),
             )
         )
     db.commit()
@@ -312,7 +340,9 @@ def test_eval_multipv_limit_and_try_again_grading(client: TestClient, db_session
         Position(
             fen=best_board.fen(),
             depth=12,
-            multipv_json=json.dumps([{"move_uci": "d7d6", "cp": 240, "mate": None, "pv": ["d7d6"]}]),
+            multipv_json=json.dumps(
+                [{"move_uci": "d7d6", "cp": 240, "mate": None, "pv": ["d7d6"]}]
+            ),
         )
     )
     db_session.commit()

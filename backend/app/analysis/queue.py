@@ -54,7 +54,9 @@ class AnalysisWorker:
                     game.analysis_status = "queued"
             db.commit()
             if running_jobs:
-                logger.info("Recovered interrupted analysis jobs", extra={"count": len(running_jobs)})
+                logger.info(
+                    "Recovered interrupted analysis jobs", extra={"count": len(running_jobs)}
+                )
             return len(running_jobs)
 
     def start(self) -> None:
@@ -148,6 +150,7 @@ class AnalysisWorker:
         try:
             evaluator = self._evaluator_factory()
             with factory() as db:
+
                 def _on_progress(done: int, total: int) -> None:
                     active_job = db.get(AnalysisJob, job_id)
                     if active_job is not None and total > 0:

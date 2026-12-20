@@ -54,10 +54,7 @@ def _opp_best_reply_uci(
     if eval_map and fen_after in eval_map and eval_map[fen_after]:
         return eval_map[fen_after][0].move_uci or None
     pos = db.scalar(
-        select(Position)
-        .where(Position.fen == fen_after)
-        .order_by(Position.depth.desc())
-        .limit(1)
+        select(Position).where(Position.fen == fen_after).order_by(Position.depth.desc()).limit(1)
     )
     if pos is not None:
         try:
@@ -264,7 +261,9 @@ def _populate_moves_from_eval_map(
         if move.best_uci:
             board_before = chess.Board(move.fen_before)
             best_mv = chess.Move.from_uci(move.best_uci)
-            move.best_san = board_before.san(best_mv) if best_mv in board_before.legal_moves else None
+            move.best_san = (
+                board_before.san(best_mv) if best_mv in board_before.legal_moves else None
+            )
         else:
             move.best_san = None
         move.best_line_json = json.dumps([ln.to_dict() for ln in before_lines])
@@ -280,9 +279,7 @@ def analyze_game(
     progress_cb: Callable[[int, int], None] | None = None,
 ) -> Game:
     """Analyze every ply of a stored game and populate moves, facts, taxonomy, and templates."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise ValueError(f"Game {game_id} not found.")
 
@@ -354,9 +351,7 @@ def apply_browser_analysis_upload(
     uploaded_positions: dict[str, list[EvalLine]],
 ) -> tuple[Game, int]:
     """Run Stage 2 classification, facts, and templates using browser-computed evals."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise LookupError(f"Game {game_id} not found.")
 
@@ -400,9 +395,7 @@ def apply_browser_analysis_upload(
 
 def reclassify_game(db: Session, game_id: int) -> Game:
     """Recompute Stage 2 classifications, facts, taxonomy, and templates without running Stockfish."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise ValueError(f"Game {game_id} not found.")
 

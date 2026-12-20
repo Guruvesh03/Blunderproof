@@ -1,9 +1,8 @@
 """Pre-public security audit scanning tracked files and git history for leaked secrets."""
 
-from pathlib import Path
 import re
 import subprocess
-import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,7 +22,10 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("OpenRouter API key", re.compile(r"sk-or-v1-[0-9A-Za-z]{20,}")),
     ("Cerebras API key", re.compile(r"csk-[0-9A-Za-z]{20,}")),
     ("OpenAI-style secret key", re.compile(r"sk-(?:proj-|live-)?[0-9A-Za-z]{24,}")),
-    ("Private key header", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+    (
+        "Private key header",
+        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    ),
 ]
 
 ENV_ASSIGNMENT_RE = re.compile(
@@ -69,7 +71,9 @@ def scan_repository() -> list[str]:
     """Return a list of security findings across tracked files and git history."""
     findings: list[str] = []
 
-    tracked = [line.strip() for line in _git_output("ls-files").splitlines() if line.strip()]
+    tracked = [
+        line.strip() for line in _git_output("ls-files").splitlines() if line.strip()
+    ]
     for rel_path in tracked:
         name = Path(rel_path).name
         if name in ALLOWED_ENV_FILES:
@@ -80,7 +84,11 @@ def scan_repository() -> list[str]:
                 break
 
         full_path = REPO_ROOT / rel_path
-        if not full_path.is_file() or rel_path.endswith(".py") and rel_path == "scripts/check_secrets.py":
+        if (
+            not full_path.is_file()
+            or rel_path.endswith(".py")
+            and rel_path == "scripts/check_secrets.py"
+        ):
             continue
         try:
             text = full_path.read_text(encoding="utf-8", errors="ignore")
@@ -92,12 +100,16 @@ def scan_repository() -> list[str]:
                     findings.append(f"{rel_path}:{line_no} matched {label}")
             assign = ENV_ASSIGNMENT_RE.match(line)
             if assign and not _is_placeholder_value(assign.group(2)):
-                findings.append(f"{rel_path}:{line_no} non-empty {assign.group(1)} assignment")
+                findings.append(
+                    f"{rel_path}:{line_no} non-empty {assign.group(1)} assignment"
+                )
 
     # Also check git commit history for forbidden committed files or leaked keys
     history_files = [
         line.strip()
-        for line in _git_output("log", "--all", "--name-only", "--pretty=format:").splitlines()
+        for line in _git_output(
+            "log", "--all", "--name-only", "--pretty=format:"
+        ).splitlines()
         if line.strip()
     ]
     for rel_path in sorted(set(history_files)):
@@ -109,7 +121,9 @@ def scan_repository() -> list[str]:
                 findings.append(f"Forbidden file appears in git history: {rel_path}")
                 break
 
-    history_patch = _git_output("log", "--all", "-p", "--no-color", "--", ":(exclude)scripts/check_secrets.py")
+    history_patch = _git_output(
+        "log", "--all", "-p", "--no-color", "--", ":(exclude)scripts/check_secrets.py"
+    )
     current_commit = "unknown"
     for line in history_patch.splitlines():
         if line.startswith("commit "):
@@ -122,7 +136,9 @@ def scan_repository() -> list[str]:
                 findings.append(f"Git commit {current_commit} added {label}")
         assign = ENV_ASSIGNMENT_RE.match(line[1:])
         if assign and not _is_placeholder_value(assign.group(2)):
-            findings.append(f"Git commit {current_commit} added non-empty {assign.group(1)}")
+            findings.append(
+                f"Git commit {current_commit} added non-empty {assign.group(1)}"
+            )
 
     return sorted(set(findings))
 
@@ -134,7 +150,9 @@ def main() -> int:
         for item in findings:
             print(f"  - {item}")
         return 1
-    print("[PASS] No secrets or forbidden files detected in tracked files or git history.")
+    print(
+        "[PASS] No secrets or forbidden files detected in tracked files or git history."
+    )
     return 0
 
 

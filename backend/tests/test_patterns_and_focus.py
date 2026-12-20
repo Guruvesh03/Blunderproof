@@ -1,6 +1,6 @@
 """Tests for cross-game patterns dashboard, focus recommendations, and caching."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import json
 
 import chess
@@ -17,7 +17,7 @@ from app.llm.config import ProviderConfig
 
 def _seed_patterns_dataset(db: Session) -> list[int]:
     """Create 10 analyzed games + 2 unanalyzed games across openings, colors, and motifs."""
-    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
     created_ids: list[int] = []
 
     for idx in range(10):

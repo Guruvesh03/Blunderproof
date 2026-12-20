@@ -60,10 +60,21 @@ def _anonymize_pgn(pgn_text: str, my_color: str | None, name_map: dict[str, str]
     for tag in ("Link", "Site", "Event", "WhiteFideId", "BlackFideId", "Round"):
         if tag in parsed.headers:
             parsed.headers[tag] = "Demo" if tag in ("Site", "Event") else "-"
-    for drop_tag in ("Link", "UTCDate", "UTCTime", "ECOUrl", "StartTime", "EndTime", "EndDate", "Date"):
+    for drop_tag in (
+        "Link",
+        "UTCDate",
+        "UTCTime",
+        "ECOUrl",
+        "StartTime",
+        "EndTime",
+        "EndDate",
+        "Date",
+    ):
         parsed.headers.pop(drop_tag, None)
     if "Termination" in parsed.headers:
-        parsed.headers["Termination"] = _replace_names(parsed.headers["Termination"], name_map) or ""
+        parsed.headers["Termination"] = (
+            _replace_names(parsed.headers["Termination"], name_map) or ""
+        )
 
     exporter = chess.pgn.StringExporter(headers=True, variations=False, comments=True)
     text = parsed.accept(exporter).strip()
@@ -99,9 +110,7 @@ def export_analysis(
             referenced_fens.add(mv.fen_before)
             referenced_fens.add(mv.fen_after)
 
-    pos_rows = list(
-        db.scalars(select(Position).where(Position.fen.in_(referenced_fens))).all()
-    )
+    pos_rows = list(db.scalars(select(Position).where(Position.fen.in_(referenced_fens))).all())
     if not pos_rows:
         raise ValueError(
             "No cached position evaluations found for the selected games. "
@@ -129,11 +138,7 @@ def export_analysis(
                 name_map[game.opponent_username] = "Opponent"
 
         demo_ext_id = f"demo-game-{idx:02d}"
-        pgn_out = (
-            _anonymize_pgn(game.pgn, game.my_color, name_map)
-            if anonymize
-            else game.pgn
-        )
+        pgn_out = _anonymize_pgn(game.pgn, game.my_color, name_map) if anonymize else game.pgn
 
         moves_out: list[dict[str, Any]] = []
         for mv in sorted(game.moves, key=lambda m: m.ply):
@@ -163,11 +168,7 @@ def export_analysis(
         explanations_out: list[dict[str, Any]] = []
         for ex in expl_rows:
             total_explanations += 1
-            clean_text = (
-                _replace_names(ex.text, name_map) or ex.text
-                if anonymize
-                else ex.text
-            )
+            clean_text = _replace_names(ex.text, name_map) or ex.text if anonymize else ex.text
             explanations_out.append(
                 {
                     "ply": ex.ply,

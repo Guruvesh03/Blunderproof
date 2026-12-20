@@ -91,8 +91,7 @@ def _attribute_games_to_families(
 ) -> tuple[dict[str, FamilyGameStats], dict[str, list[Game]]]:
     """Match stored games to catalog family_id by longest ECO link, with family-name fallback."""
     epd_to_family: dict[str, str] = {
-        row.epd: row.family_id
-        for row in db.scalars(select(OpeningsCatalogEco)).all()
+        row.epd: row.family_id for row in db.scalars(select(OpeningsCatalogEco)).all()
     }
     name_to_family: dict[str, str] = {row.name.lower(): row.family_id for row in catalog_rows}
     chooser_by_family: dict[str, str] = {row.family_id: row.chooser for row in catalog_rows}
@@ -239,7 +238,11 @@ def compute_family_fit(
 
     if stats.faced_games >= learn_min and stats.score_fraction < learn_score:
         role_label = "Learn first"
-    elif stats.total_games >= learn_min and stats.score_fraction < learn_score and stats.faced_games >= stats.played_games:
+    elif (
+        stats.total_games >= learn_min
+        and stats.score_fraction < learn_score
+        and stats.faced_games >= stats.played_games
+    ):
         role_label = "Learn first"
     elif stats.played_games >= keep_min and stats.score_fraction >= keep_score:
         role_label = "Keep playing"
@@ -322,9 +325,7 @@ def score_all_catalog_entries(
             theory_tolerance=runtime_cfg.theory_tolerance,
             cfg=cfg,
         )
-        linked_courses = [
-            c.id for c in courses_by_family.get(entry.family_id, []) if c.validated
-        ]
+        linked_courses = [c.id for c in courses_by_family.get(entry.family_id, []) if c.validated]
         scored.append((entry, fit, linked_courses, games_by_family))
 
     return scored, runtime_cfg, rating_band
@@ -399,9 +400,7 @@ def compute_suggested_repertoire(
 
     result: list[dict[str, Any]] = []
     for slot_id, label, pred in slots:
-        candidates = [
-            item for item in scored_entries if pred(item[0])
-        ]
+        candidates = [item for item in scored_entries if pred(item[0])]
         candidates.sort(
             key=lambda item: (
                 item[1].score,

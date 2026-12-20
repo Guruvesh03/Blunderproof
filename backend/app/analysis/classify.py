@@ -97,7 +97,7 @@ def compute_game_accuracy(
     """Compute mean accuracy across non-book moves."""
     values = [
         acc
-        for acc, is_book in zip(move_accuracies, book_flags)
+        for acc, is_book in zip(move_accuracies, book_flags, strict=False)
         if not is_book and acc is not None
     ]
     if not values:
@@ -111,8 +111,7 @@ def non_pawn_material(fen: str) -> int:
     total = 0
     for piece_type, value in _PIECE_VALUES.items():
         total += value * (
-            len(board.pieces(piece_type, chess.WHITE))
-            + len(board.pieces(piece_type, chess.BLACK))
+            len(board.pieces(piece_type, chess.WHITE)) + len(board.pieces(piece_type, chess.BLACK))
         )
     return total
 
@@ -141,13 +140,7 @@ def detect_move_highlight(
 
     Never alters base classification or accuracy. Checked for both sides.
     """
-    if (
-        is_book
-        or not played_uci
-        or not top_uci
-        or win_pct_before is None
-        or win_pct_after is None
-    ):
+    if is_book or not played_uci or not top_uci or win_pct_before is None or win_pct_after is None:
         return None
 
     is_top = played_uci == top_uci

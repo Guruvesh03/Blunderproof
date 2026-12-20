@@ -1,6 +1,6 @@
 """Tests for openings repertoire stats, course schema/legality loader, and Academy progress."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import json
 from pathlib import Path
 
@@ -192,7 +192,7 @@ def _add_opening_test_game(
     game = Game(
         source="pgn",
         external_id=external_id,
-        played_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc),
+        played_at=datetime(2026, 12, 15, 10, 0, tzinfo=UTC),
         time_class="blitz",
         time_control="180+0",
         base_seconds=180,

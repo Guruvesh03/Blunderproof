@@ -107,18 +107,13 @@ def compute_game_clock_analytics(game: Game) -> dict[str, Any]:
                     first_below_20_ply = m.ply
                 if first_below_10_ply is None and m.clock_remaining_ms < 0.10 * base_ms:
                     first_below_10_ply = m.ply
-            if (
-                spent_ms is not None
-                and phase_key == "opening"
-                and spent_ms > 0.15 * base_ms
-            ):
+            if spent_ms is not None and phase_key == "opening" and spent_ms > 0.15 * base_ms:
                 spent_over_15pct_in_opening = True
                 slow_opening_plies.append(m.ply)
 
     def _avg_map(source: dict[str, list[int]]) -> dict[str, float | None]:
         return {
-            p: (round(sum(source[p]) / len(source[p]), 1) if source[p] else None)
-            for p in PHASES
+            p: (round(sum(source[p]) / len(source[p]), 1) if source[p] else None) for p in PHASES
         }
 
     has_clock_data = any(m.clock_remaining_ms is not None for m in moves)
@@ -232,8 +227,7 @@ def compute_clock_stats(db: Session, *, last: int = 25) -> dict[str, Any]:
     analyzed_games = [g for g in recent_games if g.analysis_status == "done"]
 
     bucket_counts: dict[str, dict[str, int]] = {
-        b: {"moves": 0, "inaccuracies": 0, "mistakes": 0, "blunders": 0}
-        for b in CLOCK_BUCKETS
+        b: {"moves": 0, "inaccuracies": 0, "mistakes": 0, "blunders": 0} for b in CLOCK_BUCKETS
     }
     phase_my_times: dict[str, list[int]] = defaultdict(list)
     phase_opp_times: dict[str, list[int]] = defaultdict(list)

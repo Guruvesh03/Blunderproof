@@ -68,8 +68,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="Check Stockfish binary and run depth 14 benchmark")
 
     analyze_cmd = sub.add_parser("analyze", help="Analyze a stored game with Stockfish")
-    analyze_cmd.add_argument("--game", type=int, required=True, help="Database ID of game to analyze")
-    analyze_cmd.add_argument("--depth", type=int, default=None, help="Search depth (default ENGINE_DEPTH)")
+    analyze_cmd.add_argument(
+        "--game", type=int, required=True, help="Database ID of game to analyze"
+    )
+    analyze_cmd.add_argument(
+        "--depth", type=int, default=None, help="Search depth (default ENGINE_DEPTH)"
+    )
     analyze_cmd.add_argument("--quick", action="store_true", help="Use quick depth 10")
 
     reclassify_cmd = sub.add_parser(
@@ -112,15 +116,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Export recent analyzed games and cached evals to a compressed demo bundle",
     )
     export_cmd.add_argument("--limit", type=int, default=20, help="Max analyzed games to export")
-    export_cmd.add_argument("--anonymize", action="store_true", help="Replace usernames and remove URLs")
-    export_cmd.add_argument("--out", type=Path, default=DEFAULT_DEMO_DIR, help="Output directory (default demo/)")
+    export_cmd.add_argument(
+        "--anonymize", action="store_true", help="Replace usernames and remove URLs"
+    )
+    export_cmd.add_argument(
+        "--out", type=Path, default=DEFAULT_DEMO_DIR, help="Output directory (default demo/)"
+    )
 
     seed_cmd = sub.add_parser(
         "seed-demo",
         help="Seed a Stockfish-free demo SQLite database from demo/",
     )
-    seed_cmd.add_argument("--db", type=Path, default=DEFAULT_DEMO_DB, help="Target SQLite path (default data/demo.db)")
-    seed_cmd.add_argument("--dir", type=Path, default=DEFAULT_DEMO_DIR, help="Demo bundle directory (default demo/)")
+    seed_cmd.add_argument(
+        "--db", type=Path, default=DEFAULT_DEMO_DB, help="Target SQLite path (default data/demo.db)"
+    )
+    seed_cmd.add_argument(
+        "--dir", type=Path, default=DEFAULT_DEMO_DIR, help="Demo bundle directory (default demo/)"
+    )
 
     return parser
 
@@ -154,9 +166,7 @@ def _run_doctor() -> int:
             top = lines[0] if lines else None
             eval_str = _format_eval(top.cp, top.mate) if top else "-"
             best = top.move_uci if top else "-"
-            print(
-                f"{label:15s}: {elapsed_ms:7.1f} ms | depth=14 | best={best} | eval={eval_str}"
-            )
+            print(f"{label:15s}: {elapsed_ms:7.1f} ms | depth=14 | best={best} | eval={eval_str}")
     except StockfishError as exc:
         print(f"Stockfish benchmark failed: {exc}", file=sys.stderr)
         return 1
@@ -226,9 +236,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "sync":
-        with get_session_factory()() as db, ChessComFetcher(
-            user_agent=settings.chesscom_user_agent
-        ) as fetcher:
+        with (
+            get_session_factory()() as db,
+            ChessComFetcher(user_agent=settings.chesscom_user_agent) as fetcher,
+        ):
             try:
                 res = sync_chesscom_account(
                     db,

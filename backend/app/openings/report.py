@@ -54,8 +54,7 @@ def compute_openings_report(
     eco_has_rows = db.scalar(select(Eco.epd).limit(1)) is not None
     courses = load_all_courses(courses_dir=courses_dir, include_drafts=False)
     catalog_name_to_family = {
-        row.name.lower(): row.family_id
-        for row in db.scalars(select(OpeningsCatalog)).all()
+        row.name.lower(): row.family_id for row in db.scalars(select(OpeningsCatalog)).all()
     }
 
     grouped: dict[tuple[str, str], dict[str, Any]] = {}
@@ -136,11 +135,7 @@ def compute_openings_report(
     for (_, _), b in grouped.items():
         n_games = b["games"]
         score_pct = ((b["wins"] + 0.5 * b["draws"]) / n_games * 100.0) if n_games else 0.0
-        avg_acc = (
-            round(sum(b["accuracies"]) / len(b["accuracies"]), 1)
-            if b["accuracies"]
-            else None
-        )
+        avg_acc = round(sum(b["accuracies"]) / len(b["accuracies"]), 1) if b["accuracies"] else None
         avg_eval20 = (
             round(sum(b["eval_ply20_cps"]) / len(b["eval_ply20_cps"]), 1)
             if b["eval_ply20_cps"]
@@ -239,6 +234,8 @@ def compute_openings_report(
         "white": white_rows,
         "black": black_rows,
         "best_opening": best_row,
-        "worst_opening": worst_row if (best_row and worst_row and best_row is not worst_row) else None,
+        "worst_opening": worst_row
+        if (best_row and worst_row and best_row is not worst_row)
+        else None,
         "summary_lines": summary_lines,
     }
