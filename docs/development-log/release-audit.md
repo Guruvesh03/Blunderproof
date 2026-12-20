@@ -66,4 +66,16 @@ _Measured immediately before writing the new release documentation files._
 
 ## Clone-and-Run Verification
 
-Recorded after running the clean temporary-directory demo test in Section 7.
+Verified in a fresh temporary directory (`%TEMP%\bp-clone-test`) with a new virtual environment and `STOCKFISH_PATH=""`:
+
+1. `git clone --branch release-v1-docs --single-branch . <tmp>`
+2. `python -m venv backend\.venv` and `backend\.venv\Scripts\pip.exe install -e .\backend`
+3. `backend\.venv\Scripts\python.exe -m app.cli seed-demo` applied migrations `0001` through `0004_move_highlight` and printed `imported: 20, skipped: 0, positions_cached: 1245, explanations_loaded: 128, drills_total: 84`.
+4. Started `uvicorn app.main:app --port 8001 --host 127.0.0.1` against `data/demo.db` and verified:
+   - `GET /api/health` -> `{"status":"ok","database":"ok"}`
+   - `GET /api/games` -> `total = 20`
+   - `GET /api/games/1` -> `Queen's Pawn Game: Accelerated London System`, `79` moves, `analysis_status = done`
+   - `GET /api/games/1/review-summary` -> `me.accuracy = 83.06`, `key_moments = 8`
+5. Stopped `uvicorn` and removed `<tmp>`.
+
+Note: This verified the backend API and demo seeding path end to end; full browser rendering of the React frontend against the temp clone was not run in this environment because headless Chrome automation is unavailable.
