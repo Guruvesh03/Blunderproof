@@ -27,14 +27,22 @@ def _resolve_npm() -> str:
 def main() -> int:
     py_exe = _resolve_backend_python()
     npm_cmd = _resolve_npm()
+    demo_mode = os.environ.get("DEMO", "").strip().lower() in ("1", "true", "yes") or "--demo" in sys.argv
 
-    print("Starting Blunderproof...")
+    backend_env = os.environ.copy()
+    if demo_mode:
+        demo_db = REPO_ROOT / "data" / "demo.db"
+        backend_env["DATABASE_URL"] = f"sqlite:///{demo_db.as_posix()}"
+        backend_env["STOCKFISH_PATH"] = ""
+
+    print("Starting Blunderproof..." + (" (DEMO mode: data/demo.db)" if demo_mode else ""))
     print("  Backend API : http://127.0.0.1:8000  (docs: http://127.0.0.1:8000/docs)")
     print("  Frontend UI : http://127.0.0.1:5173")
 
     backend_proc = subprocess.Popen(
         [py_exe, "-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
         cwd=BACKEND_DIR,
+        env=backend_env,
     )
     frontend_proc = subprocess.Popen(
         [npm_cmd, "run", "dev"],
