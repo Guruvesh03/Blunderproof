@@ -14,7 +14,6 @@ First public release of **Blunderproof**, a free, local-first personal chess coa
 ## Known Limitations
 
 - Hosted browser-WASM + Postgres mode is experimental and not deployed.
-- Live PNG screenshots and `demo.gif` are not yet captured (run `scripts/capture_screenshots.py` with Playwright locally).
 - Heuristic tactical detectors fall back to `other` on deep positional mistakes.
 
 See [`CHANGELOG.md`](../CHANGELOG.md) and [`docs/development-log/release-audit.md`](./development-log/release-audit.md) for full details.

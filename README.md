@@ -16,9 +16,13 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/fastapi-0.115%2B-4F8DA8" />
 </p>
 
-> **Demo preview:** Live browser screenshots are not committed in this branch because headless browser automation was unavailable during release preparation. Generate all eight `1440x900` Midnight steel screenshots locally against the bundled demo database with `scripts/capture_screenshots.py` (see [docs/screenshots/README.md](docs/screenshots/README.md)).
+<p align="center">
+  <img src="docs/screenshots/review.png" alt="Blunderproof Game Review screen showing board, best-move arrow, evaluation bar, and review summary" width="100%" />
+</p>
 
-<!-- ![Blunderproof walkthrough](docs/assets/demo.gif) -->
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="Blunderproof walkthrough across Games, Review, Focus mode, Patterns, Drills, Openings, and Practice" width="90%" />
+</p>
 
 Blunderproof is a free, local-first chess review and training web app for club and online players who want more than a single-game engine graph. Unlike standard review screens, it tracks blunder patterns across your recent games, validates every move mentioned in optional LLM coaching against `python-chess`, and turns your own mistakes into Leitner spaced-repetition drills. It runs on your machine with SQLite and Stockfish (or against the bundled 20-game demo database without Stockfish or an account).
 
@@ -63,7 +67,27 @@ Feature statuses match the release audit in [docs/development-log/release-audit.
 | **Practice** | Opening Practice Engine playing exact forced opening variations before transitioning to Stockfish continuation, with post-session reports. | Complete |
 | **Focus Mode** | Reusable `FocusShell` layout (`100dvh`, zero page scroll) across Review, Drills, and Practice with `Z`/`Esc`, browser Fullscreen API, `?focus=1`, and sticky non-focus board layout. | Complete |
 | **Hosted Mode** | Experimental browser WASM Stockfish + Postgres container setup (`docs/DEPLOY.md`). Not deployed. | Partial |
-| **Assets** | Live browser PNG screenshots and `demo.gif` (`scripts/capture_screenshots.py` provided). | Missing |
+| **Assets** | Eight real `1440×900` Midnight steel screenshots (`docs/screenshots/`), `docs/assets/social-preview.png` (`1280×640`), and animated walkthrough `docs/assets/demo.gif`. | Complete |
+
+### Screenshots
+
+All screenshots are captured against the anonymized 20-game demo database (`data/demo.db`) in the Midnight steel theme (no API keys, no personal usernames):
+
+| Games Archive | Focus Mode |
+|---|---|
+| ![Games Archive](docs/screenshots/games.png) | ![Focus Mode](docs/screenshots/focus-mode.png) |
+
+| Cross-Game Patterns | Spaced-Repetition Drills |
+|---|---|
+| ![Patterns](docs/screenshots/patterns.png) | ![Drills](docs/screenshots/drills.png) |
+
+| Openings Academy | Opening Practice |
+|---|---|
+| ![Openings](docs/screenshots/openings.png) | ![Practice](docs/screenshots/practice.png) |
+
+| Settings (no keys active) | |
+|---|---|
+| ![Settings](docs/screenshots/settings.png) | See [docs/screenshots/README.md](docs/screenshots/README.md) for capture details. |
 
 ## Quick Start
 
@@ -403,7 +427,6 @@ All environment variables read by `Settings` in `backend/app/core/config.py`:
 - **chess.com public API dependency**: sync relies on chess.com's unauthenticated published-data API and requires a polite `CHESSCOM_USER_AGENT`.
 - **Single-user local design**: there is no multi-user authentication or account isolation.
 - **Experimental hosted mode**: the browser WASM + Postgres container configuration in [docs/DEPLOY.md](docs/DEPLOY.md) is experimental and not deployed.
-- **Pending visual assets**: live PNG screenshots and `demo.gif` are not committed yet; capture them locally via `scripts/capture_screenshots.py`.
 
 ## Roadmap
 
@@ -428,6 +451,6 @@ Blunderproof is an independent personal project and is not affiliated with or en
 
 ## Author
 
-- Name: `<YOUR NAME>`
-- LinkedIn: `<LINKEDIN_URL>`
-- Email: `<EMAIL>`
+- Name: **Guruvesh Bachhav**
+- GitHub: [github.com/Guruvesh03](https://github.com/Guruvesh03)
+- Email: [bachhavguruvesh@gmail.com](mailto:bachhavguruvesh@gmail.com)

@@ -62,7 +62,7 @@ _Measured immediately before writing the new release documentation files._
 | Openings | Academy courses JSON pipeline + validator + AI primers | complete | `data/openings/`, `scripts/validate_courses.py`, `test_content_pipeline.py` |
 | Practice | Opening Practice Engine (exact forced lines, Stockfish continuation, reports) | complete | `backend/app/practice/service.py`, `PracticePage.tsx`, `test_practice_engine.py` |
 | Hosted mode | Browser WASM Stockfish + Postgres container mode | partial | `backend/Dockerfile`, `frontend/src/engine/wasmEngine.ts`, `docs/DEPLOY.md` (experimental, not deployed) |
-| Assets | Live browser PNG screenshots & `demo.gif` | missing | No browser automation available here; `scripts/capture_screenshots.py` and `docs/screenshots/README.md` provided |
+| Assets | Live browser PNG screenshots, `social-preview.png`, & `demo.gif` | complete | 8 `1440×900` Midnight steel PNGs in `docs/screenshots/` (81–156 KB each), `docs/assets/social-preview.png` (`1280×640`), `docs/assets/demo.gif` (337 KB) |
 
 ## Clone-and-Run Verification
 
@@ -78,4 +78,4 @@ Verified in a fresh temporary directory (`%TEMP%\bp-clone-test`) with a new virt
    - `GET /api/games/1/review-summary` -> `me.accuracy = 83.06`, `key_moments = 8`
 5. Stopped `uvicorn` and removed `<tmp>`.
 
-Note: This verified the backend API and demo seeding path end to end; full browser rendering of the React frontend against the temp clone was not run in this environment because headless Chrome automation is unavailable.
+Note: The backend demo seeding path was verified in the fresh temporary clone. All 8 frontend routes were subsequently rendered and visually inspected at `1440×900` in headless Google Chrome via CDP against `data/demo.db` (fixing a `.bp-page-enter` `animation-fill-mode` bug in `frontend/src/styles/motion.css` that clipped `FocusShell`).

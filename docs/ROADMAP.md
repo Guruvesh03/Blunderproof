@@ -9,10 +9,10 @@
 - **Drills**: timed or untimed Leitner spaced-repetition drills generated from your own mistakes, blunders, and missed wins.
 - **Openings Academy & Practice**: ECO-driven 154-family catalog with fit scoring, playable variation trees, validated Academy courses, lazy AI primers, and full-game Opening Practice Engine (exact forced lines transitioning to Stockfish play).
 - **LLM Coaching**: optional ordered provider chain with fail-fast fallback, DB caching, daily usage tracking, and `python-chess` move validation.
+- **Release Assets & Docs**: 8 verified `1440×900` Midnight steel demo screenshots, `social-preview.png`, `demo.gif`, generated `API.md` / `DATA_MODEL.md`, ADRs, and Stockfish-free `seed-demo` bundle.
 
 ## Next
 
-- Capture and commit verified 1440×900 demo screenshots and `demo.gif`.
 - Merge and reconcile `feature/gameplay-learning-refinements` (custom Stockfish ELO selector, natural computer move delay, and hybrid practice mistake coaching) with `release-v1-docs` (re-chaining Alembic revision `0004_*`).
 - Re-run Stage 2 `reclassify` across bulk games from the CLI (`reclassify --all`).
 - Add automated Playwright end-to-end smoke checks for Review auto-play and Focus mode.
