@@ -1,6 +1,6 @@
 """Tests for drill generation, Leitner scheduling, and depth-12 answer grading."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import json
 
 import chess
@@ -30,11 +30,13 @@ class MappedEvaluator(Evaluator):
         board = chess.Board(fen)
         legal = list(board.legal_moves)
         first = legal[0].uci() if legal else ""
-        return [EvalLine(move_uci=first, cp=self._default_cp, mate=None, pv=[first] if first else [])]
+        return [
+            EvalLine(move_uci=first, cp=self._default_cp, mate=None, pv=[first] if first else [])
+        ]
 
 
 def _seed_analyzed_game_for_drills(db_session) -> dict[str, str]:
-    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
     game = Game(
         source="pgn",
         external_id="drill-seed-game-1",
@@ -275,7 +277,7 @@ def _seed_analyzed_game_for_drills(db_session) -> dict[str, str]:
 
 
 def test_leitner_box_intervals_and_transitions():
-    base = datetime(2026, 12, 18, 10, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
     assert LEITNER_INTERVAL_DAYS == (0, 1, 3, 7, 14, 30)
 
     # Box 0 correct & fast -> Box 1 (+1 day)
@@ -337,7 +339,7 @@ def test_next_drill_prioritizes_due_and_filters_by_category(client: TestClient, 
     assert second_review is not None
     second_review.attempts = 1
     second_review.box = 1
-    second_review.due_at = datetime.now(timezone.utc) - timedelta(hours=2)
+    second_review.due_at = datetime.now(UTC) - timedelta(hours=2)
     db_session.commit()
 
     # Without filter, due reviewed drill comes first
@@ -358,10 +360,8 @@ def test_next_drill_prioritizes_due_and_filters_by_category(client: TestClient, 
     assert cat_payload["drill"]["previous_move_uci"] == "e7e5"
 
 
-def test_submit_answer_legality_depth12_grading_and_leitner_updates(
-    client: TestClient, db_session
-):
-    fens = _seed_analyzed_game_for_drills(db_session)
+def test_submit_answer_legality_depth12_grading_and_leitner_updates(client: TestClient, db_session):
+    _seed_analyzed_game_for_drills(db_session)
     assert client.post("/api/drills/generate").status_code == 200
 
     hung_drill = db_session.scalar(select(Drill).where(Drill.category == "hung_piece"))
@@ -378,8 +378,12 @@ def test_submit_answer_legality_depth12_grading_and_leitner_updates(
     evaluator = MappedEvaluator(
         {
             b3_best.fen(): [EvalLine(move_uci="d7d6", cp=220, mate=None, pv=["d7d6"])],
-            b3_close.fen(): [EvalLine(move_uci="d7d6", cp=200, mate=None, pv=["d7d6"])],  # ~1.7% loss (< 5)
-            b3_blunder.fen(): [EvalLine(move_uci="d7d6", cp=-250, mate=None, pv=["d7d6"])],  # huge loss (>= 5)
+            b3_close.fen(): [
+                EvalLine(move_uci="d7d6", cp=200, mate=None, pv=["d7d6"])
+            ],  # ~1.7% loss (< 5)
+            b3_blunder.fen(): [
+                EvalLine(move_uci="d7d6", cp=-250, mate=None, pv=["d7d6"])
+            ],  # huge loss (>= 5)
         }
     )
     client.app.dependency_overrides[get_evaluator] = lambda: evaluator
@@ -467,8 +471,8 @@ def test_submit_answer_legality_depth12_grading_and_leitner_updates(
 
 def test_parse_best_line_supports_analysis_multipv_dict_json(db_session):
     """Integration: drill generation parses best_line_json emitted by analysis/service.py."""
-    from app.drills.service import _parse_best_line
     from app.db.models import Move
+    from app.drills.service import _parse_best_line
 
     mv = Move(
         game_id=1,

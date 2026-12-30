@@ -25,6 +25,7 @@ def _to_settings_out(current) -> SettingsOut:
         preferred_style=current.preferred_style,
         theory_tolerance=current.theory_tolerance,
         rating_band=rating_band_from_label(current.my_rating_label),
+        show_highlights=current.show_highlights,
     )
 
 
@@ -54,5 +55,6 @@ def put_user_settings(
         drill_time_seconds=payload.drill_time_seconds,
         preferred_style=payload.preferred_style,
         theory_tolerance=payload.theory_tolerance,
+        show_highlights=payload.show_highlights,
     )
     return _to_settings_out(updated)

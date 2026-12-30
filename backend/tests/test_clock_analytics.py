@@ -1,6 +1,6 @@
 """Tests for per-game and aggregate clock and time-trouble analytics."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -123,7 +123,7 @@ def test_clock_stats_aggregation_coverage_buckets_and_findings(
     _build_synthetic_game(
         db_session,
         external_id="clock-g1",
-        played_at=datetime(2026, 12, 10, tzinfo=timezone.utc),
+        played_at=datetime(2026, 12, 10, tzinfo=UTC),
         result="loss",
         termination="Rival won on time",
         move_specs=[
@@ -138,7 +138,7 @@ def test_clock_stats_aggregation_coverage_buckets_and_findings(
     _build_synthetic_game(
         db_session,
         external_id="clock-g2",
-        played_at=datetime(2026, 12, 11, tzinfo=timezone.utc),
+        played_at=datetime(2026, 12, 11, tzinfo=UTC),
         result="win",
         termination="Hero won by checkmate",
         move_specs=[
@@ -153,7 +153,7 @@ def test_clock_stats_aggregation_coverage_buckets_and_findings(
     _build_synthetic_game(
         db_session,
         external_id="clock-g3",
-        played_at=datetime(2026, 12, 12, tzinfo=timezone.utc),
+        played_at=datetime(2026, 12, 12, tzinfo=UTC),
         result="loss",
         termination="Rival won on time",
         move_specs=[
@@ -169,7 +169,7 @@ def test_clock_stats_aggregation_coverage_buckets_and_findings(
     _build_synthetic_game(
         db_session,
         external_id="clock-g4-unanalyzed",
-        played_at=datetime(2026, 12, 13, tzinfo=timezone.utc),
+        played_at=datetime(2026, 12, 13, tzinfo=UTC),
         analysis_status="not_analyzed",
         move_specs=[
             ("white", "e4", 175_000, 7_000, "opening", "best"),
@@ -199,7 +199,10 @@ def test_clock_stats_aggregation_coverage_buckets_and_findings(
     assert stats["time_trouble_games"] == 3
     assert stats["lost_on_time_games"] == 2
     assert stats["time_trouble_and_lost_on_time_games"] == 2
-    assert stats["time_usage_vs_opponent"]["my_avg_time_ms"] > stats["time_usage_vs_opponent"]["opp_avg_time_ms"]
+    assert (
+        stats["time_usage_vs_opponent"]["my_avg_time_ms"]
+        > stats["time_usage_vs_opponent"]["opp_avg_time_ms"]
+    )
     assert len(stats["findings"]) == 3
 
     # Also test API endpoint + GameDetail clock_summary via client

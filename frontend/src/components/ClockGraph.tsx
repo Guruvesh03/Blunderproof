@@ -17,6 +17,8 @@ interface ClockGraphProps {
   clockSummary: GameClockSummary;
   totalPlies: number;
   selectedPly: number;
+  height?: number;
+  compact?: boolean;
   onSelectPly: (ply: number) => void;
 }
 
@@ -72,6 +74,8 @@ export function ClockGraph({
   clockSummary,
   totalPlies,
   selectedPly,
+  height = 108,
+  compact = false,
   onSelectPly,
 }: ClockGraphProps) {
   const reducedMotion = useReducedMotion();
@@ -112,17 +116,19 @@ export function ClockGraph({
   const caption = buildCaption(clockSummary);
 
   return (
-    <div className={`panel ${styles.container} bp-fade-in`}>
-      <div className={styles.header}>
-        <span className="section-label">Remaining Clock</span>
-        <div className={`${styles.legend} bp-fade-in`}>
-          <span>Solid: White</span>
-          <span>Dashed: Black</span>
+    <div className={compact ? styles.containerCompact : `panel ${styles.container} bp-fade-in`}>
+      {!compact && (
+        <div className={styles.header}>
+          <span className="section-label">Remaining Clock</span>
+          <div className={`${styles.legend} bp-fade-in`}>
+            <span>Solid: White</span>
+            <span>Dashed: Black</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={styles.chartBox}>
-        <ResponsiveContainer width="100%" height={108}>
+        <ResponsiveContainer width="100%" height={height}>
           <AreaChart
             data={data}
             margin={{ top: 6, right: 12, bottom: 2, left: -12 }}
@@ -186,7 +192,7 @@ export function ClockGraph({
         </ResponsiveContainer>
       </div>
 
-      {caption && <p className={styles.caption}>{caption}</p>}
+      {!compact && caption && <p className={styles.caption}>{caption}</p>}
     </div>
   );
 }

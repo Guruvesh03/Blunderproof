@@ -12,6 +12,7 @@ export interface UserSettings {
   preferred_style: "none" | "solid" | "balanced" | "sharp";
   theory_tolerance: "low" | "medium" | "high";
   rating_band: "beginner" | "intermediate" | "advanced";
+  show_highlights: boolean;
 }
 
 export interface SettingsUpdate {
@@ -22,6 +23,7 @@ export interface SettingsUpdate {
   drill_time_seconds?: number;
   preferred_style?: "none" | "solid" | "balanced" | "sharp";
   theory_tolerance?: "low" | "medium" | "high";
+  show_highlights?: boolean;
 }
 
 export interface OpeningPreferencesResponse {
@@ -68,6 +70,7 @@ export interface MoveRecord {
   best_san: string | null;
   best_line_json: string | null;
   classification: MoveClassification | null;
+  highlight?: "great" | "brilliant" | null;
   missed_win: boolean;
   accuracy: number | null;
   phase: string | null;
@@ -189,6 +192,81 @@ export interface GameClockSummary {
   my_avg_time_by_phase_ms: Record<string, number | null>;
   opp_avg_time_by_phase_ms: Record<string, number | null>;
   series: ClockSeriesPoint[];
+}
+
+export interface ReviewPlayerSummary {
+  color: "white" | "black";
+  username: string | null;
+  rating: number | null;
+  accuracy: number | null;
+  counts: Record<string, number>;
+  phase_accuracy: {
+    opening: number | null;
+    middlegame: number | null;
+    endgame: number | null;
+  };
+  total_moves: number;
+}
+
+export interface ReviewSwing {
+  ply: number;
+  move_number: number;
+  color: "white" | "black";
+  is_mine: boolean;
+  san: string;
+  label: string;
+  classification: MoveClassification | null;
+  highlight: "great" | "brilliant" | null;
+  win_pct_delta_white: number;
+  abs_swing: number;
+  eval_before_cp: number | null;
+  eval_after_cp: number | null;
+  mate_before: number | null;
+  mate_after: number | null;
+}
+
+export interface ReviewKeyMoment {
+  ply: number;
+  move_number: number;
+  color: "white" | "black";
+  owner: "mine" | "opponent";
+  san: string;
+  label: string;
+  classification: MoveClassification | null;
+  highlight: "great" | "brilliant" | null;
+  missed_win: boolean;
+  abs_swing: number;
+  reasons: string[];
+  best_san: string | null;
+}
+
+export interface ReviewSummaryResponse {
+  game_id: number;
+  analysis_status: string;
+  my_color: "white" | "black" | null;
+  opening_name: string | null;
+  eco: string | null;
+  book_ended_ply: number | null;
+  total_plies: number;
+  me: ReviewPlayerSummary;
+  opponent: ReviewPlayerSummary;
+  biggest_swings: ReviewSwing[];
+  key_moments: ReviewKeyMoment[];
+}
+
+export interface TryAgainResponse {
+  game_id: number;
+  ply: number;
+  accepted: boolean;
+  played_uci: string;
+  played_san: string;
+  best_uci: string | null;
+  best_san: string | null;
+  best_line: string[];
+  win_pct_loss: number;
+  played_win_pct: number;
+  best_win_pct: number;
+  reason: string;
 }
 
 export interface GameDetail extends GameSummary {
@@ -540,6 +618,25 @@ export const api = {
 
   getGame(id: number): Promise<GameDetail> {
     return request<GameDetail>(`/games/${id}`);
+  },
+
+  getReviewSummary(id: number): Promise<ReviewSummaryResponse> {
+    return request<ReviewSummaryResponse>(`/games/${id}/review-summary`);
+  },
+
+  tryAgainMove(
+    gameId: number,
+    ply: number,
+    moveUci: string,
+    evaluations?: PrecomputedEvalUpload[]
+  ): Promise<TryAgainResponse> {
+    return request<TryAgainResponse>(`/games/${gameId}/moves/${ply}/try-again`, {
+      method: "POST",
+      body: JSON.stringify({
+        move_uci: moveUci,
+        evaluations: evaluations ?? null,
+      }),
+    });
   },
 
   analyzeGame(id: number, quick = false): Promise<AnalysisJob> {

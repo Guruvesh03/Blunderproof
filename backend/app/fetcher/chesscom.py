@@ -234,9 +234,7 @@ class ChessComFetcher:
                 qualifying_seen += 1
                 game_url = str(raw.get("url") or "").strip()
                 if not game_url:
-                    game_url = (
-                        f"chesscom:{clean_username.lower()}:{raw.get('uuid') or raw.get('end_time') or qualifying_seen}"
-                    )
+                    game_url = f"chesscom:{clean_username.lower()}:{raw.get('uuid') or raw.get('end_time') or qualifying_seen}"
 
                 if game_url in known_ids:
                     result.duplicates += 1

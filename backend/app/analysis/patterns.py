@@ -202,8 +202,24 @@ def compute_patterns_stats(db: Session, *, last: int = 25) -> dict[str, Any]:
         for p in PHASES
     }
     color_stats: dict[str, dict[str, Any]] = {
-        "white": {"games": 0, "wins": 0, "losses": 0, "draws": 0, "moves": 0, "errors": 0, "accuracies": []},
-        "black": {"games": 0, "wins": 0, "losses": 0, "draws": 0, "moves": 0, "errors": 0, "accuracies": []},
+        "white": {
+            "games": 0,
+            "wins": 0,
+            "losses": 0,
+            "draws": 0,
+            "moves": 0,
+            "errors": 0,
+            "accuracies": [],
+        },
+        "black": {
+            "games": 0,
+            "wins": 0,
+            "losses": 0,
+            "draws": 0,
+            "moves": 0,
+            "errors": 0,
+            "accuracies": [],
+        },
     }
     opening_stats: dict[str, dict[str, Any]] = {}
 
@@ -384,9 +400,7 @@ def compute_patterns_stats(db: Session, *, last: int = 25) -> dict[str, Any]:
         cs = color_stats[clr]
         rate = round((cs["errors"] / cs["moves"]) * 100.0, 1) if cs["moves"] > 0 else 0.0
         avg_c_acc = (
-            round(sum(cs["accuracies"]) / len(cs["accuracies"]), 1)
-            if cs["accuracies"]
-            else None
+            round(sum(cs["accuracies"]) / len(cs["accuracies"]), 1) if cs["accuracies"] else None
         )
         by_color.append(
             {
@@ -405,7 +419,9 @@ def compute_patterns_stats(db: Session, *, last: int = 25) -> dict[str, Any]:
     by_opening = []
     for op in opening_stats.values():
         g_cnt = op["games"]
-        score_pct = round(((op["wins"] + 0.5 * op["draws"]) / g_cnt) * 100.0, 1) if g_cnt > 0 else 0.0
+        score_pct = (
+            round(((op["wins"] + 0.5 * op["draws"]) / g_cnt) * 100.0, 1) if g_cnt > 0 else 0.0
+        )
         err_rate = round((op["errors"] / op["moves"]) * 100.0, 1) if op["moves"] > 0 else 0.0
         by_opening.append(
             {
@@ -463,14 +479,14 @@ def _select_secondary_item(patterns: dict[str, Any]) -> dict[str, Any] | None:
     flag_losses = int(clock["time_trouble_and_lost_on_time_games"])
     included_clock = int(clock["coverage"]["included_games"])
 
-    time_trouble_material = (
-        included_clock >= 3 and (share_under_10 >= 25.0 or flag_losses >= 1)
-    )
+    time_trouble_material = included_clock >= 3 and (share_under_10 >= 25.0 or flag_losses >= 1)
 
     # Check opening leak (>= 2 games and score <= 40% or >= 2 opening errors with >= 10% rate)
     opening_leak = None
     for op in patterns["by_opening"]:
-        if op["games"] >= 2 and (op["score_pct"] <= 40.0 or (op["errors"] >= 2 and op["error_rate_pct"] >= 10.0)):
+        if op["games"] >= 2 and (
+            op["score_pct"] <= 40.0 or (op["errors"] >= 2 and op["error_rate_pct"] >= 10.0)
+        ):
             opening_leak = op
             break
 
@@ -521,9 +537,7 @@ def _maybe_generate_focus_paragraph(
     for ev in evidence_moves:
         mv = db.scalar(select(Move).where(Move.game_id == ev["game_id"], Move.ply == ev["ply"]))
         if mv is not None:
-            allowed_moves.update(
-                build_allowed_moves_for_position(mv.fen_before, played_uci=mv.uci)
-            )
+            allowed_moves.update(build_allowed_moves_for_position(mv.fen_before, played_uci=mv.uci))
 
     messages = [
         {"role": "system", "content": build_coach_system_prompt(runtime.my_rating_label)},

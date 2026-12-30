@@ -5,6 +5,12 @@
   gap: var(--space-2);
 }
 
+.containerCompact {
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
 .header {
   display: flex;
   align-items: center;

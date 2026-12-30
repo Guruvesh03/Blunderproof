@@ -202,7 +202,7 @@ html[data-theme-switching="true"] .btn {
 }
 
 .bp-page-enter {
-  animation: bp-page-enter var(--duration-page) var(--ease-study) both;
+  animation: bp-page-enter var(--duration-page) var(--ease-study) backwards;
 }
 
 .bp-bar-grow {

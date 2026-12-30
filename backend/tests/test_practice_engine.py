@@ -1,17 +1,15 @@
 """Comprehensive tests for the Opening Practice Engine covering all 14 core scenarios."""
 
-from pathlib import Path
-
 import chess
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_evaluator
 from app.engine.base import DIFFICULTY_PROFILES, EnginePlayResult, EvalLine, Evaluator
 from app.engine.stockfish import StockfishError
 from app.fetcher.ingest import ingest_pgn
-from app.practice.service import _validate_and_replay_san_line, PracticeValidationError
+from app.practice.service import PracticeValidationError, _validate_and_replay_san_line
 
 
 class StubPracticeEvaluator(Evaluator):
@@ -66,7 +64,9 @@ def _find_variation(client: TestClient, family_id: str, moves_prefix: list[str])
     rows = resp.json()
     assert len(rows) > 0
     for row in rows:
-        if row["moves"][: len(moves_prefix)] == moves_prefix and len(row["moves"]) >= len(moves_prefix):
+        if row["moves"][: len(moves_prefix)] == moves_prefix and len(row["moves"]) >= len(
+            moves_prefix
+        ):
             return row
     return rows[0]
 
@@ -361,11 +361,20 @@ def test_full_game_completion_castling_promotion_and_engine_failure_recovery(
         },
     ).json()
     c_m = client.post(f"/api/practice/sessions/{mate_sess['id']}/move", json={"move": "e4"}).json()
-    c_m = client.post(f"/api/practice/sessions/{c_m['id']}/engine-move", json={"expected_version": c_m["state_version"]}).json()
+    c_m = client.post(
+        f"/api/practice/sessions/{c_m['id']}/engine-move",
+        json={"expected_version": c_m["state_version"]},
+    ).json()
     c_m = client.post(f"/api/practice/sessions/{c_m['id']}/move", json={"move": "Bc4"}).json()
-    c_m = client.post(f"/api/practice/sessions/{c_m['id']}/engine-move", json={"expected_version": c_m["state_version"]}).json()
+    c_m = client.post(
+        f"/api/practice/sessions/{c_m['id']}/engine-move",
+        json={"expected_version": c_m["state_version"]},
+    ).json()
     c_m = client.post(f"/api/practice/sessions/{c_m['id']}/move", json={"move": "Qh5"}).json()
-    c_m = client.post(f"/api/practice/sessions/{c_m['id']}/engine-move", json={"expected_version": c_m["state_version"]}).json()
+    c_m = client.post(
+        f"/api/practice/sessions/{c_m['id']}/engine-move",
+        json={"expected_version": c_m["state_version"]},
+    ).json()
     c_end = client.post(f"/api/practice/sessions/{c_m['id']}/move", json={"move": "Qxf7#"}).json()
     assert c_end["status"] == "completed"
     assert c_end["result"] == "win"
@@ -385,7 +394,7 @@ def test_full_game_completion_castling_promotion_and_engine_failure_recovery(
     # Legal sequence validation rejects illegal opening line moves
     try:
         _validate_and_replay_san_line(["e4", "e5", "Qh8"])
-        assert False, "Should have raised PracticeValidationError for illegal Qh8"
+        raise AssertionError("Should have raised PracticeValidationError for illegal Qh8")
     except PracticeValidationError:
         pass
 

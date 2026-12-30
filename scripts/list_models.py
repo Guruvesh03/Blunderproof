@@ -1,7 +1,7 @@
 """Query GET {base_url}/models on each configured provider and print available model IDs."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import httpx
 
@@ -10,8 +10,8 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import get_settings  # noqa: E402
-from app.llm.config import load_provider_configs, resolve_provider_api_key  # noqa: E402
+from app.core.config import get_settings
+from app.llm.config import load_provider_configs, resolve_provider_api_key
 
 
 def list_provider_models() -> int:
@@ -19,7 +19,9 @@ def list_provider_models() -> int:
     settings = get_settings()
     providers = load_provider_configs()
     if not providers:
-        print("No providers configured in backend/config/providers.toml or providers.example.toml.")
+        print(
+            "No providers configured in backend/config/providers.toml or providers.example.toml."
+        )
         return 1
 
     any_checked = False
@@ -43,7 +45,11 @@ def list_provider_models() -> int:
                 continue
             payload = resp.json()
             models = payload.get("data") or payload.get("models") or []
-            ids = [str(m.get("id") or m.get("name") or "") for m in models if isinstance(m, dict)]
+            ids = [
+                str(m.get("id") or m.get("name") or "")
+                for m in models
+                if isinstance(m, dict)
+            ]
             ids = [mid for mid in ids if mid]
             for mid in ids:
                 print(f"  - {mid}")

@@ -1,10 +1,10 @@
 """ECO TSV loader, longest-match opening detection, and book-move detection."""
 
+from collections.abc import Sequence
 import csv
 import io
 import logging
 from pathlib import Path
-from typing import Sequence
 
 import chess
 import chess.pgn
@@ -81,8 +81,7 @@ def load_eco_directory(db: Session, eco_dir: Path | None = None) -> int:
 
     db.execute(delete(Eco))
     batch = [
-        Eco(code=code, name=name, pgn=pgn, epd=epd)
-        for epd, (code, name, pgn) in deduped.items()
+        Eco(code=code, name=name, pgn=pgn, epd=epd) for epd, (code, name, pgn) in deduped.items()
     ]
     db.add_all(batch)
     db.commit()
@@ -100,9 +99,7 @@ def detect_opening_and_book(
 
     move_epds = [fen_to_epd(m.fen_after) for m in moves]
     unique_epds = list(set(move_epds))
-    rows = db.execute(
-        select(Eco.epd, Eco.code, Eco.name).where(Eco.epd.in_(unique_epds))
-    ).all()
+    rows = db.execute(select(Eco.epd, Eco.code, Eco.name).where(Eco.epd.in_(unique_epds))).all()
     eco_map: dict[str, tuple[str, str]] = {epd: (code, name) for epd, code, name in rows}
 
     on_book = True

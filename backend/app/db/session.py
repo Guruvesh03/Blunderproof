@@ -4,11 +4,11 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+from alembic import command
 from app.core.config import BACKEND_DIR, ensure_sqlite_parent_dir, get_settings
 
 

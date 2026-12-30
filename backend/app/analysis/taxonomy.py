@@ -55,23 +55,17 @@ def classify_blunder_category(
     # 1. missed_mate
     if _is_winning_mate_for(mate_before, color) and not _is_winning_mate_for(mate_after, color):
         # Also ignore if move itself delivered checkmate (wouldn't be inaccuracy, but safe).
-        is_mate_move = bool(
-            fen_after and chess.Board(fen_after).is_checkmate()
-        )
+        is_mate_move = bool(fen_after and chess.Board(fen_after).is_checkmate())
         if not is_mate_move:
             return "missed_mate", None
 
-    hanging_after = [
-        h for h in facts.get("hanging_mine_after", []) if h.get("net_gain", 0) > 0
-    ]
+    hanging_after = [h for h in facts.get("hanging_mine_after", []) if h.get("net_gain", 0) > 0]
     prev_threats = facts.get("newly_attacked_by_prev_move", [])
     prev_threat_squares = {t["square"] for t in prev_threats}
 
     # 2. hung_piece (left or moved to a square where it can be captured for net gain,
     # excluding squares newly attacked by opponent's immediate prior move so rule 3 can match)
-    new_or_moved_hanging = [
-        h for h in hanging_after if h["square"] not in prev_threat_squares
-    ]
+    new_or_moved_hanging = [h for h in hanging_after if h["square"] not in prev_threat_squares]
     if new_or_moved_hanging:
         return "hung_piece", None
 

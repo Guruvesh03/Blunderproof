@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "anonymized": true,
+  "games_count": 20,
+  "moves_count": 1287,
+  "positions_count": 1245,
+  "explanations_count": 128,
+  "bundle_file": "demo_games.json.gz",
+  "bundle_bytes": 206493
+}

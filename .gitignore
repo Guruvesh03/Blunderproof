@@ -37,3 +37,7 @@ stockfish*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local agent skills (AGENTS.md stays tracked)
+.agents/
+skills-lock.json

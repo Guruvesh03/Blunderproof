@@ -1,5 +1,7 @@
 # Deploying Blunderproof (Free-Tier Mode)
 
+> **Experimental hosted mode. Not deployed.** The supported way to run Blunderproof is locally.
+
 Blunderproof supports two runtime modes controlled by environment variables while keeping local SQLite + native Stockfish development unchanged:
 
 - **Local mode (default)**: `ENGINE_MODE=native`, `DATABASE_URL=sqlite:///data/chess.db`, Stockfish runs natively via `STOCKFISH_PATH`.

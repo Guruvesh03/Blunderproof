@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.analysis.classify import classify_move, eval_to_mover_win_pct
 from app.core.config import Settings
 from app.db.models import OpeningProgress, OpeningsCatalog, PracticeSession, utc_now
-from app.engine.base import DIFFICULTY_PROFILES, Evaluator, resolve_difficulty
+from app.engine.base import Evaluator, resolve_difficulty
 from app.engine.cache import evaluate_with_cache
 from app.engine.stockfish import StockfishError
 from app.openings.courses import load_all_courses, map_courses_by_family_id
@@ -72,20 +72,13 @@ def list_family_variations(db: Session, family_id: str) -> list[dict[str, Any]]:
     courses_by_family = map_courses_by_family_id(load_all_courses(include_drafts=False))
     linked_courses = courses_by_family.get(family_id, [])
 
-    progress_rows = {
-        p.line_id: p
-        for p in db.scalars(select(OpeningProgress)).all()
-    }
+    progress_rows = {p.line_id: p for p in db.scalars(select(OpeningProgress)).all()}
 
     variations_by_id: dict[str, dict[str, Any]] = {}
 
     def _walk(node: dict[str, Any], depth: int) -> None:
         children = node.get("children") or []
-        is_branch_or_named = (
-            len(children) == 0
-            or len(children) > 1
-            or bool(node.get("eco_code"))
-        )
+        is_branch_or_named = len(children) == 0 or len(children) > 1 or bool(node.get("eco_code"))
         if is_branch_or_named:
             # tree.py already validated and canonicalized node["moves"] & node["fen"] via python-chess
             canonical_sans = list(node["moves"])
@@ -283,7 +276,9 @@ def _serialize_session(
     opening_moves: list[str] = json.loads(session.opening_moves_json or "[]")
     moves: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
     deviations: list[dict[str, Any]] = json.loads(session.deviations_json or "[]")
-    queue: list[str] = json.loads(session.variation_queue_json or "[]") if session.variation_queue_json else []
+    queue: list[str] = (
+        json.loads(session.variation_queue_json or "[]") if session.variation_queue_json else []
+    )
     board = _board_from_moves(moves, session.current_fen)
     side_to_move = _side_to_move(board)
 
@@ -303,9 +298,7 @@ def _serialize_session(
             "ply": last_dev["ply"],
             "played_san": last_dev["played_san"],
             "expected_san": (
-                last_dev["expected_san"]
-                if (session.mode == "guided" or reveal_expected)
-                else None
+                last_dev["expected_san"] if (session.mode == "guided" or reveal_expected) else None
             ),
             "expected_revealed": bool(session.mode == "guided" or reveal_expected),
         }
@@ -413,9 +406,7 @@ def create_practice_session(
 
     variations = list_family_variations(db, family_id)
     if not variations:
-        raise PracticeValidationError(
-            f"No legal ECO variations found for '{entry.name}'."
-        )
+        raise PracticeValidationError(f"No legal ECO variations found for '{entry.name}'.")
 
     queue_ids: list[str] | None = None
     if v_mode == "random":
@@ -427,9 +418,7 @@ def create_practice_session(
         if variation_id:
             chosen = next((v for v in variations if v["id"] == variation_id), None)
             if chosen is None:
-                raise LookupError(
-                    f"Variation '{variation_id}' not found inside '{family_id}'."
-                )
+                raise LookupError(f"Variation '{variation_id}' not found inside '{family_id}'.")
         else:
             chosen = variations[0]
 
@@ -782,13 +771,19 @@ def undo_practice_move(db: Session, session_id: int) -> dict[str, Any]:
     if session is None:
         raise LookupError(f"Practice session #{session_id} not found.")
     if session.status == "completed":
-        raise PracticeStateConflictError("Cannot undo moves after game completion; restart instead.")
+        raise PracticeStateConflictError(
+            "Cannot undo moves after game completion; restart instead."
+        )
 
     moves_list: list[dict[str, Any]] = json.loads(session.moves_json or "[]")
     opening_moves: list[str] = json.loads(session.opening_moves_json or "[]")
     deviations: list[dict[str, Any]] = json.loads(session.deviations_json or "[]")
 
-    if session.status == "deviated" and moves_list and moves_list[-1].get("source") == "user_deviation":
+    if (
+        session.status == "deviated"
+        and moves_list
+        and moves_list[-1].get("source") == "user_deviation"
+    ):
         return resolve_deviation(db, session_id, action="retry")
 
     min_plies = 1 if (session.user_side == "black" and len(opening_moves) >= 1) else 0
@@ -807,8 +802,7 @@ def undo_practice_move(db: Session, session_id: int) -> dict[str, Any]:
         board.push_uci(m["uci"])
 
     continued_free_play = any(
-        d.get("action") == "free_play" and d.get("ply", 0) <= len(moves_list)
-        for d in deviations
+        d.get("action") == "free_play" and d.get("ply", 0) <= len(moves_list) for d in deviations
     )
     opening_matched_plies = 0
     if not continued_free_play:
@@ -855,9 +849,7 @@ def restart_practice_session(
         variations = list_family_variations(db, session.family_id)
         chosen = next((v for v in variations if v["id"] == variation_id), None)
         if chosen is None:
-            raise LookupError(
-                f"Variation '{variation_id}' not found inside '{session.family_id}'."
-            )
+            raise LookupError(f"Variation '{variation_id}' not found inside '{session.family_id}'.")
         opening_moves, _ = _validate_and_replay_san_line(chosen["moves"])
         session.variation_id = chosen["id"]
         session.variation_name = chosen["name"]
@@ -939,9 +931,7 @@ def claim_draw_practice_session(
         raise PracticeStateConflictError("Draw cannot be claimed in the current position.")
 
     termination = (
-        "threefold_repetition"
-        if board.can_claim_threefold_repetition()
-        else "fifty_move_rule"
+        "threefold_repetition" if board.can_claim_threefold_repetition() else "fifty_move_rule"
     )
     session.status = "completed"
     session.phase = "ended"
@@ -962,7 +952,9 @@ def next_queue_session(db: Session, session_id: int) -> dict[str, Any]:
     prev = db.get(PracticeSession, session_id)
     if prev is None:
         raise LookupError(f"Practice session #{session_id} not found.")
-    queue: list[str] = json.loads(prev.variation_queue_json or "[]") if prev.variation_queue_json else []
+    queue: list[str] = (
+        json.loads(prev.variation_queue_json or "[]") if prev.variation_queue_json else []
+    )
     if not queue or prev.variation_id not in queue:
         raise PracticeStateConflictError("No active multi-variation queue on this session.")
     idx = queue.index(prev.variation_id)
@@ -1054,8 +1046,12 @@ def build_practice_report(
     if evaluator is not None and user_opening_candidates:
         try:
             for mv in user_opening_candidates[:16]:
-                before_lines = evaluate_with_cache(db, evaluator, mv["fen_before"], depth=10, multipv=1)
-                after_lines = evaluate_with_cache(db, evaluator, mv["fen_after"], depth=10, multipv=1)
+                before_lines = evaluate_with_cache(
+                    db, evaluator, mv["fen_before"], depth=10, multipv=1
+                )
+                after_lines = evaluate_with_cache(
+                    db, evaluator, mv["fen_after"], depth=10, multipv=1
+                )
                 analysis_available = True
                 if not before_lines or not after_lines:
                     continue
@@ -1179,15 +1175,14 @@ def list_practice_history(
     limit: int = 30,
 ) -> dict[str, Any]:
     """Return past & active practice sessions plus recently practiced openings."""
-    stmt = select(PracticeSession).order_by(PracticeSession.updated_at.desc(), PracticeSession.id.desc())
+    stmt = select(PracticeSession).order_by(
+        PracticeSession.updated_at.desc(), PracticeSession.id.desc()
+    )
     if family_id:
         stmt = stmt.where(PracticeSession.family_id == family_id)
     sessions = list(db.scalars(stmt.limit(limit)).all())
 
-    catalog_map = {
-        row.family_id: row
-        for row in db.scalars(select(OpeningsCatalog)).all()
-    }
+    catalog_map = {row.family_id: row for row in db.scalars(select(OpeningsCatalog)).all()}
 
     items: list[dict[str, Any]] = []
     recent_families_seen: set[str] = set()

@@ -3,17 +3,15 @@
 from io import StringIO
 from pathlib import Path
 
-from alembic import command
 from alembic.config import Config
 import chess
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import select
 
+from alembic import command
 from app.core.config import BACKEND_DIR, parse_origins_value, resolve_database_url
 from app.core.security import InMemoryRateLimiter
-from app.db.models import Game, Move, Position
-from app.db.session import create_db_engine, reset_engine_cache, run_migrations
+from app.db.session import reset_engine_cache, run_migrations
 from app.main import create_app
 
 
@@ -44,7 +42,9 @@ def test_alembic_initial_migration_compiles_for_postgres_dialect():
     buf = StringIO()
     cfg = Config(str(Path(BACKEND_DIR) / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(BACKEND_DIR) / "alembic"))
-    cfg.set_main_option("sqlalchemy.url", "postgresql+psycopg://user:pass@localhost:5432/blunderproof")
+    cfg.set_main_option(
+        "sqlalchemy.url", "postgresql+psycopg://user:pass@localhost:5432/blunderproof"
+    )
     cfg.output_buffer = buf
     command.upgrade(cfg, "head", sql=True)
 
@@ -136,7 +136,7 @@ def test_browser_mode_analysis_upload_and_native_endpoints_disabled(
 
 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 0-1
 """
-            #Wait: valid Fool's/scholar's short game for upload: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 0-1
+            # Wait: valid Fool's/scholar's short game for upload: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 0-1
             pgn = """[Event "Browser Test"]
 [Site "Chess.com"]
 [White "Hero"]
@@ -202,7 +202,11 @@ def test_browser_mode_analysis_upload_and_native_endpoints_disabled(
             assert after_detail["analysis_status"] == "done"
             assert after_detail["accuracy_me"] is not None
             assert all(m["template_text"] for m in after_detail["moves"])
-            assert after_detail["moves"][6]["classification"] in ("mistake", "blunder", "inaccuracy")
+            assert after_detail["moves"][6]["classification"] in (
+                "mistake",
+                "blunder",
+                "inaccuracy",
+            )
 
             # Verify drills generate & answer works in browser mode using uploaded precomputed evals
             gen = client.post("/api/drills/generate")
@@ -214,7 +218,6 @@ def test_browser_mode_analysis_upload_and_native_endpoints_disabled(
                 legal_uci = next(iter(db_board.legal_moves)).uci()
                 b_after = db_board.copy()
                 b_after.push(chess.Move.from_uci(legal_uci))
-                best_board = db_board.copy()
                 # Check best move from game move 7
                 game_best_uci = after_detail["moves"][drill["ply"] - 1]["best_uci"]
                 evals_bundle = [

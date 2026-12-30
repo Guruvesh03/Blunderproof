@@ -1,7 +1,7 @@
 """Shared PGN parsing and database ingestion used by Chess.com sync and PGN import."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import hashlib
 import io
 import logging
@@ -113,7 +113,7 @@ def parse_played_at(
 ) -> datetime | None:
     """Parse game timestamp from Chess.com end_time or PGN date/time headers."""
     if end_time is not None:
-        return datetime.fromtimestamp(end_time, tz=timezone.utc)
+        return datetime.fromtimestamp(end_time, tz=UTC)
 
     date_str = (headers.get("UTCDate") or headers.get("Date") or "").strip()
     if not date_str or "?" in date_str:
@@ -124,7 +124,7 @@ def parse_played_at(
 
     for fmt in ("%Y.%m.%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
         try:
-            return datetime.strptime(f"{date_str} {time_str}", fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(f"{date_str} {time_str}", fmt).replace(tzinfo=UTC)
         except ValueError:
             continue
     return None

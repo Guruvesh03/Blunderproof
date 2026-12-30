@@ -20,11 +20,7 @@ def resolve_database_url(database_url: str, root: Path = PROJECT_ROOT) -> str:
         return "postgresql+psycopg://" + raw[len("postgresql://") :]
 
     prefix = "sqlite:///"
-    if (
-        raw.startswith(prefix)
-        and not raw.startswith("sqlite:////")
-        and raw != "sqlite:///:memory:"
-    ):
+    if raw.startswith(prefix) and not raw.startswith("sqlite:////") and raw != "sqlite:///:memory:":
         raw_path = raw[len(prefix) :]
         candidate = Path(raw_path)
         if not candidate.is_absolute():
@@ -102,7 +98,9 @@ class Settings(BaseSettings):
         """Return validated engine execution mode ('native' or 'browser')."""
         mode = self.engine_mode.strip().lower() or "native"
         if mode not in ("native", "browser"):
-            raise ValueError(f"Unsupported ENGINE_MODE '{self.engine_mode}'. Use 'native' or 'browser'.")
+            raise ValueError(
+                f"Unsupported ENGINE_MODE '{self.engine_mode}'. Use 'native' or 'browser'."
+            )
         return mode  # type: ignore[return-value]
 
     @property

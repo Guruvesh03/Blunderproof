@@ -151,6 +151,7 @@ def _normalize_primer_dict(
     chooser: str,
 ) -> dict[str, Any]:
     """Sanitize primer lists and drop traps that fail Stockfish verification."""
+
     def _clean_str_list(val: Any) -> list[str]:
         return [str(x).strip() for x in (val or []) if str(x).strip()][:6]
 
@@ -328,7 +329,11 @@ def generate_or_get_primer(
 
     local_eval: Evaluator | None = evaluator
     owns_eval = False
-    if local_eval is None and app_settings.resolved_engine_mode == "native" and app_settings.stockfish_path:
+    if (
+        local_eval is None
+        and app_settings.resolved_engine_mode == "native"
+        and app_settings.stockfish_path
+    ):
         try:
             local_eval = StockfishEvaluator(
                 app_settings.stockfish_path,

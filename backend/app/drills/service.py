@@ -1,7 +1,7 @@
 """Drill generation, Leitner spaced-repetition queue, and depth-12 answer grading."""
 
 from collections.abc import Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import json
 from typing import Any
 
@@ -34,18 +34,18 @@ class IllegalDrillMoveError(Exception):
 
 def _utc_now(now: datetime | None = None) -> datetime:
     if now is None:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
     if now.tzinfo is None:
-        return now.replace(tzinfo=timezone.utc)
-    return now.astimezone(timezone.utc)
+        return now.replace(tzinfo=UTC)
+    return now.astimezone(UTC)
 
 
 def _as_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def compute_next_leitner_state(
@@ -195,15 +195,11 @@ def generate_drills(db: Session, *, now: datetime | None = None) -> dict[str, in
 def _previous_move_for_drill(db: Session, game_id: int, ply: int) -> Move | None:
     if ply <= 1:
         return None
-    return db.scalar(
-        select(Move).where(Move.game_id == game_id, Move.ply == ply - 1)
-    )
+    return db.scalar(select(Move).where(Move.game_id == game_id, Move.ply == ply - 1))
 
 
 def _source_move_for_drill(db: Session, game_id: int, ply: int) -> Move | None:
-    return db.scalar(
-        select(Move).where(Move.game_id == game_id, Move.ply == ply)
-    )
+    return db.scalar(select(Move).where(Move.game_id == game_id, Move.ply == ply))
 
 
 def _coach_note_for_move(db: Session, game_id: int, ply: int) -> dict[str, Any] | None:
@@ -337,9 +333,7 @@ def get_next_drill(
         key=lambda c: (-int(c["due"]), -int(c["total"]), str(c["category"])),
     )
     next_due_at = (
-        min(filtered_future_due).isoformat()
-        if drill_out is None and filtered_future_due
-        else None
+        min(filtered_future_due).isoformat() if drill_out is None and filtered_future_due else None
     )
 
     return {
@@ -405,9 +399,7 @@ def submit_drill_answer(
         raise IllegalDrillMoveError(f"Invalid UCI move '{move_uci}'.") from exc
 
     if played_move not in board.legal_moves:
-        raise IllegalDrillMoveError(
-            f"Move '{move_uci}' is not legal in drill position {drill.id}."
-        )
+        raise IllegalDrillMoveError(f"Move '{move_uci}' is not legal in drill position {drill.id}.")
 
     played_san = board.san(played_move)
     board_after = board.copy()

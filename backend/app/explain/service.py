@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 import chess
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -217,9 +217,7 @@ def explain_single_move(
     env_settings: Settings | None = None,
 ) -> dict[str, Any]:
     """Explain one move on demand, using cache first and falling back to template."""
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None:
         raise ValueError(f"Game {game_id} not found.")
 
@@ -392,9 +390,7 @@ def _generate_game_summary(
     """Generate and cache one game-summary coach note for an analyzed game."""
     moves = sorted(game.moves, key=lambda m: m.ply)
     my_moves = [m for m in moves if game.my_color is None or m.color == game.my_color]
-    my_errors = [
-        m for m in my_moves if m.classification in ("inaccuracy", "mistake", "blunder")
-    ]
+    my_errors = [m for m in my_moves if m.classification in ("inaccuracy", "mistake", "blunder")]
 
     category_counts: dict[str, int] = {}
     for m in my_errors:
@@ -429,7 +425,11 @@ def _generate_game_summary(
         strengths = data.get("strengths")
         problems = data.get("recurring_problems")
         focus = data.get("practice_focus")
-        if not isinstance(strengths, list) or not isinstance(problems, list) or not isinstance(focus, str):
+        if (
+            not isinstance(strengths, list)
+            or not isinstance(problems, list)
+            or not isinstance(focus, str)
+        ):
             return False
         if not focus.strip():
             return False
@@ -445,7 +445,9 @@ def _generate_game_summary(
         return
 
     record = {
-        "strengths": [str(s).strip() for s in completion.data.get("strengths", []) if str(s).strip()],
+        "strengths": [
+            str(s).strip() for s in completion.data.get("strengths", []) if str(s).strip()
+        ],
         "recurring_problems": [
             str(p).strip() for p in completion.data.get("recurring_problems", []) if str(p).strip()
         ][:3],
@@ -476,9 +478,7 @@ def generate_game_explanations(
     if not gw.has_configured_provider():
         return
 
-    game = db.scalar(
-        select(Game).options(selectinload(Game.moves)).where(Game.id == game_id)
-    )
+    game = db.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == game_id))
     if game is None or game.analysis_status != "done":
         return
 
@@ -508,14 +508,8 @@ def generate_game_explanations(
 def count_ask_requests_today(db: Session) -> int:
     """Count ask-coach explanations generated today (UTC)."""
     today = utc_day_str()
-    rows = db.scalars(
-        select(Explanation).where(Explanation.kind == "ask")
-    ).all()
-    return sum(
-        1
-        for r in rows
-        if r.created_at.strftime("%Y-%m-%d") == today
-    )
+    rows = db.scalars(select(Explanation).where(Explanation.kind == "ask")).all()
+    return sum(1 for r in rows if r.created_at.strftime("%Y-%m-%d") == today)
 
 
 def ask_position_question(
@@ -623,9 +617,8 @@ def ask_position_question(
     if engine_facts and engine_facts[0]["move_san"]:
         top = engine_facts[0]
         pv_str = " ".join(top["pv_san"])
-        fallback = (
-            f"Stockfish prefers {top['move_san']} ({top['eval']})"
-            + (f" with line {pv_str}." if pv_str else ".")
+        fallback = f"Stockfish prefers {top['move_san']} ({top['eval']})" + (
+            f" with line {pv_str}." if pv_str else "."
         )
     else:
         fallback = "No LLM provider or Stockfish evaluation is available for this position."

@@ -1,6 +1,6 @@
 """Opening Academy course loader, course lookup, and Leitner progress tracking."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import json
 import logging
 from pathlib import Path
@@ -125,15 +125,13 @@ def map_courses_by_family_id(
 
 def list_opening_progress(db: Session) -> list[dict[str, Any]]:
     """Return all Leitner progress records for opening lines."""
-    rows = list(
-        db.scalars(select(OpeningProgress).order_by(OpeningProgress.line_id.asc())).all()
-    )
+    rows = list(db.scalars(select(OpeningProgress).order_by(OpeningProgress.line_id.asc())).all())
     return [
         {
             "line_id": row.line_id,
-            "due_at": row.due_at.replace(tzinfo=timezone.utc).isoformat()
+            "due_at": row.due_at.replace(tzinfo=UTC).isoformat()
             if row.due_at.tzinfo is None
-            else row.due_at.astimezone(timezone.utc).isoformat(),
+            else row.due_at.astimezone(UTC).isoformat(),
             "box": row.box,
             "attempts": row.attempts,
             "successes": row.successes,
@@ -150,9 +148,9 @@ def record_opening_progress(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Update or insert Leitner progress for an opening line using drill box intervals."""
-    ts = now or datetime.now(timezone.utc)
+    ts = now or datetime.now(UTC)
     if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
+        ts = ts.replace(tzinfo=UTC)
 
     row = db.get(OpeningProgress, line_id)
     current_box = row.box if row is not None else 0

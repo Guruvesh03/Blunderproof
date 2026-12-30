@@ -6,15 +6,16 @@ Create Date: 2026-12-18 16:00:00.000000+00:00
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
+
 revision: str = "0002_openings_catalog"
-down_revision: Union[str, Sequence[str], None] = "0001_initial_schema"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0001_initial_schema"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -53,14 +54,10 @@ def upgrade() -> None:
         sa.Column("epd", sa.String(length=128), nullable=False),
         sa.Column("family_id", sa.String(length=128), nullable=False),
         sa.ForeignKeyConstraint(["epd"], ["eco.epd"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(
-            ["family_id"], ["openings_catalog.family_id"], ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["family_id"], ["openings_catalog.family_id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("epd"),
     )
-    op.create_index(
-        "ix_openings_catalog_eco_family_id", "openings_catalog_eco", ["family_id"]
-    )
+    op.create_index("ix_openings_catalog_eco_family_id", "openings_catalog_eco", ["family_id"])
 
 
 def downgrade() -> None:

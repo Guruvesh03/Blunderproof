@@ -1,6 +1,6 @@
 """Opening course generation and Stockfish-backed validation pipeline."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import json
 import logging
 from pathlib import Path
@@ -167,8 +167,12 @@ def build_course_generation_messages(
                     "id": "kebab-case string unique inside course",
                     "name": "string",
                     "kind": "main | variation | deviation | trap (include at least 1 main, 1+ variation/deviation, and 1 trap)",
-                    "moves": ["valid sequential SAN moves starting from ply 1 (6-14 plies for main lines)"],
-                    "notes": [{"ply": "1-based integer within moves length", "text": "concise move note"}],
+                    "moves": [
+                        "valid sequential SAN moves starting from ply 1 (6-14 plies for main lines)"
+                    ],
+                    "notes": [
+                        {"ply": "1-based integer within moves length", "text": "concise move note"}
+                    ],
                     "side_to_benefit": "white | black",
                     "trap": "null for non-traps; for kind='trap': {bait_ply: int, sucker_ply: int, refutation_moves: [SAN strings immediately continuing after moves[:sucker_ply]]}",
                 }
@@ -264,7 +268,7 @@ def generate_course_for_entry(
             json.dumps(
                 {
                     "id": entry.id,
-                    "generated_at": datetime.now(timezone.utc).isoformat(),
+                    "generated_at": datetime.now(UTC).isoformat(),
                     "provider": completion.provider,
                     "model": completion.model,
                     "data": cached_data,
@@ -356,7 +360,7 @@ def validate_course_file_with_engine(
     depth: int = 12,
 ) -> ValidationReport:
     """Run checks (a)-(f) on one course JSON, persisting validated + validation_report."""
-    checked_at = datetime.now(timezone.utc).isoformat()
+    checked_at = datetime.now(UTC).isoformat()
     errors: list[str] = []
 
     try:
@@ -408,9 +412,7 @@ def validate_course_file_with_engine(
                 board.push_san(san)
                 boards_after_ply.append(board.copy())
             except ValueError as exc:
-                errors.append(
-                    f"Line '{line.id}': illegal move '{san}' at ply {ply_idx} ({exc})."
-                )
+                errors.append(f"Line '{line.id}': illegal move '{san}' at ply {ply_idx} ({exc}).")
                 move_failed = True
                 break
 

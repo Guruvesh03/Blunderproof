@@ -122,6 +122,24 @@ export function isInaccuracyOrWorse(cls: MoveClassification | null): boolean {
   return cls === "inaccuracy" || cls === "mistake" || cls === "blunder";
 }
 
+export function highlightMarker(highlight: "great" | "brilliant" | null | undefined): string {
+  if (highlight === "brilliant") return "!!";
+  if (highlight === "great") return "!";
+  return "";
+}
+
+export function highlightColorVar(highlight: "great" | "brilliant" | null | undefined): string {
+  if (highlight === "brilliant") return "var(--cls-brilliant)";
+  if (highlight === "great") return "var(--cls-great)";
+  return "var(--ink-muted)";
+}
+
+export function highlightTextColorVar(highlight: "great" | "brilliant" | null | undefined): string {
+  if (highlight === "brilliant") return "var(--class-brilliant-text)";
+  if (highlight === "great") return "var(--class-great-text)";
+  return "var(--ink-muted)";
+}
+
 export function buildFallbackSentence(move: MoveRecord): string {
   const bestSan = move.best_san;
   const evalAfter = formatEvalWhite(move.eval_after_cp, move.mate_after);

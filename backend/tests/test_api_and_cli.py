@@ -3,11 +3,9 @@
 from fastapi.testclient import TestClient
 import httpx
 from sqlalchemy import inspect
-from sqlalchemy.orm import Session
 
 from app.api.deps import get_chesscom_fetcher
 from app.cli import main as cli_main
-from app.core.config import Settings
 from app.db.session import create_db_engine, run_migrations
 from app.fetcher.chesscom import ChessComFetcher
 from tests.conftest import FIXTURES_DIR
@@ -57,6 +55,7 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "preferred_style": "none",
         "theory_tolerance": "medium",
         "rating_band": "intermediate",
+        "show_highlights": True,
     }
 
     updated = client.put(
@@ -81,6 +80,7 @@ def test_health_and_settings_endpoints(client: TestClient) -> None:
         "preferred_style": "sharp",
         "theory_tolerance": "high",
         "rating_band": "advanced",
+        "show_highlights": True,
     }
 
     fetched_again = client.get("/api/settings")
@@ -109,7 +109,9 @@ def test_import_pgn_list_filter_pagination_and_detail(client: TestClient) -> Non
     assert r2.json()["imported"] == 0
     assert r2.json()["duplicates"] == 1
 
-    listed = client.get("/api/games", params={"color": "white", "result": "win", "limit": 10, "offset": 0})
+    listed = client.get(
+        "/api/games", params={"color": "white", "result": "win", "limit": 10, "offset": 0}
+    )
     assert listed.status_code == 200
     body = listed.json()
     assert body["total"] == 1

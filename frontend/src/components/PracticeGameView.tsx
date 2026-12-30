@@ -12,8 +12,17 @@ import {
 } from "../lib/api";
 import { resolveCssColor, type ThemeMode } from "../lib/theme";
 import { useReducedMotion } from "../lib/motion";
+import { scrollRowWithin } from "../lib/scroll";
+import { isEditableTarget } from "../lib/scroll";
+import {
+  consumeFocusHintShouldShow,
+  readStoredFocusMode,
+  toggleDocumentFullscreen,
+  writeStoredFocusMode,
+} from "../lib/focusMode";
 import styles from "../pages/PracticePage.module.css";
 import { ChessBoardView } from "./ChessBoardView";
+import { FocusShell } from "./FocusShell";
 import { FlipIcon } from "./Icons";
 import { CountUpValue } from "./MotionPrimitives";
 
@@ -53,17 +62,44 @@ export function PracticeGameView({
   const engineAbortRef = useRef<AbortController | null>(null);
   const difficultiesRef = useRef<PracticeDifficulty[]>(difficulties);
   const activeMoveBtnRef = useRef<HTMLButtonElement | null>(null);
+  const moveListScrollRef = useRef<HTMLDivElement | null>(null);
+  const focusContainerRef = useRef<HTMLDivElement | null>(null);
+  const [focusMode, setFocusMode] = useState<boolean>(() => readStoredFocusMode());
+  const [showEscHint, setShowEscHint] = useState(false);
 
   useEffect(() => {
     difficultiesRef.current = difficulties;
   }, [difficulties]);
 
   useEffect(() => {
-    activeMoveBtnRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: reducedMotion ? "auto" : "smooth",
-    });
-  }, [session.moves.length, previewPly, reducedMotion]);
+    scrollRowWithin(moveListScrollRef.current, activeMoveBtnRef.current);
+  }, [session.moves.length, previewPly, reducedMotion, focusMode]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      if (event.key === "z" || event.key === "Z") {
+        event.preventDefault();
+        setFocusMode((prev) => {
+          const next = !prev;
+          writeStoredFocusMode(next);
+          if (next) setShowEscHint(consumeFocusHintShouldShow());
+          return next;
+        });
+      } else if (event.key === "Escape") {
+        if (document.fullscreenElement) {
+          event.preventDefault();
+          void document.exitFullscreen?.().catch(() => {});
+        } else if (focusMode) {
+          event.preventDefault();
+          setFocusMode(false);
+          writeStoredFocusMode(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode]);
 
   useEffect(() => {
     setSession(initialSession);
@@ -376,7 +412,207 @@ export function PracticeGameView({
     session.status !== "completed" &&
     (session.status === "deviated" || session.moves.length > minUndoPlies);
 
-  return (
+  return focusMode ? (
+    <FocusShell
+      containerRef={focusContainerRef}
+      ariaLabel="Practice Focus mode"
+      noEvalBar
+      showEscHint={showEscHint}
+      headerLeft={
+        <>
+          <span>{session.opening_name}</span>
+          <span className="mono">· {session.eco_range}</span>
+          <span>· {session.variation_name}</span>
+        </>
+      }
+      headerRight={
+        <>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => toggleDocumentFullscreen(focusContainerRef.current)}
+          >
+            Fullscreen
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setFocusMode(false);
+              writeStoredFocusMode(false);
+            }}
+          >
+            Exit
+          </button>
+        </>
+      }
+      boardTop={
+        <div className={styles.playerStrip}>
+          <div className={styles.playerIdentity}>
+            <span
+              className={
+                topColor === "white" ? styles.colorSquareWhite : styles.colorSquareBlack
+              }
+            />
+            <strong>
+              {topColor === session.user_side
+                ? `You (${topColor})`
+                : `Computer · ${session.difficulty_label}`}
+            </strong>
+          </div>
+          {session.side_to_move === topColor && session.status !== "completed" && (
+            <span className={`mono ${styles.turnStatus}`}>To move</span>
+          )}
+        </div>
+      }
+      board={
+        <div style={{ width: "100%", height: "100%" }}>
+          <ChessBoardView
+            id={`practice-focus-board-${session.id}`}
+            fen={displayFen}
+            orientation={orientation}
+            lastMoveUci={lastMoveUci}
+            bestMoveArrowUci={null}
+            accentColor={bestArrowColor}
+            isCapture={Boolean(displayedMove?.san.includes("x"))}
+            allowDragging={
+              isLiveView && !submittingMove && !engineThinking && session.is_user_turn
+            }
+            onPieceDrop={handlePieceDrop}
+          />
+        </div>
+      }
+      boardBottom={
+        <div className={styles.playerStrip}>
+          <div className={styles.playerIdentity}>
+            <span
+              className={
+                bottomColor === "white" ? styles.colorSquareWhite : styles.colorSquareBlack
+              }
+            />
+            <strong>
+              {bottomColor === session.user_side
+                ? `You (${bottomColor})`
+                : `Computer · ${session.difficulty_label}`}
+            </strong>
+          </div>
+          {session.side_to_move === bottomColor && session.status !== "completed" && (
+            <span className={`mono ${styles.turnStatus}`}>To move</span>
+          )}
+        </div>
+      }
+      controls={
+        <>
+          <div className={styles.controlsGroup}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setFlipped((f) => !f)}
+            >
+              <FlipIcon />
+              <span>Flip</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={!canUndoMove}
+              onClick={handleUndo}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => handleRestart()}
+            >
+              Restart
+            </button>
+          </div>
+          <div className={styles.controlsGroup}>
+            {session.status !== "completed" && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleResign}
+              >
+                Resign
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setFocusMode(false);
+                writeStoredFocusMode(false);
+              }}
+            >
+              Exit Focus
+            </button>
+          </div>
+        </>
+      }
+      sideTop={
+        <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: "6px" }}>
+          <span className="section-label">
+            Opening progress: {session.opening_ply_index}/{session.opening_total_plies} plies
+          </span>
+          <span className={`mono ${styles.muted}`}>{engineStatusLabel}</span>
+          {session.mode === "guided" && session.next_expected_san && (
+            <span className="mono">Next: {session.next_expected_san}</span>
+          )}
+        </div>
+      }
+      sideMiddle={
+        <div
+          ref={moveListScrollRef}
+          style={{ padding: "8px 12px", overflowY: "auto", flex: 1, minHeight: 0 }}
+        >
+          {moveRows.length === 0 ? (
+            <p className={styles.muted}>Make your opening move on the board.</p>
+          ) : (
+            <table className={styles.moveTable}>
+              <tbody>
+                {moveRows.map((row) => (
+                  <tr key={row.moveNum}>
+                    <td className={`mono ${styles.moveNumCell}`}>{row.moveNum}.</td>
+                    {[row.white, row.black].map((mv, idx) => {
+                      if (!mv) return <td key={idx} className={styles.moveCell} />;
+                      const active =
+                        (previewPly !== null && previewPly === mv.ply) ||
+                        (previewPly === null &&
+                          previewFen === null &&
+                          mv.ply === session.moves.length);
+                      return (
+                        <td key={mv.ply} className={styles.moveCell}>
+                          <button
+                            ref={active ? activeMoveBtnRef : null}
+                            type="button"
+                            className={
+                              active
+                                ? `${styles.moveBtn} ${styles.moveBtnSelected}`
+                                : styles.moveBtn
+                            }
+                            onClick={() => {
+                              setPreviewFen(null);
+                              setPreviewPly(
+                                mv.ply === session.moves.length ? null : mv.ply
+                              );
+                            }}
+                          >
+                            <span className="mono">{mv.san}</span>
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      }
+    />
+  ) : (
     <div className={`${styles.gameWorkspace} bp-fade-in`}>
       <div className={styles.boardColumn}>
         <div className={styles.playerStrip}>
@@ -526,6 +762,18 @@ export function PracticeGameView({
                 Resign
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setFocusMode(true);
+                writeStoredFocusMode(true);
+                setShowEscHint(consumeFocusHintShouldShow());
+              }}
+              title="Focus mode (Z)"
+            >
+              Focus
+            </button>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -709,7 +957,7 @@ export function PracticeGameView({
           {moveRows.length === 0 ? (
             <p className={styles.muted}>Make your opening move on the board.</p>
           ) : (
-            <div className={styles.moveListScroll}>
+            <div ref={moveListScrollRef} className={styles.moveListScroll}>
               <table className={styles.moveTable}>
                 <tbody>
                   {moveRows.map((row) => (

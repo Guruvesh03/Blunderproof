@@ -3,12 +3,20 @@ import { Chess } from "chess.js";
 import type { PieceDropHandlerArgs } from "react-chessboard";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChessBoardView } from "../components/ChessBoardView";
+import { FocusShell } from "../components/FocusShell";
 import {
   CountUpValue,
   SkeletonWorkspace,
   SpinnerIcon,
   StatusBanner,
 } from "../components/MotionPrimitives";
+import {
+  consumeFocusHintShouldShow,
+  readInitialFocusMode,
+  toggleDocumentFullscreen,
+  writeStoredFocusMode,
+} from "../lib/focusMode";
+import { isEditableTarget } from "../lib/scroll";
 import {
   BROWSER_SINGLE_DEPTH,
   ENGINE_MODE,
@@ -118,6 +126,47 @@ export function DrillsPage({ theme }: DrillsPageProps) {
   const [untimed, setUntimed] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const drillStartedAtRef = useRef<number>(0);
+  const focusContainerRef = useRef<HTMLDivElement | null>(null);
+  const [focusMode, setFocusMode] = useState<boolean>(() => readInitialFocusMode(searchParams));
+  const [showEscHint, setShowEscHint] = useState(false);
+
+  const setFocusEnabled = useCallback(
+    (next: boolean) => {
+      setFocusMode(next);
+      writeStoredFocusMode(next);
+      if (next) setShowEscHint(consumeFocusHintShouldShow());
+      setSearchParams(
+        (prev) => {
+          const copy = new URLSearchParams(prev);
+          if (next) copy.set("focus", "1");
+          else copy.delete("focus");
+          return copy;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      if (event.key === "z" || event.key === "Z") {
+        event.preventDefault();
+        setFocusEnabled(!focusMode);
+      } else if (event.key === "Escape") {
+        if (document.fullscreenElement) {
+          event.preventDefault();
+          void document.exitFullscreen?.().catch(() => {});
+        } else if (focusMode) {
+          event.preventDefault();
+          setFocusEnabled(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode, setFocusEnabled]);
 
   const [sessionAttempts, setSessionAttempts] = useState<SessionAttempt[]>([]);
   const [seenIds, setSeenIds] = useState<number[]>([]);
@@ -412,6 +461,14 @@ export function DrillsPage({ theme }: DrillsPageProps) {
           </button>
           <button
             type="button"
+            className={focusMode ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+            onClick={() => setFocusEnabled(!focusMode)}
+            title="Toggle Focus mode (Z)"
+          >
+            Focus
+          </button>
+          <button
+            type="button"
             className="btn btn-secondary btn-sm"
             disabled={generating}
             onClick={() => void handleGenerateDrills()}
@@ -587,6 +644,167 @@ export function DrillsPage({ theme }: DrillsPageProps) {
             </Link>
           </div>
         </div>
+      ) : drill && focusMode ? (
+        <FocusShell
+          containerRef={focusContainerRef}
+          ariaLabel="Drill Focus mode"
+          noEvalBar
+          showEscHint={showEscHint}
+          headerLeft={
+            <>
+              <span>{drill.opening_name || "Drill"}</span>
+              {drill.opponent_username && <span>· vs {drill.opponent_username}</span>}
+              <span className="mono">· {formatCategory(drill.category)}</span>
+            </>
+          }
+          headerRight={
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => toggleDocumentFullscreen(focusContainerRef.current)}
+              >
+                Fullscreen
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setFocusEnabled(false)}
+              >
+                Exit
+              </button>
+            </>
+          }
+          boardTop={
+            <div className={styles.promptStrip}>
+              <div className={styles.turnInfo}>
+                <span
+                  className={
+                    drill.side_to_move === "white"
+                      ? styles.colorSquareWhite
+                      : styles.colorSquareBlack
+                  }
+                />
+                <span className={styles.turnLabel}>
+                  {drill.side_to_move === "white" ? "White to move" : "Black to move"}
+                </span>
+                <span className={`mono ${styles.muted}`}>
+                  Move {drill.move_number} · Box {drill.box}
+                </span>
+              </div>
+              {!untimed && (
+                <span className={`mono ${overTime ? styles.timerTextOver : styles.timerText}`}>
+                  {stage === "result" && answer
+                    ? `${formatSeconds(answer.time_ms)}`
+                    : overTime
+                      ? `Over (${formatSeconds(elapsedMs)})`
+                      : formatSeconds(remainingMs)}
+                </span>
+              )}
+            </div>
+          }
+          board={
+            <div style={{ width: "100%", height: "100%" }}>
+              <ChessBoardView
+                id="drill-focus-board"
+                fen={displayFen}
+                orientation={drill.side_to_move}
+                lastMoveUci={displayLastMoveUci}
+                bestMoveArrowUci={displayArrowUci}
+                accentColor={bestArrowColor}
+                allowDragging={stage === "solving" && !submitting}
+                isCapture={Boolean(activeReplayStep?.san?.includes("x"))}
+                onPieceDrop={handleBoardDrop}
+              />
+            </div>
+          }
+          controls={
+            <>
+              <span className={`mono ${styles.muted}`}>
+                {drill.previous_move_san ? `Last: ${drill.previous_move_san}` : "Find best move"}
+              </span>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setUntimed((u) => !u)}
+                >
+                  {untimed ? "Untimed" : `${timeLimitSeconds}s`}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setFocusEnabled(false)}
+                >
+                  Exit Focus
+                </button>
+              </div>
+            </>
+          }
+          sideTop={
+            <div style={{ padding: "12px 14px" }}>
+              <span className="section-label">
+                {stage === "solving" ? "Find the strongest move" : "Drill result"}
+              </span>
+              <p className={styles.bodyText} style={{ marginTop: "4px" }}>
+                {stage === "solving"
+                  ? submitting
+                    ? "Evaluating your move at depth 12 with Stockfish..."
+                    : "Drag a piece. Moves within 5 win% of best are accepted."
+                  : answer?.verdict === "correct"
+                    ? `Correct — moved to box ${answer.new_box}`
+                    : answer?.verdict === "slow"
+                      ? `Correct, over time — stays in box ${answer.new_box}`
+                      : `Incorrect — moved to box ${answer?.new_box ?? 1}`}
+              </p>
+            </div>
+          }
+          sideMiddle={
+            <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+              {stage === "solving" ? (
+                <ol className={styles.checklist}>
+                  <li>What did their last move change?</li>
+                  <li>What does my move leave undefended?</li>
+                  <li>Any checks, captures or threats for either side?</li>
+                </ol>
+              ) : answer ? (
+                <>
+                  <div className={styles.answerGrid}>
+                    <div>
+                      <span className="section-label">Your answer</span>
+                      <p className={`mono ${styles.answerMove}`}>
+                        {answer.played_san}{" "}
+                        <span className={styles.muted}>(-{answer.win_pct_loss.toFixed(1)} win%)</span>
+                      </p>
+                    </div>
+                    <div>
+                      <span className="section-label">Best move</span>
+                      <p className={`mono ${styles.answerMove}`}>
+                        {answer.best_san || answer.best_uci || "—"}
+                      </p>
+                    </div>
+                  </div>
+                  {answer.template_text && <p className={styles.bodyText}>{answer.template_text}</p>}
+                  <div className={styles.resultActions}>
+                    <Link
+                      to={`/games/${answer.game_id}?ply=${answer.ply}`}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Open in Review
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleNextDrill}
+                    >
+                      {sessionAttempts.length >= SESSION_LIMIT ? "View summary" : "Next drill"}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          }
+        />
       ) : drill ? (
         <div className={styles.workspace}>
           <div className={styles.boardColumn}>

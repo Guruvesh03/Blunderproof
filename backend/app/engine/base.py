@@ -152,5 +152,5 @@ class Evaluator(ABC):
             uci_elo=profile.uci_elo,
         )
 
-    def close(self) -> None:
+    def close(self) -> None:  # noqa: B027
         """Release any underlying engine resources."""

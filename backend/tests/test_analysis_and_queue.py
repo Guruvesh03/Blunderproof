@@ -132,9 +132,7 @@ def test_eco_loader_longest_match_and_book_detection(
 
     rebook_games(db_session, game_id=game_id)
     db_session.expire_all()
-    refreshed_ply1 = db_session.scalar(
-        select(Move).where(Move.game_id == game_id, Move.ply == 1)
-    )
+    refreshed_ply1 = db_session.scalar(select(Move).where(Move.game_id == game_id, Move.ply == 1))
     assert refreshed_ply1 is not None
     assert refreshed_ply1.classification == "book"
     assert refreshed_ply1.accuracy is None
@@ -149,7 +147,9 @@ def test_worker_recovery_and_analysis_endpoints(
     client.app.dependency_overrides[get_evaluator] = lambda: fake
 
     opera_pgn = (FIXTURES_DIR / "opera_game.pgn").read_text(encoding="utf-8")
-    imp = client.post("/api/games/import-pgn", json={"pgn": opera_pgn, "my_username": "Paul Morphy"})
+    imp = client.post(
+        "/api/games/import-pgn", json={"pgn": opera_pgn, "my_username": "Paul Morphy"}
+    )
     assert imp.status_code == 200
     game_id = imp.json()["game_ids"][0]
 
@@ -157,7 +157,9 @@ def test_worker_recovery_and_analysis_endpoints(
     bad_eval = client.post("/api/eval", json={"fen": "not-a-fen"})
     assert bad_eval.status_code == 400
 
-    good_eval = client.post("/api/eval", json={"fen": chess.STARTING_FEN, "depth": 12, "multipv": 2})
+    good_eval = client.post(
+        "/api/eval", json={"fen": chess.STARTING_FEN, "depth": 12, "multipv": 2}
+    )
     assert good_eval.status_code == 200
     assert good_eval.json()["depth"] == 12
     assert len(good_eval.json()["lines"]) == 2

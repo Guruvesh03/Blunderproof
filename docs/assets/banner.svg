@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="280" viewBox="0 0 1280 280" role="img" aria-label="Blunderproof banner">
+  <rect width="1280" height="280" fill="#090C12"/>
+  <rect x="0.5" y="0.5" width="1279" height="279" fill="none" stroke="#1D2531"/>
+  <g transform="translate(88, 92)">
+    <rect x="0" y="0" width="52" height="52" rx="3" fill="#2A3545"/>
+    <rect x="44" y="44" width="52" height="52" rx="3" fill="#A9BCD6"/>
+  </g>
+  <text x="220" y="138" fill="#E9ECF2" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="500" letter-spacing="-0.01em">Blunderproof</text>
+  <line x1="220" y1="162" x2="720" y2="162" stroke="#2A3545" stroke-width="1"/>
+  <text x="220" y="198" fill="#98A3B3" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22">Local chess coach: Stockfish analysis, recurring blunder patterns, and drills from your own games.</text>
+</svg>

@@ -49,9 +49,7 @@ def build_batch_moves_prompt(items: list[dict[str, Any]]) -> str:
 
 def build_game_summary_prompt(summary_payload: dict[str, Any]) -> str:
     """Build user prompt for a single whole-game summary."""
-    schema = (
-        '{"strengths": [string], "recurring_problems": [string, string, string], "practice_focus": string}'
-    )
+    schema = '{"strengths": [string], "recurring_problems": [string, string, string], "practice_focus": string}'
     return (
         "Summarize this game for the player: list concrete strengths (1-2 items), "
         "up to 3 recurring problems shown in the errors, and one specific thing to practice next.\n"

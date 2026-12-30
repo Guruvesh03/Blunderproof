@@ -8,15 +8,9 @@ _CASTLING_RE = re.compile(r"(?<![A-Za-z0-9])(O-O-O|O-O|0-0-0|0-0)(?![A-Za-z0-9])
 _PIECE_MOVE_RE = re.compile(
     r"(?<![A-Za-z0-9])([KQRBN][a-h]?[1-8]?x?[a-z][0-9]+(?:=[QRBN])?[+#]?)(?![A-Za-z0-9])"
 )
-_PAWN_CAPTURE_RE = re.compile(
-    r"(?<![A-Za-z0-9])([a-h]x[a-h][1-8](?:=[QRBN])?[+#]?)(?![A-Za-z0-9])"
-)
-_PAWN_PROMO_RE = re.compile(
-    r"(?<![A-Za-z0-9])([a-h][18]=[QRBN][+#]?)(?![A-Za-z0-9])"
-)
-_NUMBERED_PAWN_RE = re.compile(
-    r"\b\d+\.(?:\.\.)?\s*([a-h][1-8][+#]?)(?![A-Za-z0-9])"
-)
+_PAWN_CAPTURE_RE = re.compile(r"(?<![A-Za-z0-9])([a-h]x[a-h][1-8](?:=[QRBN])?[+#]?)(?![A-Za-z0-9])")
+_PAWN_PROMO_RE = re.compile(r"(?<![A-Za-z0-9])([a-h][18]=[QRBN][+#]?)(?![A-Za-z0-9])")
+_NUMBERED_PAWN_RE = re.compile(r"\b\d+\.(?:\.\.)?\s*([a-h][1-8][+#]?)(?![A-Za-z0-9])")
 _VERB_PAWN_RE = re.compile(
     r"\b(?:play|played|playing|prefer|prefers|preferred|try|trying|instead of|move|push|pushed)\s+"
     r"([a-h][1-8][+#]?)(?![A-Za-z0-9])",

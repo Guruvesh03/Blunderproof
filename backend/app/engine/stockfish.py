@@ -32,9 +32,7 @@ def resolve_stockfish_binary(raw_path: str) -> Path:
 
     candidate = Path(cleaned)
     if not candidate.exists():
-        raise StockfishNotConfiguredError(
-            f"STOCKFISH_PATH does not exist: {candidate}"
-        )
+        raise StockfishNotConfiguredError(f"STOCKFISH_PATH does not exist: {candidate}")
 
     if candidate.is_dir():
         matches = sorted(candidate.glob("stockfish*.exe"))
@@ -42,7 +40,9 @@ def resolve_stockfish_binary(raw_path: str) -> Path:
             matches = sorted(candidate.glob("*.exe"))
         if not matches:
             matches = sorted(
-                p for p in candidate.iterdir() if p.is_file() and p.name.lower().startswith("stockfish")
+                p
+                for p in candidate.iterdir()
+                if p.is_file() and p.name.lower().startswith("stockfish")
             )
         if not matches:
             raise StockfishNotConfiguredError(
@@ -51,9 +51,7 @@ def resolve_stockfish_binary(raw_path: str) -> Path:
         return matches[0]
 
     if not candidate.is_file():
-        raise StockfishNotConfiguredError(
-            f"STOCKFISH_PATH is not a file: {candidate}"
-        )
+        raise StockfishNotConfiguredError(f"STOCKFISH_PATH is not a file: {candidate}")
 
     return candidate
 
@@ -174,7 +172,11 @@ class StockfishEvaluator(Evaluator):
             if "UCI_LimitStrength" in engine.options:
                 applied["UCI_LimitStrength"] = profile.limit_strength
                 restore["UCI_LimitStrength"] = False
-            if profile.limit_strength and profile.uci_elo is not None and "UCI_Elo" in engine.options:
+            if (
+                profile.limit_strength
+                and profile.uci_elo is not None
+                and "UCI_Elo" in engine.options
+            ):
                 min_elo = int(engine.options["UCI_Elo"].min or 1320)
                 max_elo = int(engine.options["UCI_Elo"].max or 3190)
                 applied["UCI_Elo"] = max(min_elo, min(max_elo, profile.uci_elo))
@@ -192,7 +194,11 @@ class StockfishEvaluator(Evaluator):
                 if play_result.move is None or play_result.move not in board.legal_moves:
                     raise StockfishError("Stockfish returned no legal move.")
                 move_uci = play_result.move.uci()
-            except (chess.engine.EngineTerminatedError, chess.engine.EngineError, TimeoutError) as exc:
+            except (
+                chess.engine.EngineTerminatedError,
+                chess.engine.EngineError,
+                TimeoutError,
+            ) as exc:
                 self._engine = None
                 raise StockfishError(f"Stockfish failed to play move: {exc}") from exc
             finally:
@@ -200,7 +206,9 @@ class StockfishEvaluator(Evaluator):
                     try:
                         self._engine.configure(restore)
                     except Exception:
-                        logger.warning("Failed restoring default Stockfish strength options", exc_info=True)
+                        logger.warning(
+                            "Failed restoring default Stockfish strength options", exc_info=True
+                        )
 
         return EnginePlayResult(
             move_uci=move_uci,

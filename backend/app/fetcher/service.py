@@ -28,11 +28,15 @@ def sync_chesscom_account(
         )
 
     target_limit = limit if limit is not None else runtime.recent_games_limit
-    target_time_class = (time_class if time_class is not None else runtime.time_class).strip().lower()
+    target_time_class = (
+        (time_class if time_class is not None else runtime.time_class).strip().lower()
+    )
 
     existing_ids = {
         ext_id
-        for ext_id in db.scalars(select(Game.external_id).where(Game.external_id.is_not(None))).all()
+        for ext_id in db.scalars(
+            select(Game.external_id).where(Game.external_id.is_not(None))
+        ).all()
         if ext_id
     }
 

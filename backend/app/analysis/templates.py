@@ -6,7 +6,7 @@ from typing import Any
 
 def _pick_variant(game_id: int, ply: int, variants: list[str]) -> str:
     """Select a variant deterministically across runs via SHA-256(game_id:ply)."""
-    digest = hashlib.sha256(f"{game_id}:{ply}".encode("utf-8")).digest()
+    digest = hashlib.sha256(f"{game_id}:{ply}".encode()).digest()
     idx = digest[0] % len(variants)
     return variants[idx]
 
@@ -172,7 +172,7 @@ def render_move_template(
     subject, possessive, _ = _actor_labels(color, my_color)
     eval_str = _format_eval_short(eval_after_cp, mate_after)
     best_ref = best_san or "an alternative"
-    tactic_subtype = (facts.get("tactic_subtype") if isinstance(facts, dict) else None)
+    tactic_subtype = facts.get("tactic_subtype") if isinstance(facts, dict) else None
 
     # 1. Book move
     if classification == "book":

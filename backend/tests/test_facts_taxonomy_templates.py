@@ -7,7 +7,7 @@ import chess
 import chess.pgn
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 
 from app.analysis.facts import compute_clock_bucket, extract_move_facts
 from app.analysis.service import analyze_game, reclassify_game
@@ -15,7 +15,6 @@ from app.analysis.taxonomy import classify_blunder_category
 from app.analysis.templates import render_move_template
 from app.cli import main as cli_main
 from app.db.session import create_db_engine, reset_engine_cache
-from app.fetcher.ingest import ingest_pgn
 from tests.conftest import FIXTURES_DIR
 from tests.test_analysis_and_queue import FakeEvaluator
 
